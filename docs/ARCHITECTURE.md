@@ -1,20 +1,10 @@
-# JANASATHI AI — Architecture Blueprint (Phase 2)
+# JANASATHI AI — Architecture Blueprint (Phase 3)
 
 ## 1. Current Phase Scope
-- **Phase 1 (Frontend Editorial Foundation):** React 19 + TypeScript + Vite + Tailwind CSS v4 + GSAP + Motion + Lenis + Three.js/R3F.
-- **Phase 2 (Backend, Auth & Database Foundation):** Python FastAPI (`backend/`), Supabase PostgreSQL schema & RLS (`supabase/migrations/`), real Supabase Authentication, protected routes, profile management, and verified scheme listing/details endpoints.
-- **Future Phase (Deferred):** Gemini API multilingual/document intelligence and Adaption AI reasoning are intentionally deferred until after Phase 2 approval.
-
-## 2. Database Tables (`supabase/migrations/001_initial_schema.sql`)
-- `public.official_sources` — Verified Government of India source portals (public read-only)
-- `public.verified_schemes` — Published scheme registry (public read-only when `status = 'published'`)
-- `public.eligibility_rules` — Structured rules per verified scheme (public read-only for published schemes)
-- `public.required_documents` — Document checklist items per scheme (public read-only for published schemes)
-- `public.citizen_profiles` — Citizen profile 1-to-1 with `auth.users` (auto-created on registration, isolated by `auth.uid() = id`)
-- `public.saved_schemes` — Citizen bookmarked schemes (isolated by `auth.uid() = user_id`)
-- `public.application_progress` — Citizen application readiness and checklist state (isolated by `auth.uid() = user_id`)
-
-## 3. Row Level Security & Security Boundary
-- RLS is enabled on all 7 tables (`002_row_level_security.sql`).
-- FastAPI (`backend/app/db/supabase_rest.py`) uses `SUPABASE_PUBLISHABLE_KEY` (`apikey` header) and forwards each citizen's verified Bearer JWT (`Authorization: Bearer <jwt>`) to Supabase PostgREST rather than bypassing RLS with a `service_role` or secret key.
-- Frontend bundles contain only `VITE_API_BASE_URL`, `VITE_SUPABASE_URL`, and `VITE_SUPABASE_PUBLISHABLE_KEY`.
+- **Phase 1 (Editorial Frontend):** React 19 + TypeScript + Vite + Tailwind CSS v4 + GSAP + Motion + Lenis + Three.js/R3F.
+- **Phase 2 (Backend, Auth & Database):** Python FastAPI (`backend/`), Supabase PostgreSQL schema & RLS (`supabase/migrations/001–003`), real Supabase Authentication, protected `/dashboard`, and RLS-isolated citizen profile/bookmarks/progress endpoints.
+- **Phase 3 (Scheme Discovery & Eligibility Transparency Engine):**
+  - Reviewed SQL migration (`supabase/migrations/004_phase3_scheme_fields_and_seed.sql`) seeding 9 verified Andhra Pradesh (Jnanabhumi) & Central Government (NSP / myScheme) student scholarship schemes with official source attributions and verification dates.
+  - Deterministic Python rules engine (`backend/app/services/eligibility_engine.py`) and `POST /api/v1/eligibility/evaluate` evaluating criteria individually (`Satisfied`, `Not satisfied`, `Additional information required`) with plain-language explanations and zero guarantee claims.
+  - Connected `SchemesPage`, `SchemeDetailsPage`, `EligibilityPage`, and `DashboardPage` (matching schemes + personalized document checklists).
+- **Future Phase (Deferred):** Gemini API multilingual/document intelligence and Adaption AI reasoning remain deferred pending approval.
