@@ -1,6 +1,11 @@
 export type SupportedLanguage = 'en' | 'te' | 'hi'
 
-export type BackendSyncStatus = 'phase1-preview' | 'connected' | 'offline' | 'unconfigured'
+export type BackendSyncStatus =
+  | 'phase1-preview'
+  | 'checking'
+  | 'connected'
+  | 'offline'
+  | 'unconfigured'
 
 export interface OfficialPortalLink {
   id: string

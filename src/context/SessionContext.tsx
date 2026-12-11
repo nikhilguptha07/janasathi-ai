@@ -85,7 +85,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [savedSchemesRemote, setSavedSchemesRemote] = useState<SavedSchemeRecord[]>([])
   const [progressRemote, setProgressRemote] = useState<ApplicationProgressRecord[]>([])
   const [syncStatus, setSyncStatus] = useState<BackendSyncStatus>(() =>
-    supabaseBoundary.isConfigured() ? 'connected' : 'unconfigured',
+    supabaseBoundary.isConfigured() ? 'checking' : 'unconfigured',
   )
   const [backendError, setBackendError] = useState<string | null>(null)
 
@@ -103,10 +103,11 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       setSavedSchemesRemote([])
       setProgressRemote([])
       setBackendError(null)
-      setSyncStatus(supabaseBoundary.isConfigured() ? 'connected' : 'unconfigured')
+      setSyncStatus(supabaseBoundary.isConfigured() ? 'phase1-preview' : 'unconfigured')
       return
     }
 
+    setSyncStatus('checking')
     const token = session.access_token
     const [profileRes, savedRes, progressRes] = await Promise.all([
       fetchCitizenProfile(token),
@@ -116,18 +117,21 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
     if (profileRes.ok && profileRes.data) {
       setProfile(profileRes.data)
-      setSyncStatus('connected')
-      setBackendError(null)
-    } else {
-      setSyncStatus(profileRes.mode)
-      setBackendError(profileRes.error ?? 'Unable to sync citizen profile from FastAPI.')
     }
-
     if (savedRes.ok && savedRes.data) {
       setSavedSchemesRemote(savedRes.data)
     }
     if (progressRes.ok && progressRes.data) {
       setProgressRemote(progressRes.data)
+    }
+
+    const firstFailure = [profileRes, savedRes, progressRes].find((r) => !r.ok)
+    if (!firstFailure && profileRes.data) {
+      setSyncStatus('connected')
+      setBackendError(null)
+    } else {
+      setSyncStatus('offline')
+      setBackendError(firstFailure?.error ?? 'Unable to sync citizen workspace from FastAPI.')
     }
   }, [])
 

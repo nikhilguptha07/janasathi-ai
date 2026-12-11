@@ -198,7 +198,13 @@ export function DashboardPage() {
       eyebrow="Protected Citizen Workspace"
       title={`Welcome, ${citizenName}.`}
       subtitle={`Authenticated as ${citizenEmail}. Manage your persistent profile, saved scheme bookmarks, and application readiness.`}
-      badge={syncStatus === 'connected' ? 'FastAPI + RLS Synced' : `Sync: ${syncStatus}`}
+      badge={
+        syncStatus === 'connected'
+          ? 'SYNC: ONLINE'
+          : syncStatus === 'checking'
+            ? 'SYNC: CHECKING'
+            : 'SYNC: OFFLINE'
+      }
     >
       <div className="space-y-8">
         <div className="flex flex-wrap items-center justify-between gap-4">
