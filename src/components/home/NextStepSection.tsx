@@ -12,23 +12,23 @@ const DIAGONAL_RIBBONS = [
     id: 'ribbon-discover',
     word: 'DISCOVER',
     direction: 1,
-    angleClass: '-rotate-12 sm:-rotate-14',
-    positionClass: 'top-10 -left-16 sm:top-12 sm:-left-12',
+    angleClass: '-rotate-10 sm:-rotate-12',
+    positionClass: 'top-20 -left-16 sm:top-24 sm:-left-12',
     surfaceClass: 'bg-[#A52E36] text-[#FFE5DE] border-[#FFB29D]/30',
   },
   {
     id: 'ribbon-understand',
     word: 'UNDERSTAND',
     direction: -1,
-    angleClass: 'rotate-12 sm:rotate-14',
-    positionClass: 'top-10 -right-16 sm:top-12 sm:-right-12',
+    angleClass: 'rotate-10 sm:rotate-12',
+    positionClass: 'top-20 -right-16 sm:top-24 sm:-right-12',
     surfaceClass: 'bg-[#FFE5DE] text-[#351016] border-[#A52E36]/40',
   },
   {
     id: 'ribbon-empower',
     word: 'EMPOWER',
     direction: -1,
-    angleClass: 'rotate-12 sm:rotate-14',
+    angleClass: 'rotate-10 sm:rotate-12',
     positionClass: 'bottom-10 -left-16 sm:bottom-12 sm:-left-12',
     surfaceClass: 'bg-[#E25454] text-[#FFE5DE] border-[#FFE5DE]/25',
   },
@@ -36,7 +36,7 @@ const DIAGONAL_RIBBONS = [
     id: 'ribbon-transform',
     word: 'TRANSFORM',
     direction: 1,
-    angleClass: '-rotate-12 sm:-rotate-14',
+    angleClass: '-rotate-10 sm:-rotate-12',
     positionClass: 'bottom-10 -right-16 sm:bottom-12 sm:-right-12',
     surfaceClass: 'bg-[#FF806A] text-[#351016] border-[#351016]/25',
   },
@@ -80,7 +80,7 @@ export function NextStepSection() {
     <section
       ref={sectionRef}
       aria-label="Your Next Step"
-      className="relative flex min-h-screen w-full flex-col items-center justify-center overflow-hidden bg-[#351016] px-4 py-28 sm:px-6 lg:px-8"
+      className="relative flex min-h-screen w-full flex-col items-center justify-center overflow-hidden bg-[#351016] px-4 py-36 sm:px-6 sm:py-40 lg:px-8"
     >
       {/* Continuous right-to-left editorial marquee strip at section boundary */}
       <div className="absolute inset-x-0 top-0 overflow-hidden border-y border-[#A52E36]/45 bg-[#A52E36]/20 py-2.5">
@@ -113,7 +113,7 @@ export function NextStepSection() {
       ))}
 
       {/* Central Protected Focal Content */}
-      <div className="relative z-20 mx-auto my-20 w-full max-w-2xl rounded-[2rem] border border-[#A52E36]/60 bg-[#351016]/95 px-6 py-12 text-center shadow-2xl backdrop-blur-sm sm:my-16 sm:px-12 sm:py-16">
+      <div className="relative z-20 mx-auto my-24 w-full max-w-2xl rounded-[2rem] border border-[#A52E36]/60 bg-[#351016]/95 px-6 py-12 text-center shadow-2xl backdrop-blur-sm sm:my-24 sm:px-12 sm:py-16">
         <p className="text-xs font-semibold uppercase tracking-[0.22em] text-[#FF806A]">
           04 / Citizen Action
         </p>

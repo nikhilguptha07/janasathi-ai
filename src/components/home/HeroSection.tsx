@@ -92,7 +92,7 @@ export function HeroSection({ introActive }: HeroSectionProps) {
       const tl = gsap.timeline({
         scrollTrigger: {
           trigger: section,
-          start: 'top top',
+          start: 'top 72px',
           end: 'bottom top',
           scrub: 0.65,
         },

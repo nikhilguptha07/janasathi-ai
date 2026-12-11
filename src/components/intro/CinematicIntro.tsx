@@ -17,7 +17,7 @@ const CHAOTIC_DOCS = [
     startX: -32,
     startY: -24,
     startRot: -14,
-    endX: -34,
+    endX: -33,
     endY: 0,
   },
   {
@@ -29,7 +29,7 @@ const CHAOTIC_DOCS = [
     startX: 30,
     startY: -22,
     startRot: 12,
-    endX: -11.5,
+    endX: -11,
     endY: 0,
   },
   {
@@ -41,7 +41,7 @@ const CHAOTIC_DOCS = [
     startX: -30,
     startY: 22,
     startRot: 11,
-    endX: 11.5,
+    endX: 11,
     endY: 0,
   },
   {
@@ -53,7 +53,7 @@ const CHAOTIC_DOCS = [
     startX: 32,
     startY: 24,
     startRot: -12,
-    endX: 34,
+    endX: 33,
     endY: 0,
   },
 ] as const
@@ -171,8 +171,8 @@ export function CinematicIntro({ onComplete }: CinematicIntroProps) {
         tl.to(
           `#${doc.id}`,
           {
-            x: `${doc.endX * 0.65}vw`,
-            y: '11vh',
+            x: `${doc.endX}vw`,
+            y: '14vh',
             rotation: 0,
             scale: 0.92,
             opacity: 1,
@@ -245,7 +245,7 @@ export function CinematicIntro({ onComplete }: CinematicIntroProps) {
           <div
             key={doc.id}
             id={doc.id}
-            className="intro-doc pointer-events-none absolute hidden w-48 rounded-2xl border border-[#A52E36]/60 bg-[#FFE5DE] p-3.5 text-[#351016] shadow-xl sm:block md:w-52"
+            className="intro-doc pointer-events-none absolute hidden w-32 rounded-2xl border border-[#A52E36]/60 bg-[#FFE5DE] p-3 text-[#351016] shadow-xl sm:block md:w-44 md:p-3.5 lg:w-52"
           >
             <div className="flex items-center justify-between text-[9px] font-bold tracking-widest text-[#A52E36]">
               <span>{doc.code}</span>
