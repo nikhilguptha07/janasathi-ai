@@ -1,0 +1,116 @@
+@import "tailwindcss";
+
+@theme {
+  /* Approved 6-color editorial palette */
+  --color-burgundy: #351016;
+  --color-pearl: #FFE5DE;
+  --color-crimson: #A52E36;
+  --color-peach: #FFB29D;
+  --color-rose: #E25454;
+  --color-coral: #FF806A;
+
+  /* Typography tokens */
+  --font-display: "Plus Jakarta Sans", "Noto Sans Telugu", "Noto Sans Devanagari", system-ui, -apple-system, sans-serif;
+  --font-sans: "Inter", "Noto Sans Telugu", "Noto Sans Devanagari", system-ui, -apple-system, sans-serif;
+  --font-telugu: "Noto Sans Telugu", "Inter", system-ui, sans-serif;
+  --font-devanagari: "Noto Sans Devanagari", "Inter", system-ui, sans-serif;
+}
+
+:root {
+  color-scheme: dark;
+  --bg-primary: #351016;
+  --bg-light: #FFE5DE;
+  --accent-crimson: #A52E36;
+  --accent-peach: #FFB29D;
+  --accent-rose: #E25454;
+  --accent-coral: #FF806A;
+}
+
+@layer base {
+  html {
+    background-color: #351016;
+    color: #FFE5DE;
+    font-family: var(--font-sans);
+    scroll-behavior: auto;
+    overflow-x: clip;
+  }
+
+  body {
+    margin: 0;
+    min-height: 100vh;
+    background-color: #351016;
+    color: #FFE5DE;
+    overflow-x: clip;
+    text-rendering: optimizeLegibility;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1, h2, h3, h4, h5, h6 {
+    font-family: var(--font-display);
+    letter-spacing: -0.025em;
+  }
+
+  html[lang="te"] body,
+  html[lang="te"] h1,
+  html[lang="te"] h2,
+  html[lang="te"] h3 {
+    font-family: "Noto Sans Telugu", "Plus Jakarta Sans", "Inter", sans-serif;
+    letter-spacing: 0;
+  }
+
+  html[lang="hi"] body,
+  html[lang="hi"] h1,
+  html[lang="hi"] h2,
+  html[lang="hi"] h3 {
+    font-family: "Noto Sans Devanagari", "Plus Jakarta Sans", "Inter", sans-serif;
+    letter-spacing: 0;
+  }
+
+  ::selection {
+    background-color: #FF806A;
+    color: #351016;
+  }
+
+  :focus-visible {
+    outline: 2px solid #FF806A;
+    outline-offset: 3px;
+  }
+}
+
+/* Continuous editorial marquee utility */
+@keyframes marquee-rtl {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
+.animate-marquee-rtl {
+  display: flex;
+  width: max-content;
+  animation: marquee-rtl 36s linear infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-marquee-rtl {
+    animation: none;
+  }
+}
+
+/* Subtle architectural grid lines using approved Crimson at low alpha */
+.editorial-hairline-grid {
+  background-image:
+    linear-gradient(to right, rgba(165, 46, 54, 0.14) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(165, 46, 54, 0.14) 1px, transparent 1px);
+  background-size: 72px 72px;
+}
+
+.editorial-hairline-grid-light {
+  background-image:
+    linear-gradient(to right, rgba(165, 46, 54, 0.1) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(165, 46, 54, 0.1) 1px, transparent 1px);
+  background-size: 72px 72px;
+}

@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" fill="none">
+  <rect width="64" height="64" rx="16" fill="#351016" />
+  <!-- Central upright standard petal -->
+  <path
+    d="M32 10C26.5 18 25 26 32 33C39 26 37.5 18 32 10Z"
+    fill="#FFE5DE"
+  />
+  <!-- Left & right standard petals -->
+  <path
+    d="M17 20C17 27.5 22 33 30 35C27 27 23 22 17 20Z"
+    fill="#FFB29D"
+  />
+  <path
+    d="M47 20C47 27.5 42 33 34 35C37 27 41 22 47 20Z"
+    fill="#FFB29D"
+  />
+  <!-- Lower fall petals -->
+  <path
+    d="M32 35C23 36 16 42 15 50C22 50 28 45 32 37C36 45 42 50 49 50C48 42 41 36 32 35Z"
+    fill="#E25454"
+  />
+  <!-- Coral crest -->
+  <circle cx="32" cy="34" r="3" fill="#FF806A" />
+</svg>
