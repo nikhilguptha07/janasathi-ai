@@ -63,7 +63,11 @@ export function RegisterPage() {
     }
 
     setSubmitting(false)
-    if (result.needsEmailConfirmation) {
+    if (result.possibleExistingAccount) {
+      setConfirmationNotice(
+        'An account with this email may already exist. Check your inbox or sign in via Login.',
+      )
+    } else if (result.needsEmailConfirmation) {
       setConfirmationNotice(
         'Account created! Check your inbox to confirm your email address before signing in.',
       )

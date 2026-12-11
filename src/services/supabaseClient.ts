@@ -29,6 +29,7 @@ export interface AuthActionResult {
   ok: boolean
   session: Session | null
   needsEmailConfirmation?: boolean
+  possibleExistingAccount?: boolean
   error?: string
 }
 
@@ -86,10 +87,14 @@ export async function signUpCitizen(input: SignUpInput): Promise<AuthActionResul
     return { ok: false, session: null, error: error.message }
   }
   const needsEmailConfirmation = Boolean(data.user && !data.session)
+  const possibleExistingAccount = Boolean(
+    data.user && Array.isArray(data.user.identities) && data.user.identities.length === 0,
+  )
   return {
     ok: true,
     session: data.session,
     needsEmailConfirmation,
+    possibleExistingAccount,
   }
 }
 
