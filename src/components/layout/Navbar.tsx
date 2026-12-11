@@ -1,9 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { Link, NavLink, useLocation } from 'react-router-dom'
+import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
-import { ChevronDown, Globe, Menu, X } from 'lucide-react'
+import { ChevronDown, Globe, LogOut, Menu, X } from 'lucide-react'
 import { IrisLogo } from '../brand/IrisLogo'
-import { useLanguage } from '../../context/contextStore'
+import { useLanguage, useSession } from '../../context/contextStore'
 import type { SupportedLanguage } from '../../types'
 
 const LANGUAGE_OPTIONS: readonly { code: SupportedLanguage; label: string; native: string }[] = [
@@ -14,7 +14,9 @@ const LANGUAGE_OPTIONS: readonly { code: SupportedLanguage; label: string; nativ
 
 export function Navbar() {
   const { language, setLanguage, t } = useLanguage()
+  const { isAuthenticated, signOut } = useSession()
   const location = useLocation()
+  const navigate = useNavigate()
   const [openMenuPath, setOpenMenuPath] = useState<string | null>(null)
   const [langMenuOpen, setLangMenuOpen] = useState(false)
   const [isScrolled, setIsScrolled] = useState(false)
@@ -52,6 +54,12 @@ export function Navbar() {
 
   const currentLangOption =
     LANGUAGE_OPTIONS.find((item) => item.code === language) ?? LANGUAGE_OPTIONS[0]
+
+  const handleLogout = async () => {
+    setOpenMenuPath(null)
+    await signOut()
+    navigate('/login')
+  }
 
   return (
     <header
@@ -178,13 +186,34 @@ export function Navbar() {
             </AnimatePresence>
           </div>
 
-          <Link
-            to="/login"
-            onClick={() => setLangMenuOpen(false)}
-            className="inline-flex items-center justify-center rounded-full bg-[#FF806A] px-5 py-2 text-xs font-semibold uppercase tracking-wider text-[#351016] transition-colors duration-200 hover:bg-[#FFE5DE]"
-          >
-            {t.nav.login}
-          </Link>
+          {isAuthenticated ? (
+            <div className="flex items-center gap-2">
+              <Link
+                to="/dashboard"
+                onClick={() => setLangMenuOpen(false)}
+                className="inline-flex items-center justify-center rounded-full bg-[#FF806A] px-4 py-2 text-xs font-semibold uppercase tracking-wider text-[#351016] transition-colors duration-200 hover:bg-[#FFE5DE]"
+              >
+                {t.nav.dashboard}
+              </Link>
+              <button
+                type="button"
+                onClick={() => void handleLogout()}
+                aria-label="Log out"
+                title="Log out"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#A52E36]/60 text-[#FFB29D] transition-colors hover:border-[#FF806A] hover:text-[#FFE5DE] cursor-pointer"
+              >
+                <LogOut className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          ) : (
+            <Link
+              to="/login"
+              onClick={() => setLangMenuOpen(false)}
+              className="inline-flex items-center justify-center rounded-full bg-[#FF806A] px-5 py-2 text-xs font-semibold uppercase tracking-wider text-[#351016] transition-colors duration-200 hover:bg-[#FFE5DE]"
+            >
+              {t.nav.login}
+            </Link>
+          )}
         </div>
 
         {/* Mobile Controls */}
@@ -263,20 +292,41 @@ export function Navbar() {
               </div>
 
               <div className="flex flex-wrap items-center gap-3 pt-1">
-                <Link
-                  to="/login"
-                  onClick={() => setOpenMenuPath(null)}
-                  className="flex-1 rounded-full bg-[#FF806A] px-5 py-2.5 text-center text-xs font-semibold uppercase tracking-wider text-[#351016]"
-                >
-                  {t.nav.login}
-                </Link>
-                <Link
-                  to="/dashboard"
-                  onClick={() => setOpenMenuPath(null)}
-                  className="flex-1 rounded-full border border-[#A52E36] px-5 py-2.5 text-center text-xs font-semibold uppercase tracking-wider text-[#FFE5DE]"
-                >
-                  {t.nav.dashboard}
-                </Link>
+                {isAuthenticated ? (
+                  <>
+                    <Link
+                      to="/dashboard"
+                      onClick={() => setOpenMenuPath(null)}
+                      className="flex-1 rounded-full bg-[#FF806A] px-5 py-2.5 text-center text-xs font-semibold uppercase tracking-wider text-[#351016]"
+                    >
+                      {t.nav.dashboard}
+                    </Link>
+                    <button
+                      type="button"
+                      onClick={() => void handleLogout()}
+                      className="flex-1 rounded-full border border-[#A52E36] px-5 py-2.5 text-center text-xs font-semibold uppercase tracking-wider text-[#FFE5DE] cursor-pointer"
+                    >
+                      Logout
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <Link
+                      to="/login"
+                      onClick={() => setOpenMenuPath(null)}
+                      className="flex-1 rounded-full bg-[#FF806A] px-5 py-2.5 text-center text-xs font-semibold uppercase tracking-wider text-[#351016]"
+                    >
+                      {t.nav.login}
+                    </Link>
+                    <Link
+                      to="/register"
+                      onClick={() => setOpenMenuPath(null)}
+                      className="flex-1 rounded-full border border-[#A52E36] px-5 py-2.5 text-center text-xs font-semibold uppercase tracking-wider text-[#FFE5DE]"
+                    >
+                      Register
+                    </Link>
+                  </>
+                )}
               </div>
             </div>
           </motion.div>

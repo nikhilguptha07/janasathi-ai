@@ -19,17 +19,23 @@ const STATUS_LABELS: Record<JourneyMilestone['status'], string> = {
 }
 
 export function JourneyPage() {
-  const { journeyMilestones, updateMilestoneStatus } = useSession()
+  const { isAuthenticated, journeyMilestones, updateMilestoneStatus } = useSession()
 
   return (
     <PageShell
       eyebrow="04 / My Journey"
       title="Your step-by-step civic roadmap."
-      subtitle="Track preparation from initial scheme discovery to official portal submission. Click any milestone state to update your local checklist."
-      badge="Local Continuity · Supabase Sync in Phase 2"
+      subtitle="Track preparation from initial scheme discovery to official portal submission. Click any milestone state to update your readiness."
+      badge={isAuthenticated ? 'Cloud Sync Active' : 'Guest Mode · Local Progress'}
     >
       <div className="space-y-8">
-        <PhaseNotice description="Guest journey milestones persist locally in your browser during Phase 1. Phase 2 will optionally synchronize milestones to Supabase PostgreSQL when signed in." />
+        <PhaseNotice
+          description={
+            isAuthenticated
+              ? 'Signed-in citizen progress updates are synced directly to Supabase application_progress via FastAPI with Row Level Security.'
+              : 'Guest milestones persist in your browser storage without mandatory login. Sign in on /login to synchronize progress across devices.'
+          }
+        />
 
         <div className="grid grid-cols-1 gap-5">
           {journeyMilestones.map((step) => {
@@ -77,7 +83,7 @@ export function JourneyPage() {
                 <div className="flex flex-wrap items-center gap-3">
                   <button
                     type="button"
-                    onClick={() => updateMilestoneStatus(step.id, NEXT_STATUS[step.status])}
+                    onClick={() => void updateMilestoneStatus(step.id, NEXT_STATUS[step.status])}
                     className={`inline-flex items-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold transition-colors cursor-pointer ${
                       step.status === 'completed'
                         ? 'border-[#351016] bg-[#351016] text-[#FFE5DE]'

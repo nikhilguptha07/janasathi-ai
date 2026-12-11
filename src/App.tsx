@@ -2,6 +2,7 @@ import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { LanguageProvider } from './context/LanguageContext'
 import { MotionProvider } from './context/MotionContext'
 import { SessionProvider } from './context/SessionContext'
+import { ProtectedRoute } from './components/auth/ProtectedRoute'
 import { MainLayout } from './components/layout/MainLayout'
 import { HomePage } from './pages/HomePage'
 import { LoginPage } from './pages/LoginPage'
@@ -29,7 +30,14 @@ export function App() {
                 <Route path="/" element={<HomePage />} />
                 <Route path="/login" element={<LoginPage />} />
                 <Route path="/register" element={<RegisterPage />} />
-                <Route path="/dashboard" element={<DashboardPage />} />
+                <Route
+                  path="/dashboard"
+                  element={
+                    <ProtectedRoute>
+                      <DashboardPage />
+                    </ProtectedRoute>
+                  }
+                />
                 <Route path="/schemes" element={<SchemesPage />} />
                 <Route path="/schemes/:slug" element={<SchemeDetailsPage />} />
                 <Route path="/eligibility" element={<EligibilityPage />} />

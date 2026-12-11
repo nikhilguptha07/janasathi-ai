@@ -1,4 +1,3 @@
-import { requestFastApi } from './apiClient'
 import type { ApiEnvelope, SupportedLanguage } from '../types'
 
 export interface AiGuidanceRequest {
@@ -14,16 +13,16 @@ export interface AiGuidanceResponse {
 }
 
 /**
- * Phase 1 orchestration contract for Gemini API (multilingual translation & document
- * understanding) and Adaption AI (citizen-adaptive eligibility reasoning).
- * All live AI calls will route through Python FastAPI in Phase 2 so API keys never
- * touch browser bundles.
+ * Reserved orchestration boundary for future Phase 3 Gemini API & Adaption AI
+ * integration via Python FastAPI. Intentionally inactive during Phase 2.
  */
 export async function requestMultilingualGuidance(
-  payload: AiGuidanceRequest,
+  _payload: AiGuidanceRequest,
 ): Promise<ApiEnvelope<AiGuidanceResponse>> {
-  return requestFastApi<AiGuidanceResponse>('/ai/guidance', {
-    method: 'POST',
-    body: payload,
-  })
+  return {
+    ok: false,
+    data: null,
+    error: 'Gemini API and Adaption AI integration are deferred until after Phase 2.',
+    mode: 'phase1-preview',
+  }
 }

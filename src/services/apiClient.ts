@@ -1,5 +1,16 @@
 import { appEnv } from '../config/env'
-import type { ApiEnvelope } from '../types'
+import type {
+  ApiEnvelope,
+  ApiHealthResponse,
+  ApplicationProgressRecord,
+  ApplicationProgressStatus,
+  CitizenProfile,
+  CitizenProfileUpdatePayload,
+  OfficialSourceRecord,
+  SavedSchemeRecord,
+  SchemeListApiResponse,
+  VerifiedSchemeDetail,
+} from '../types'
 
 export interface FastApiRequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
@@ -8,24 +19,20 @@ export interface FastApiRequestOptions {
   accessToken?: string
 }
 
+const DEFAULT_LOCAL_API_URL = 'http://localhost:8000/api/v1'
+
+function resolveApiBaseUrl(): string {
+  return (appEnv.apiBaseUrl || DEFAULT_LOCAL_API_URL).replace(/\/$/, '')
+}
+
 /**
- * Phase 1 HTTP client boundary prepared for the Phase 2 Python FastAPI backend.
- * In Phase 1, calls gracefully report `phase1-preview` when no backend URL is wired.
+ * HTTP client for the Python FastAPI backend.
  */
 export async function requestFastApi<T>(
   path: string,
   options: FastApiRequestOptions = {},
 ): Promise<ApiEnvelope<T>> {
-  if (!appEnv.isPhase2BackendConfigured) {
-    return {
-      ok: false,
-      data: null,
-      error: 'FastAPI gateway integration is scheduled for Phase 2.',
-      mode: 'phase1-preview',
-    }
-  }
-
-  const normalizedBase = appEnv.apiBaseUrl.replace(/\/$/, '')
+  const normalizedBase = resolveApiBaseUrl()
   const normalizedPath = path.startsWith('/') ? path : `/${path}`
 
   try {
@@ -40,10 +47,27 @@ export async function requestFastApi<T>(
     })
 
     if (!response.ok) {
+      let detail = `Backend responded with status ${response.status}`
+      try {
+        const errBody = (await response.json()) as { detail?: string }
+        if (errBody?.detail) detail = errBody.detail
+      } catch {
+        // Use HTTP status message fallback
+      }
       return {
         ok: false,
         data: null,
-        error: `Backend responded with status ${response.status}`,
+        error: detail,
+        status: response.status,
+        mode: 'connected',
+      }
+    }
+
+    if (response.status === 204) {
+      return {
+        ok: true,
+        data: null,
+        status: 204,
         mode: 'connected',
       }
     }
@@ -52,14 +76,100 @@ export async function requestFastApi<T>(
     return {
       ok: true,
       data: payload,
+      status: response.status,
       mode: 'connected',
     }
   } catch (err) {
     return {
       ok: false,
       data: null,
-      error: err instanceof Error ? err.message : 'Network error',
+      error: err instanceof Error ? err.message : 'Unable to reach FastAPI server',
       mode: 'offline',
     }
   }
+}
+
+export function fetchApiHealth(signal?: AbortSignal) {
+  return requestFastApi<ApiHealthResponse>('/health', { signal })
+}
+
+export function fetchOfficialSources(signal?: AbortSignal) {
+  return requestFastApi<OfficialSourceRecord[]>('/official-sources', { signal })
+}
+
+export function fetchVerifiedSchemes(
+  params: { q?: string; category?: string; level?: string } = {},
+  signal?: AbortSignal,
+) {
+  const query = new URLSearchParams()
+  if (params.q?.trim()) query.set('q', params.q.trim())
+  if (params.category?.trim() && params.category !== 'All') query.set('category', params.category)
+  if (params.level?.trim()) query.set('level', params.level)
+  const suffix = query.toString() ? `?${query.toString()}` : ''
+  return requestFastApi<SchemeListApiResponse>(`/schemes${suffix}`, { signal })
+}
+
+export function fetchVerifiedSchemeDetail(slug: string, signal?: AbortSignal) {
+  return requestFastApi<VerifiedSchemeDetail>(`/schemes/${encodeURIComponent(slug)}`, { signal })
+}
+
+export function fetchCitizenProfile(accessToken: string, signal?: AbortSignal) {
+  return requestFastApi<CitizenProfile>('/profile', { accessToken, signal })
+}
+
+export function updateCitizenProfile(
+  accessToken: string,
+  payload: CitizenProfileUpdatePayload,
+) {
+  return requestFastApi<CitizenProfile>('/profile', {
+    method: 'PUT',
+    accessToken,
+    body: payload,
+  })
+}
+
+export function fetchSavedSchemes(accessToken: string, signal?: AbortSignal) {
+  return requestFastApi<SavedSchemeRecord[]>('/saved-schemes', { accessToken, signal })
+}
+
+export function saveSchemeBookmark(
+  accessToken: string,
+  payload: { scheme_slug: string; scheme_id?: string | null; notes?: string },
+) {
+  return requestFastApi<SavedSchemeRecord>('/saved-schemes', {
+    method: 'POST',
+    accessToken,
+    body: payload,
+  })
+}
+
+export function removeSchemeBookmark(accessToken: string, schemeSlug: string) {
+  return requestFastApi<null>(`/saved-schemes/${encodeURIComponent(schemeSlug)}`, {
+    method: 'DELETE',
+    accessToken,
+  })
+}
+
+export function fetchApplicationProgress(accessToken: string, signal?: AbortSignal) {
+  return requestFastApi<ApplicationProgressRecord[]>('/progress', { accessToken, signal })
+}
+
+export function upsertApplicationProgress(
+  accessToken: string,
+  schemeSlug: string,
+  payload: {
+    scheme_id?: string | null
+    status: ApplicationProgressStatus
+    checklist_state?: Record<string, unknown>
+    notes?: string
+  },
+) {
+  return requestFastApi<ApplicationProgressRecord>(
+    `/progress/${encodeURIComponent(schemeSlug)}`,
+    {
+      method: 'PUT',
+      accessToken,
+      body: payload,
+    },
+  )
 }

@@ -1,10 +1,14 @@
 import { createContext, useContext } from 'react'
 import type { TranslationBundle } from '../data/translations'
 import type {
+  ApplicationProgressRecord,
   BackendSyncStatus,
+  CitizenProfile,
+  CitizenProfileUpdatePayload,
   DocumentInspectionDraft,
   EligibilityProfileDraft,
   JourneyMilestone,
+  SavedSchemeRecord,
   SupportedLanguage,
 } from '../types'
 
@@ -26,8 +30,15 @@ export interface MotionContextValue {
 
 export interface SessionState {
   isGuest: boolean
+  isAuthenticated: boolean
+  authLoading: boolean
+  userId: string | null
+  accessToken: string | null
   citizenName: string
   citizenEmail: string
+  profile: CitizenProfile | null
+  savedSchemesRemote: SavedSchemeRecord[]
+  progressRemote: ApplicationProgressRecord[]
   savedSchemeSlugs: string[]
   journeyMilestones: JourneyMilestone[]
   eligibilityDraft: EligibilityProfileDraft
@@ -37,11 +48,15 @@ export interface SessionState {
 export interface SessionContextValue extends SessionState {
   syncStatus: BackendSyncStatus
   supabaseStatusText: string
-  toggleSavedScheme: (slug: string) => void
-  updateMilestoneStatus: (id: string, status: JourneyMilestone['status']) => void
+  backendError: string | null
+  toggleSavedScheme: (slug: string, schemeId?: string | null) => Promise<void>
+  updateMilestoneStatus: (id: string, status: JourneyMilestone['status']) => Promise<void>
   saveEligibilityDraft: (draft: EligibilityProfileDraft) => void
   addDocumentDraft: (doc: DocumentInspectionDraft) => void
   removeDocumentDraft: (id: string) => void
+  saveProfile: (payload: CitizenProfileUpdatePayload) => Promise<{ ok: boolean; error?: string }>
+  refreshCitizenWorkspace: () => Promise<void>
+  signOut: () => Promise<void>
   startLocalGuestSession: (displayName?: string) => void
   resetLocalSession: () => void
 }

@@ -1,34 +1,103 @@
+import { createClient, type Session, type SupabaseClient } from '@supabase/supabase-js'
 import { appEnv } from '../config/env'
-import type { BackendSyncStatus } from '../types'
-
-export interface SupabaseSessionSnapshot {
-  isAuthenticated: boolean
-  isGuest: boolean
-  citizenLabel: string
-  syncStatus: BackendSyncStatus
-}
+import type { SupportedLanguage } from '../types'
 
 /**
- * Phase 1 adapter contract for future Supabase Authentication and PostgreSQL sync.
- * Phase 2 will hydrate this adapter with `@supabase/supabase-js` using public anon keys
- * and strict Row-Level Security policies.
+ * Browser Supabase client using public anon key only.
+ * Never place service_role keys in frontend code.
+ * Returns null cleanly when VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY are not yet supplied.
  */
+export const supabase: SupabaseClient | null = appEnv.isSupabaseConfigured
+  ? createClient(appEnv.supabaseUrl, appEnv.supabaseAnonKey, {
+      auth: {
+        persistSession: true,
+        autoRefreshToken: true,
+        detectSessionInUrl: true,
+      },
+    })
+  : null
+
+export interface SignUpInput {
+  email: string
+  password: string
+  fullName: string
+  stateOrUt: string
+  preferredLanguage: SupportedLanguage
+}
+
+export interface AuthActionResult {
+  ok: boolean
+  session: Session | null
+  needsEmailConfirmation?: boolean
+  error?: string
+}
+
 export const supabaseBoundary = {
   isConfigured(): boolean {
-    return appEnv.isSupabaseConfigured
-  },
-  getPlannedTables(): readonly string[] {
-    return [
-      'citizen_profiles',
-      'verified_schemes',
-      'eligibility_rules',
-      'citizen_journeys',
-      'document_checklists',
-    ] as const
+    return appEnv.isSupabaseConfigured && supabase !== null
   },
   getStatusLabel(): string {
     return appEnv.isSupabaseConfigured
-      ? 'Supabase endpoint configured (client sync enabled in Phase 2)'
-      : 'Phase 1 Local Guest Mode — Supabase Auth & PostgreSQL pending Phase 2'
+      ? 'Supabase Authentication & PostgreSQL configured'
+      : 'Supabase credentials not yet configured in .env (Guest Mode remains active)'
   },
+}
+
+export async function signInCitizen(email: string, password: string): Promise<AuthActionResult> {
+  if (!supabase) {
+    return {
+      ok: false,
+      session: null,
+      error: 'Supabase is not configured. Supply VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in .env.',
+    }
+  }
+  const { data, error } = await supabase.auth.signInWithPassword({
+    email: email.trim(),
+    password,
+  })
+  if (error) {
+    return { ok: false, session: null, error: error.message }
+  }
+  return { ok: true, session: data.session }
+}
+
+export async function signUpCitizen(input: SignUpInput): Promise<AuthActionResult> {
+  if (!supabase) {
+    return {
+      ok: false,
+      session: null,
+      error: 'Supabase is not configured. Supply VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in .env.',
+    }
+  }
+  const { data, error } = await supabase.auth.signUp({
+    email: input.email.trim(),
+    password: input.password,
+    options: {
+      data: {
+        full_name: input.fullName.trim(),
+        state_or_ut: input.stateOrUt.trim(),
+        preferred_language: input.preferredLanguage,
+      },
+    },
+  })
+  if (error) {
+    return { ok: false, session: null, error: error.message }
+  }
+  const needsEmailConfirmation = Boolean(data.user && !data.session)
+  return {
+    ok: true,
+    session: data.session,
+    needsEmailConfirmation,
+  }
+}
+
+export async function signOutCitizen(): Promise<{ ok: boolean; error?: string }> {
+  if (!supabase) {
+    return { ok: true }
+  }
+  const { error } = await supabase.auth.signOut()
+  if (error) {
+    return { ok: false, error: error.message }
+  }
+  return { ok: true }
 }

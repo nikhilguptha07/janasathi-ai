@@ -23,6 +23,9 @@ export default defineConfig({
           ) {
             return 'animation'
           }
+          if (id.includes('node_modules/@supabase')) {
+            return 'supabase'
+          }
           if (id.includes('node_modules/react-router')) {
             return 'router'
           }

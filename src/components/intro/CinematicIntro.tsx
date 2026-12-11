@@ -73,6 +73,8 @@ export function CinematicIntro({ onComplete }: CinematicIntroProps) {
   }
 
   useEffect(() => {
+    const prevOverflow = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         dismissIntro()
@@ -80,7 +82,10 @@ export function CinematicIntro({ onComplete }: CinematicIntroProps) {
       }
     }
     window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
+    return () => {
+      document.body.style.overflow = prevOverflow
+      window.removeEventListener('keydown', onKeyDown)
+    }
   }, [dismissIntro, onComplete])
 
   useEffect(() => {
