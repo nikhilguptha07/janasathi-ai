@@ -46,6 +46,101 @@ export interface TranslationBundle {
     disclaimer: string
     copyright: string
   }
+  schemesPage: {
+    eyebrow: string
+    title: string
+    subtitle: string
+    searchPlaceholder: string
+    regionLabel: string
+    categoryLabel: string
+    allRegions: string
+    andhraPradesh: string
+    centralIndia: string
+    verifiedHeading: string
+    benefitsLabel: string
+    deadlineLabel: string
+    viewDetails: string
+    officialPortal: string
+    checkEligibilityCta: string
+    resetFilters: string
+  }
+  schemeDetails: {
+    backToExplorer: string
+    benefitsTitle: string
+    deadlineTitle: string
+    officialSourceTitle: string
+    rulesTitle: string
+    documentsTitle: string
+    mandatoryTag: string
+    conditionalTag: string
+    optionalDoc: string
+    applyOnPortal: string
+    evaluateEligibility: string
+    trackPreparation: string
+    trackedInDashboard: string
+    bookmarkScheme: string
+    savedWorkspace: string
+  }
+  eligibilityPage: {
+    eyebrow: string
+    title: string
+    subtitle: string
+    disclaimerTitle: string
+    disclaimerBody: string
+    inputsHeading: string
+    evaluateBtn: string
+    evaluatingBtn: string
+    summaryEligible: string
+    summaryNeedsInfo: string
+    summaryNotEligible: string
+    viewSchemeChecklist: string
+    officialAppLink: string
+    explainInAssistant: string
+    verdictPotentiallyEligible: string
+    verdictNeedsMoreInfo: string
+    verdictNotEligible: string
+    statusSatisfied: string
+    statusNotSatisfied: string
+    statusMissingInfo: string
+  }
+  assistantPage: {
+    eyebrow: string
+    title: string
+    subtitle: string
+    privacyTitle: string
+    privacyGuestBody: string
+    privacyAuthBody: string
+    shellTitle: string
+    starterHeading: string
+    inputPlaceholder: string
+    adaptionToggleLabel: string
+    adaptionUnavailableHint: string
+    eligibilityToggleLabel: string
+    sourcesHeading: string
+    actionStepsHeading: string
+    adaptionBriefHeading: string
+    clearChat: string
+    suggestedPrompts: readonly string[]
+    welcomeMessage: string
+  }
+  journeyPage: {
+    eyebrow: string
+    title: string
+    subtitle: string
+    openTool: string
+    notStarted: string
+    inProgress: string
+    completed: string
+  }
+  settingsPage: {
+    eyebrow: string
+    title: string
+    subtitle: string
+    languageSectionTitle: string
+    backendSectionTitle: string
+    aiSectionTitle: string
+    recheck: string
+  }
 }
 
 export const TRANSLATIONS: Record<SupportedLanguage, TranslationBundle> = {
@@ -110,6 +205,106 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationBundle> = {
         'Independent Platform Disclaimer: JANASATHI AI is an independent civic intelligence initiative built for Rack It Up 2026. It is not an official Government of India portal and does not guarantee scheme approval or benefit disbursement.',
       copyright: '© 2026 JANASATHI AI. All rights reserved.',
     },
+    schemesPage: {
+      eyebrow: '01 / Scheme Explorer',
+      title: 'Discover verified public pathways.',
+      subtitle: 'Search verified Andhra Pradesh and Central Government scholarships backed by official portals, documented benefits, and transparent deadlines.',
+      searchPlaceholder: 'Search schemes by name, ministry, or keyword (e.g., Pragati, Jnanabhumi, CSSS)...',
+      regionLabel: 'Region:',
+      categoryLabel: 'Category:',
+      allRegions: 'All Regions',
+      andhraPradesh: 'Andhra Pradesh',
+      centralIndia: 'Central India',
+      verifiedHeading: 'Verified Government Schemes',
+      benefitsLabel: 'Benefits:',
+      deadlineLabel: 'Deadline:',
+      viewDetails: 'View Details',
+      officialPortal: 'Official Portal',
+      checkEligibilityCta: 'Check My Eligibility Across Schemes',
+      resetFilters: 'Reset Filters',
+    },
+    schemeDetails: {
+      backToExplorer: 'Back to Scheme Explorer',
+      benefitsTitle: 'Verified Benefits',
+      deadlineTitle: 'Application Deadline',
+      officialSourceTitle: 'Official Source',
+      rulesTitle: 'Official Eligibility Conditions',
+      documentsTitle: 'Required Documents',
+      mandatoryTag: 'Mandatory',
+      conditionalTag: 'Conditional',
+      optionalDoc: '(If applicable)',
+      applyOnPortal: 'Apply on Official Portal',
+      evaluateEligibility: 'Evaluate My Eligibility',
+      trackPreparation: 'Track Preparation',
+      trackedInDashboard: 'Tracked in Dashboard',
+      bookmarkScheme: 'Bookmark Scheme',
+      savedWorkspace: 'Saved in Workspace',
+    },
+    eligibilityPage: {
+      eyebrow: '02 / Eligibility Transparency Engine',
+      title: 'Deterministic rule-by-rule clarity.',
+      subtitle: 'Evaluate individual scheme requirements against verified official criteria. Unprovided inputs are flagged as Additional information required—never guessed.',
+      disclaimerTitle: 'No Guarantee Disclaimer',
+      disclaimerBody: 'JANASATHI AI evaluates documented eligibility conditions transparently and links directly to official sources. Meeting criteria indicates potential eligibility only and never guarantees government approval.',
+      inputsHeading: 'Citizen Criteria Inputs',
+      evaluateBtn: 'Evaluate Eligibility',
+      evaluatingBtn: 'Evaluating Official Rules...',
+      summaryEligible: 'Potentially Eligible',
+      summaryNeedsInfo: 'Needs More Info',
+      summaryNotEligible: 'Not Eligible',
+      viewSchemeChecklist: 'View Full Scheme & Checklist',
+      officialAppLink: 'Official Application Link',
+      explainInAssistant: 'Explain Result in AI Assistant',
+      verdictPotentiallyEligible: 'Potentially Eligible (All Checked Rules Met)',
+      verdictNeedsMoreInfo: 'Additional Information Required',
+      verdictNotEligible: 'Not Eligible (Mandatory Rule Unmet)',
+      statusSatisfied: 'Satisfied',
+      statusNotSatisfied: 'Not satisfied',
+      statusMissingInfo: 'Additional information required',
+    },
+    assistantPage: {
+      eyebrow: '04 / Verified AI Assistant',
+      title: 'Multilingual guidance grounded in verified portals.',
+      subtitle: 'Ask questions in English, Telugu, or Hindi. FastAPI retrieves verified scheme records from Supabase before consulting Gemini AI.',
+      privacyTitle: 'Privacy & Grounding Protection',
+      privacyGuestBody: 'Guest Session: Your queries never require login, and Aadhaar numbers, phone numbers, and emails are redacted before reaching external AI APIs.',
+      privacyAuthBody: 'Authenticated Session: Your account credentials, email, and user ID stay strictly within Supabase Auth/PostgreSQL and are never sent to Gemini or Adaption AI.',
+      shellTitle: 'JANASATHI VERIFIED RAG ASSISTANT',
+      starterHeading: 'Suggested Questions',
+      inputPlaceholder: 'Ask about scheme eligibility, documents, Fresh vs Renewal, or AP scholarships...',
+      adaptionToggleLabel: 'Generate Plain-Language Action Brief (Adaption AI)',
+      adaptionUnavailableHint: 'Requires server-side ADAPTION_API_KEY',
+      eligibilityToggleLabel: 'Include my latest eligibility summary (anonymized, no PII)',
+      sourcesHeading: 'Verified Official Citations',
+      actionStepsHeading: 'Actionable Next Steps',
+      adaptionBriefHeading: 'Adaption AI Plain-Language Brief',
+      clearChat: 'New Conversation',
+      suggestedPrompts: [
+        'Compare PM-USP CSSS Fresh Class 12 Board percentile vs Renewal requirements.',
+        'What asset and Convener Quota rules apply to Andhra Pradesh Post-Matric RTF & MTF?',
+        'Which documents are mandatory for AICTE Saksham & Pragati scholarships?',
+      ],
+      welcomeMessage:
+        'Namaste! Ask me about any verified Andhra Pradesh or Central scholarship in English, Telugu, or Hindi. I retrieve live Supabase records first, cite official portals, and never fabricate deadlines or approval guarantees.',
+    },
+    journeyPage: {
+      eyebrow: '04 / My Journey',
+      title: 'Your step-by-step civic roadmap.',
+      subtitle: 'Track preparation from initial scheme discovery to official portal submission. Click any milestone state to update your readiness.',
+      openTool: 'Open Tool',
+      notStarted: 'Not Started',
+      inProgress: 'In Progress',
+      completed: 'Ready',
+    },
+    settingsPage: {
+      eyebrow: 'Preferences & Accessibility',
+      title: 'Language, motion, and connection diagnostics.',
+      subtitle: 'Customize regional scripts, animation intensity, session status, and verify live FastAPI, Supabase, and AI provider connectivity.',
+      languageSectionTitle: 'Language & Animation',
+      backendSectionTitle: 'Backend & Database Status',
+      aiSectionTitle: 'Phase 4 AI & Multilingual Status',
+      recheck: 'Recheck',
+    },
   },
   te: {
     brandName: 'JANASATHI AI',
@@ -172,6 +367,106 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationBundle> = {
         'స్వతంత్ర వేదిక ప్రకటన: JANASATHI AI అనేది Rack It Up 2026 కోసం రూపొందించబడిన స్వతంత్ర పౌర సహాయ వేదిక. ఇది భారత ప్రభుత్వ అధికారిక పోర్టల్ కాదు మరియు పథకాల ఆమోదానికి హామీ ఇవ్వదు.',
       copyright: '© 2026 JANASATHI AI. సర్వ హక్కులు ప్రత్యేకించబడినవి.',
     },
+    schemesPage: {
+      eyebrow: '01 / పథకాల అన్వేషణ',
+      title: 'ధృవీకరించబడిన ప్రభుత్వ పథకాలను కనుగొనండి.',
+      subtitle: 'అధికారిక పోర్టల్స్, ఆమోదించబడిన ప్రయోజనాలు మరియు గడువు వివరాలతో కూడిన ఆంధ్రప్రదేశ్ మరియు కేంద్ర ప్రభుత్వ విద్యార్థి పథకాలు.',
+      searchPlaceholder: 'పథకం పేరు, మంత్రిత్వ శాఖ లేదా కీవర్డ్ ద్వారా వెతకండి (ఉదా: Pragati, Jnanabhumi, CSSS)...',
+      regionLabel: 'ప్రాంతం:',
+      categoryLabel: 'విభాగం:',
+      allRegions: 'అన్ని ప్రాంతాలు',
+      andhraPradesh: 'ఆంధ్రప్రదేశ్',
+      centralIndia: 'కేంద్ర ప్రభుత్వం',
+      verifiedHeading: 'ధృవీకరించబడిన ప్రభుత్వ పథకాలు',
+      benefitsLabel: 'ప్రయోజనాలు:',
+      deadlineLabel: 'చివరి తేదీ:',
+      viewDetails: 'వివరాలు చూడండి',
+      officialPortal: 'అధికారిక పోర్టల్',
+      checkEligibilityCta: 'అన్ని పథకాలకు నా అర్హత తనిఖీ చేయండి',
+      resetFilters: 'ఫిల్టర్లు రీసెట్ చేయండి',
+    },
+    schemeDetails: {
+      backToExplorer: 'పథకాల అన్వేషణకు తిరిగి వెళ్ళండి',
+      benefitsTitle: 'ధృవీకరించబడిన ప్రయోజనాలు',
+      deadlineTitle: 'దరఖాస్తు చివరి తేదీ',
+      officialSourceTitle: 'అధికారిక వనరు',
+      rulesTitle: 'అధికారిక అర్హత నిబంధనలు',
+      documentsTitle: 'అవసరమైన పత్రాలు',
+      mandatoryTag: 'తప్పనిసరి',
+      conditionalTag: 'షరతులతో కూడినది',
+      optionalDoc: '(వర్తించినట్లయితే)',
+      applyOnPortal: 'అధికారిక పోర్టల్‌లో దరఖాస్తు చేయండి',
+      evaluateEligibility: 'నా అర్హతను తనిఖీ చేయండి',
+      trackPreparation: 'సన్నాహాన్ని ట్రాక్ చేయండి',
+      trackedInDashboard: 'డాష్‌బోర్డ్‌లో ట్రాక్ చేయబడింది',
+      bookmarkScheme: 'పథకాన్ని సేవ్ చేయండి',
+      savedWorkspace: 'వర్క్‌స్పేస్‌లో సేవ్ అయింది',
+    },
+    eligibilityPage: {
+      eyebrow: '02 / అర్హత పారదర్శకత ఇంజిన్',
+      title: 'నియమం-నియమంగా స్పష్టమైన అర్హత తనిఖీ.',
+      subtitle: 'అధికారిక ప్రమాణాలతో ప్రతి షరతును వేరువేరుగా తనిఖీ చేయండి. సమాచారం ఇవ్వని అంశాలు అంచనా వేయబడవు—తప్పనిసరి అదనపు సమాచారంగా చూపబడతాయి.',
+      disclaimerTitle: 'హామీ లేని ప్రకటన',
+      disclaimerBody: 'JANASATHI AI అధికారిక నిబంధనలను మాత్రమే పారదర్శకంగా సరిపోల్చుతుంది. అర్హత సరిపోలడం అంటే సంభావ్య అర్హత మాత్రమే—ప్రభుత్వ ఆమోదానికి హామీ కాదు.',
+      inputsHeading: 'పౌరుల అర్హత వివరాలు',
+      evaluateBtn: 'అర్హతను తనిఖీ చేయండి',
+      evaluatingBtn: 'నిబంధనలు పరిశీలిస్తోంది...',
+      summaryEligible: 'సంభావ్య అర్హులు',
+      summaryNeedsInfo: 'మరింత సమాచారం అవసరం',
+      summaryNotEligible: 'అర్హత లేదు',
+      viewSchemeChecklist: 'పూర్తి పథకం & చెక్‌లిస్ట్ చూడండి',
+      officialAppLink: 'అధికారిక దరఖాస్తు లింక్',
+      explainInAssistant: 'AI సహాయకుడిలో వివరణ పొందండి',
+      verdictPotentiallyEligible: 'సంభావ్య అర్హులు (పరిశీలించిన నిబంధనలు సరిపోయాయి)',
+      verdictNeedsMoreInfo: 'అదనపు సమాచారం అవసరం',
+      verdictNotEligible: 'అర్హత లేదు (తప్పనిసరి నిబంధన నెరవేరలేదు)',
+      statusSatisfied: 'సరిపోయింది',
+      statusNotSatisfied: 'సరిపోలేదు',
+      statusMissingInfo: 'అదనపు సమాచారం అవసరం',
+    },
+    assistantPage: {
+      eyebrow: '04 / ధృవీకరించబడిన AI సహాయకుడు',
+      title: 'అధికారిక సమాచారంతో బహుభాషా మార్గదర్శనం.',
+      subtitle: 'ఇంగ్లీష్, తెలుగు లేదా హిందీలో ప్రశ్నలు అడగండి. FastAPI ముందుగా Supabase నుండి ధృవీకరించబడిన పథకాలను తీసుకుని సమాధానమిస్తుంది.',
+      privacyTitle: 'గోప్యత & ఖచ్చితత్వ రక్షణ',
+      privacyGuestBody: 'అతిథి సెషన్: లాగిన్ అవసరం లేదు; ఆధార్, ఫోన్ మరియు ఇమెయిల్ వివరాలు బాహ్య AI కు పంపబడవు.',
+      privacyAuthBody: 'లాగిన్ సెషన్: మీ పేరు, ఇమెయిల్ మరియు యూజర్ ఐడీ Supabase లోనే ఉంటాయి—AI ప్రొవైడర్లకు పంపబడవు.',
+      shellTitle: 'జనసాథి ధృవీకరించబడిన RAG సహాయకుడు',
+      starterHeading: 'సూచించిన ప్రశ్నలు',
+      inputPlaceholder: 'పథకాల అర్హత, పత్రాలు, Fresh vs Renewal లేదా AP స్కాలర్‌షిప్ గురించి అడగండి...',
+      adaptionToggleLabel: 'సరళమైన కార్యాచరణ సారాంశం పొందండి (Adaption AI)',
+      adaptionUnavailableHint: 'సర్వర్ ADAPTION_API_KEY అవసరం',
+      eligibilityToggleLabel: 'నా తాజా అర్హత ఫలితాన్ని చేర్చండి (వ్యక్తిగత వివరాలు లేకుండా)',
+      sourcesHeading: 'అధికారిక ప్రభుత్వ మూలాలు',
+      actionStepsHeading: 'తదుపరి కార్యాచరణ దశలు',
+      adaptionBriefHeading: 'Adaption AI సరళీకృత సారాంశం',
+      clearChat: 'కొత్త సంభాషణ',
+      suggestedPrompts: [
+        'PM-USP CSSS Fresh ఇంటర్ బోర్డ్ పర్సంటైల్ మరియు Renewal నిబంధనలు వివరించండి.',
+        'ఆంధ్రప్రదేశ్ Post-Matric RTF & MTF కోసం ఆస్తి మరియు కన్వీనర్ కోటా నియమాలు ఏమిటి?',
+        'AICTE Saksham మరియు Pragati స్కాలర్‌షిప్‌లకు ఏ పత్రాలు తప్పనిసరి?',
+      ],
+      welcomeMessage:
+        'నమస్కారం! తెలుగు, ఇంగ్లీష్ లేదా హిందీలో ఆంధ్రప్రదేశ్ మరియు కేంద్ర విద్యార్థి పథకాల గురించి అడగండి. నేను Supabase అధికారిక రికార్డుల ఆధారంగా మాత్రమే సమాధానమిస్తాను.',
+    },
+    journeyPage: {
+      eyebrow: '04 / నా ప్రయాణం',
+      title: 'దశలవారీ దరఖాస్తు మార్గదర్శనం.',
+      subtitle: 'పథకం అన్వేషణ నుండి అధికారిక పోర్టల్ సమర్పణ వరకు మీ సన్నాహాన్ని ట్రాక్ చేయండి.',
+      openTool: 'తెరవండి',
+      notStarted: 'ప్రారంభం కాలేదు',
+      inProgress: 'కొనసాగుతోంది',
+      completed: 'సిద్ధంగా ఉంది',
+    },
+    settingsPage: {
+      eyebrow: 'ప్రాధాన్యతలు & యాక్సెసిబిలిటీ',
+      title: 'భాష, యానిమేషన్ మరియు కనెక్షన్ వివరాలు.',
+      subtitle: 'ప్రాంతీయ భాష, మోషన్ మరియు FastAPI / Supabase / AI స్థితిని తనిఖీ చేయండి.',
+      languageSectionTitle: 'భాష & యానిమేషన్',
+      backendSectionTitle: 'బ్యాకెండ్ & డేటాబేస్ స్థితి',
+      aiSectionTitle: 'దశ 4 AI & బహుభాషా స్థితి',
+      recheck: 'మళ్ళీ తనిఖీ చేయండి',
+    },
   },
   hi: {
     brandName: 'JANASATHI AI',
@@ -233,6 +528,106 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationBundle> = {
       disclaimer:
         'स्वतंत्र मंच अस्वीकरण: JANASATHI AI (Rack It Up 2026) एक स्वतंत्र नागरिक सूचना मंच है। यह भारत सरकार का आधिकारिक पोर्टल नहीं है और किसी भी योजना की स्वीकृति की गारंटी नहीं देता है।',
       copyright: '© 2026 JANASATHI AI. सर्वाधिकार सुरक्षित।',
+    },
+    schemesPage: {
+      eyebrow: '01 / योजना खोज',
+      title: 'सत्यापित सरकारी मार्ग खोजें।',
+      subtitle: 'आधिकारिक पोर्टल, प्रमाणित लाभ और स्पष्ट अंतिम तिथि के साथ आंध्र प्रदेश और केंद्र सरकार की छात्रवृत्तियाँ खोजें।',
+      searchPlaceholder: 'योजना का नाम, मंत्रालय या कीवर्ड खोजें (उदा: Pragati, Jnanabhumi, CSSS)...',
+      regionLabel: 'क्षेत्र:',
+      categoryLabel: 'श्रेणी:',
+      allRegions: 'सभी क्षेत्र',
+      andhraPradesh: 'आंध्र प्रदेश',
+      centralIndia: 'केंद्र सरकार',
+      verifiedHeading: 'सत्यापित सरकारी योजनाएँ',
+      benefitsLabel: 'लाभ:',
+      deadlineLabel: 'अंतिम तिथि:',
+      viewDetails: 'विवरण देखें',
+      officialPortal: 'आधिकारिक पोर्टल',
+      checkEligibilityCta: 'सभी योजनाओं के लिए पात्रता जाँचें',
+      resetFilters: 'फ़िल्टर रीसेट करें',
+    },
+    schemeDetails: {
+      backToExplorer: 'योजना खोज पर वापस जाएँ',
+      benefitsTitle: 'सत्यापित लाभ',
+      deadlineTitle: 'आवेदन की अंतिम तिथि',
+      officialSourceTitle: 'आधिकारिक स्रोत',
+      rulesTitle: 'आधिकारिक पात्रता शर्तें',
+      documentsTitle: 'आवश्यक दस्तावेज़',
+      mandatoryTag: 'अनिवार्य',
+      conditionalTag: 'शर्ताधीन',
+      optionalDoc: '(यदि लागू हो)',
+      applyOnPortal: 'आधिकारिक पोर्टल पर आवेदन करें',
+      evaluateEligibility: 'मेरी पात्रता जाँचें',
+      trackPreparation: 'तैयारी ट्रैक करें',
+      trackedInDashboard: 'डैशबोर्ड में ट्रैक किया गया',
+      bookmarkScheme: 'योजना सहेजें',
+      savedWorkspace: 'कार्यक्षेत्र में सहेजी गई',
+    },
+    eligibilityPage: {
+      eyebrow: '02 / पात्रता पारदर्शिता इंजन',
+      title: 'नियम-दर-नियम स्पष्ट पात्रता जाँच।',
+      subtitle: 'सत्यापित सरकारी शर्तों के विरुद्ध हर मानदंड को अलग-अलग परखें। अधूरी जानकारी का अनुमान नहीं लगाया जाता—उसे अतिरिक्त जानकारी आवश्यक के रूप में दिखाया जाता है।',
+      disclaimerTitle: 'कोई गारंटी नहीं सूचना',
+      disclaimerBody: 'JANASATHI AI केवल प्रलेखित पात्रता शर्तों का मूल्यांकन करता है और आधिकारिक पोर्टल से जोड़ता है। मानदंड पूरे होने का अर्थ संभावित पात्रता है, सरकारी स्वीकृति की गारंटी नहीं।',
+      inputsHeading: 'नागरिक पात्रता विवरण',
+      evaluateBtn: 'पात्रता जाँचें',
+      evaluatingBtn: 'आधिकारिक नियम जाँचे जा रहे हैं...',
+      summaryEligible: 'संभावित पात्र',
+      summaryNeedsInfo: 'अधिक जानकारी आवश्यक',
+      summaryNotEligible: 'पात्र नहीं',
+      viewSchemeChecklist: 'पूर्ण योजना व चेकलिस्ट देखें',
+      officialAppLink: 'आधिकारिक आवेदन लिंक',
+      explainInAssistant: 'AI सहायक से सरल व्याख्या प्राप्त करें',
+      verdictPotentiallyEligible: 'संभावित पात्र (जाँची गई सभी शर्तें पूर्ण)',
+      verdictNeedsMoreInfo: 'अतिरिक्त जानकारी आवश्यक',
+      verdictNotEligible: 'पात्र नहीं (अनिवार्य शर्त पूरी नहीं हुई)',
+      statusSatisfied: 'पूर्ण',
+      statusNotSatisfied: 'अपूर्ण',
+      statusMissingInfo: 'अतिरिक्त जानकारी आवश्यक',
+    },
+    assistantPage: {
+      eyebrow: '04 / सत्यापित AI सहायक',
+      title: 'सत्यापित स्रोतों पर आधारित बहुभाषी मार्गदर्शन।',
+      subtitle: 'अंग्रेज़ी, तेलुगु या हिंदी में प्रश्न पूछें। FastAPI पहले Supabase से सत्यापित योजना विवरण लाता है और फिर Gemini AI से समझाता है।',
+      privacyTitle: 'गोपनीयता एवं सत्यता सुरक्षा',
+      privacyGuestBody: 'अतिथि सत्र: लॉगिन आवश्यक नहीं है; आधार, फोन और ईमेल विवरण बाहरी AI API को नहीं भेजे जाते।',
+      privacyAuthBody: 'लॉगिन सत्र: आपका नाम, ईमेल और उपयोगकर्ता आईडी केवल Supabase में सुरक्षित रहते हैं—AI प्रदाताओं को नहीं भेजे जाते।',
+      shellTitle: 'जनसाथी सत्यापित RAG सहायक',
+      starterHeading: 'सुझाए गए प्रश्न',
+      inputPlaceholder: 'पात्रता, दस्तावेज़, Fresh बनाम Renewal या आंध्र प्रदेश छात्रवृत्ति के बारे में पूछें...',
+      adaptionToggleLabel: 'सरल कार्य-योजना सारांश बनाएँ (Adaption AI)',
+      adaptionUnavailableHint: 'सर्वर पर ADAPTION_API_KEY आवश्यक',
+      eligibilityToggleLabel: 'मेरा नवीनतम पात्रता परिणाम शामिल करें (बिना व्यक्तिगत पहचान)',
+      sourcesHeading: 'सत्यापित आधिकारिक स्रोत',
+      actionStepsHeading: 'अगले व्यावहारिक कदम',
+      adaptionBriefHeading: 'Adaption AI सरल भाषा सारांश',
+      clearChat: 'नयी बातचीत',
+      suggestedPrompts: [
+        'PM-USP CSSS Fresh कक्षा 12 बोर्ड पर्सेन्टाइल बनाम Renewal शर्तें समझाएँ।',
+        'आंध्र प्रदेश Post-Matric RTF और MTF के लिए संपत्ति व कन्वीनर कोटा नियम क्या हैं?',
+        'AICTE Saksham और Pragati छात्रवृत्ति के लिए कौन-से दस्तावेज़ अनिवार्य हैं?',
+      ],
+      welcomeMessage:
+        'नमस्ते! आप हिंदी, तेलुगु या अंग्रेज़ी में आंध्र प्रदेश और केंद्रीय छात्रवृत्तियों के बारे में पूछ सकते हैं। मैं केवल सत्यापित Supabase रिकॉर्ड और आधिकारिक पोर्टल लिंक के आधार पर उत्तर देता हूँ।',
+    },
+    journeyPage: {
+      eyebrow: '04 / मेरी यात्रा',
+      title: 'आपका चरण-दर-चरण नागरिक रोडमैप।',
+      subtitle: 'योजना खोज से आधिकारिक पोर्टल पर आवेदन तक अपनी तैयारी ट्रैक करें।',
+      openTool: 'टूल खोलें',
+      notStarted: 'शुरू नहीं हुआ',
+      inProgress: 'प्रगति पर',
+      completed: 'तैयार',
+    },
+    settingsPage: {
+      eyebrow: 'प्राथमिकताएँ एवं सुलभता',
+      title: 'भाषा, मोशन और कनेक्शन जांच।',
+      subtitle: 'क्षेत्रीय लिपि, एनीमेशन वरीयता और FastAPI / Supabase / AI सेवा की स्थिति जाँचें।',
+      languageSectionTitle: 'भाषा एवं एनीमेशन',
+      backendSectionTitle: 'बैकएंड एवं डेटाबेस स्थिति',
+      aiSectionTitle: 'चरण 4 AI एवं बहुभाषी स्थिति',
+      recheck: 'पुनः जाँचें',
     },
   },
 }

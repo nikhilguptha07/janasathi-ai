@@ -3,7 +3,7 @@ import { ArrowRight, CheckCircle2, Circle, Clock } from 'lucide-react'
 import { PageShell } from '../components/layout/PageShell'
 import { EditorialCard } from '../components/ui/EditorialCard'
 import { PhaseNotice } from '../components/ui/PhaseNotice'
-import { useSession } from '../context/contextStore'
+import { useLanguage, useSession } from '../context/contextStore'
 import type { JourneyMilestone } from '../types'
 
 const NEXT_STATUS: Record<JourneyMilestone['status'], JourneyMilestone['status']> = {
@@ -12,20 +12,21 @@ const NEXT_STATUS: Record<JourneyMilestone['status'], JourneyMilestone['status']
   completed: 'not_started',
 }
 
-const STATUS_LABELS: Record<JourneyMilestone['status'], string> = {
-  not_started: 'Not Started',
-  in_progress: 'In Progress',
-  completed: 'Ready',
-}
-
 export function JourneyPage() {
+  const { t } = useLanguage()
   const { isAuthenticated, journeyMilestones, updateMilestoneStatus } = useSession()
+
+  const statusLabels: Record<JourneyMilestone['status'], string> = {
+    not_started: t.journeyPage.notStarted,
+    in_progress: t.journeyPage.inProgress,
+    completed: t.journeyPage.completed,
+  }
 
   return (
     <PageShell
-      eyebrow="04 / My Journey"
-      title="Your step-by-step civic roadmap."
-      subtitle="Track preparation from initial scheme discovery to official portal submission. Click any milestone state to update your readiness."
+      eyebrow={t.journeyPage.eyebrow}
+      title={t.journeyPage.title}
+      subtitle={t.journeyPage.subtitle}
       badge={isAuthenticated ? 'Cloud Sync Active' : 'Guest Mode · Local Progress'}
     >
       <div className="space-y-8">
@@ -93,7 +94,7 @@ export function JourneyPage() {
                     }`}
                   >
                     <Icon className="h-3.5 w-3.5" aria-hidden="true" />
-                    <span>{STATUS_LABELS[step.status]}</span>
+                    <span>{statusLabels[step.status]}</span>
                   </button>
 
                   <Link
@@ -104,7 +105,7 @@ export function JourneyPage() {
                         : 'text-[#FF806A] hover:text-[#FFE5DE]'
                     }`}
                   >
-                    <span>Open Tool</span>
+                    <span>{t.journeyPage.openTool}</span>
                     <ArrowRight className="h-3.5 w-3.5" />
                   </Link>
                 </div>

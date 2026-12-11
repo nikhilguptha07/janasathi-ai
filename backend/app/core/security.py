@@ -117,3 +117,16 @@ async def get_current_citizen(
         ) from exc
     except Exception:
         return await _verify_via_auth_api(token, settings)
+
+
+async def get_optional_citizen(
+    credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
+    settings: Settings = Depends(get_settings),
+) -> AuthenticatedCitizen | None:
+    """
+    Allows guest access when no Authorization header is present, while strictly
+    validating Bearer tokens if provided.
+    """
+    if credentials is None:
+        return None
+    return await get_current_citizen(credentials=credentials, settings=settings)

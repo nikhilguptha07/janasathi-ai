@@ -14,12 +14,14 @@ import { EditorialCard } from '../components/ui/EditorialCard'
 import { MagneticButton } from '../components/ui/MagneticButton'
 import { PhaseNotice } from '../components/ui/PhaseNotice'
 import { SCHEME_CATEGORY_BLUEPRINTS } from '../data/officialSources'
-import { useSession } from '../context/contextStore'
+import { useLanguage, useSession } from '../context/contextStore'
 import { fetchVerifiedSchemeDetail } from '../services/apiClient'
+import { translateWithCache } from '../services/translationCache'
 import type { VerifiedSchemeDetail } from '../types'
 
 export function SchemeDetailsPage() {
   const { slug = '' } = useParams<{ slug: string }>()
+  const { language, t } = useLanguage()
   const {
     isAuthenticated,
     savedSchemeSlugs,
@@ -30,6 +32,7 @@ export function SchemeDetailsPage() {
   const [dbScheme, setDbScheme] = useState<VerifiedSchemeDetail | null>(null)
   const [fetchedSlug, setFetchedSlug] = useState<string | null>(null)
   const [trackerFeedback, setTrackerFeedback] = useState('')
+  const [translatedMap, setTranslatedMap] = useState<Record<string, string>>({})
   const loading = Boolean(slug) && fetchedSlug !== slug
 
   useEffect(() => {
@@ -42,6 +45,29 @@ export function SchemeDetailsPage() {
     })
     return () => controller.abort()
   }, [slug])
+
+  useEffect(() => {
+    if (language === 'en' || !dbScheme) return
+    const controller = new AbortController()
+    const texts = [
+      dbScheme.title,
+      dbScheme.summary,
+      dbScheme.benefits_summary,
+      dbScheme.application_deadline,
+      ...dbScheme.eligibility_rules.flatMap((r) => [r.rule_label, r.description].filter(Boolean)),
+      ...dbScheme.required_documents.flatMap((d) => [d.document_name, d.notes].filter(Boolean)),
+    ]
+    void translateWithCache(language, texts, `scheme:${dbScheme.slug}`, controller.signal).then(
+      (res) => {
+        if (!controller.signal.aborted) {
+          setTranslatedMap((prev) => ({ ...prev, ...res.map }))
+        }
+      },
+    )
+    return () => controller.abort()
+  }, [dbScheme, language])
+
+  const tr = (text: string): string => (language === 'en' ? text : (translatedMap[text] ?? text))
 
   if (loading) {
     return (
@@ -82,8 +108,8 @@ export function SchemeDetailsPage() {
     return (
       <PageShell
         eyebrow={`${dbScheme.category} · ${dbScheme.ministry_name}`}
-        title={dbScheme.title}
-        subtitle={dbScheme.summary}
+        title={tr(dbScheme.title)}
+        subtitle={tr(dbScheme.summary)}
         badge={`${
           dbScheme.government_level === 'state' && dbScheme.state_or_ut
             ? dbScheme.state_or_ut
@@ -97,7 +123,7 @@ export function SchemeDetailsPage() {
               className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#FFB29D] hover:text-[#FF806A]"
             >
               <ArrowLeft className="h-4 w-4" />
-              <span>Back to Scheme Explorer</span>
+              <span>{t.schemeDetails.backToExplorer}</span>
             </Link>
 
             <div className="flex flex-wrap items-center gap-3">
@@ -108,7 +134,11 @@ export function SchemeDetailsPage() {
                   className="inline-flex items-center gap-2 rounded-full border border-[#FF806A]/65 bg-[#A52E36]/25 px-4 py-2 text-xs font-semibold text-[#FFE5DE] hover:border-[#FF806A] cursor-pointer"
                 >
                   <CheckSquare className="h-4 w-4 text-[#FF806A]" />
-                  <span>{trackedRecord ? 'Tracked in Dashboard' : 'Track Preparation'}</span>
+                  <span>
+                    {trackedRecord
+                      ? t.schemeDetails.trackedInDashboard
+                      : t.schemeDetails.trackPreparation}
+                  </span>
                 </button>
               )}
 
@@ -120,12 +150,12 @@ export function SchemeDetailsPage() {
                 {isSaved ? (
                   <>
                     <BookmarkCheck className="h-4 w-4 text-[#FF806A]" />
-                    <span>Saved in Workspace</span>
+                    <span>{t.schemeDetails.savedWorkspace}</span>
                   </>
                 ) : (
                   <>
                     <Bookmark className="h-4 w-4 text-[#FFB29D]" />
-                    <span>Bookmark Scheme</span>
+                    <span>{t.schemeDetails.bookmarkScheme}</span>
                   </>
                 )}
               </button>
@@ -145,37 +175,37 @@ export function SchemeDetailsPage() {
           <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
             <EditorialCard surface="dark" className="space-y-2">
               <p className="text-[11px] font-bold uppercase tracking-widest text-[#FF806A]">
-                Verified Benefits
+                {t.schemeDetails.benefitsTitle}
               </p>
-              <p className="text-sm leading-relaxed text-[#FFE5DE]">{dbScheme.benefits_summary}</p>
+              <p className="text-sm leading-relaxed text-[#FFE5DE]">{tr(dbScheme.benefits_summary)}</p>
             </EditorialCard>
 
             <EditorialCard surface="dark" className="space-y-2">
               <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-[#FF806A]">
                 <Calendar className="h-3.5 w-3.5" />
-                <span>Application Deadline</span>
+                <span>{t.schemeDetails.deadlineTitle}</span>
               </p>
               <p className="text-sm leading-relaxed text-[#FFE5DE]">
-                {dbScheme.application_deadline}
+                {tr(dbScheme.application_deadline)}
               </p>
             </EditorialCard>
 
             <EditorialCard surface="dark" className="space-y-2">
               <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-[#FF806A]">
                 <ShieldCheck className="h-3.5 w-3.5" />
-                <span>Official Source</span>
+                <span>{t.schemeDetails.officialSourceTitle}</span>
               </p>
               <p className="text-sm font-semibold text-[#FFE5DE]">
                 {dbScheme.official_source?.name ?? 'Official Portal'}
               </p>
               <a
-                href={dbScheme.official_source?.portal_url ?? dbScheme.official_page_url}
+                href={dbScheme.official_page_url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-xs text-[#FFB29D] underline-offset-4 hover:text-[#FF806A] hover:underline"
+                className="inline-flex items-center gap-1 text-xs text-[#FFB29D] underline-offset-4 hover:text-[#FF806A] hover:underline break-all"
               >
-                <span>{dbScheme.official_source?.portal_url ?? dbScheme.official_page_url}</span>
-                <ArrowUpRight className="h-3.5 w-3.5" />
+                <span>{dbScheme.official_page_url}</span>
+                <ArrowUpRight className="h-3.5 w-3.5 shrink-0" />
               </a>
             </EditorialCard>
           </div>
@@ -183,7 +213,7 @@ export function SchemeDetailsPage() {
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
             <EditorialCard surface="light" className="space-y-6 lg:col-span-7">
               <h2 className="font-display text-2xl font-bold text-[#351016]">
-                Official Eligibility Conditions
+                {t.schemeDetails.rulesTitle}
               </h2>
               {dbScheme.eligibility_rules.length === 0 ? (
                 <p className="text-sm text-[#351016]/75">
@@ -198,14 +228,14 @@ export function SchemeDetailsPage() {
                       className="rounded-2xl border border-[#A52E36]/25 p-4 text-sm text-[#351016]"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <p className="font-bold">{rule.rule_label}</p>
+                        <p className="font-bold">{tr(rule.rule_label)}</p>
                         <span className="rounded-full bg-[#351016]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#A52E36]">
-                          {rule.is_mandatory ? 'Mandatory' : 'Conditional'}
+                          {rule.is_mandatory ? t.schemeDetails.mandatoryTag : t.schemeDetails.conditionalTag}
                         </span>
                       </div>
                       {rule.description && (
                         <p className="mt-1.5 text-xs leading-relaxed text-[#351016]/80">
-                          {rule.description}
+                          {tr(rule.description)}
                         </p>
                       )}
                     </li>
@@ -219,7 +249,7 @@ export function SchemeDetailsPage() {
                 <div className="flex items-center gap-2 text-[#FF806A]">
                   <CheckSquare className="h-5 w-5" aria-hidden="true" />
                   <h2 className="font-display text-xl font-bold text-[#FFE5DE]">
-                    Required Documents
+                    {t.schemeDetails.documentsTitle}
                   </h2>
                 </div>
                 {dbScheme.required_documents.length === 0 ? (
@@ -234,10 +264,10 @@ export function SchemeDetailsPage() {
                         className="rounded-xl border border-[#A52E36]/45 bg-[#A52E36]/15 px-3.5 py-2.5 text-sm text-[#FFE5DE]"
                       >
                         <p className="font-semibold">
-                          {doc.document_name}
+                          {tr(doc.document_name)}
                           {!doc.is_mandatory && (
                             <span className="ml-2 text-[10px] font-normal text-[#FFB29D]">
-                              (If applicable)
+                              {t.schemeDetails.optionalDoc}
                             </span>
                           )}
                         </p>
@@ -247,7 +277,7 @@ export function SchemeDetailsPage() {
                           </p>
                         )}
                         {doc.notes && (
-                          <p className="mt-0.5 text-xs text-[#FFB29D]/65">{doc.notes}</p>
+                          <p className="mt-0.5 text-xs text-[#FFB29D]/65">{tr(doc.notes)}</p>
                         )}
                       </li>
                     ))}
@@ -262,11 +292,14 @@ export function SchemeDetailsPage() {
                   rel="noopener noreferrer"
                   className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#FF806A] px-6 py-3 text-sm font-semibold text-[#351016] transition-colors hover:bg-[#FFE5DE]"
                 >
-                  <span>Apply on {dbScheme.official_source?.name ?? 'Official Portal'}</span>
+                  <span>{t.schemeDetails.applyOnPortal}</span>
                   <ArrowUpRight className="h-4 w-4" />
                 </a>
                 <MagneticButton to={`/eligibility?scheme=${dbScheme.slug}`} variant="ghost" className="w-full">
-                  <span>Evaluate My Eligibility</span>
+                  <span>{t.schemeDetails.evaluateEligibility}</span>
+                </MagneticButton>
+                <MagneticButton to={`/assistant?scheme=${dbScheme.slug}`} variant="secondary" className="w-full">
+                  <span>{t.eligibilityPage.explainInAssistant}</span>
                 </MagneticButton>
               </div>
             </EditorialCard>

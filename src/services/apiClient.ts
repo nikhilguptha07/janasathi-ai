@@ -4,6 +4,9 @@ import type {
   ApiHealthResponse,
   ApplicationProgressRecord,
   ApplicationProgressStatus,
+  AssistantChatPayload,
+  AssistantChatResponse,
+  AssistantStatusResponse,
   CitizenProfile,
   CitizenProfileUpdatePayload,
   EligibilityEvaluatePayload,
@@ -11,6 +14,8 @@ import type {
   OfficialSourceRecord,
   SavedSchemeRecord,
   SchemeListApiResponse,
+  TranslateBatchPayload,
+  TranslateBatchResponse,
   VerifiedSchemeDetail,
 } from '../types'
 
@@ -186,4 +191,32 @@ export function upsertApplicationProgress(
       body: payload,
     },
   )
+}
+
+export function fetchAssistantStatus(signal?: AbortSignal) {
+  return requestFastApi<AssistantStatusResponse>('/assistant/status', { signal })
+}
+
+export function sendAssistantMessage(
+  payload: AssistantChatPayload,
+  accessToken?: string,
+  signal?: AbortSignal,
+) {
+  return requestFastApi<AssistantChatResponse>('/assistant/chat', {
+    method: 'POST',
+    body: payload,
+    accessToken: accessToken || undefined,
+    signal,
+  })
+}
+
+export function translateBatch(
+  payload: TranslateBatchPayload,
+  signal?: AbortSignal,
+) {
+  return requestFastApi<TranslateBatchResponse>('/assistant/translate', {
+    method: 'POST',
+    body: payload,
+    signal,
+  })
 }

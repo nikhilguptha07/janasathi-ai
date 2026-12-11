@@ -209,6 +209,80 @@ export interface EligibilityEvaluateResponse {
   results: SchemeEvaluationResult[]
 }
 
+export interface AssistantStatusResponse {
+  gemini_configured: boolean
+  gemini_model: string
+  adaption_configured: boolean
+  adaption_model: string
+  supported_languages: SupportedLanguage[]
+  pii_redaction_active: boolean
+  rate_limit_requests: number
+  rate_limit_window_seconds: number
+}
+
+export interface AssistantCitation {
+  slug: string
+  title: string
+  official_source_name: string
+  official_page_url: string
+  application_deadline: string
+}
+
+export interface EligibilitySummarySchemeContext {
+  slug: string
+  title: string
+  verdict: SchemeVerdict
+  satisfied_count: number
+  not_satisfied_count: number
+  missing_info_count: number
+  unmet_rules: string[]
+  missing_rules: string[]
+}
+
+export interface AssistantHistoryTurn {
+  role: 'citizen' | 'assistant'
+  content: string
+}
+
+export interface AssistantChatPayload {
+  message: string
+  language: SupportedLanguage
+  history?: AssistantHistoryTurn[]
+  scheme_slugs?: string[]
+  include_adaption_brief?: boolean
+  eligibility_summary?: EligibilitySummarySchemeContext[]
+}
+
+export interface AssistantChatResponse {
+  reply: string
+  language: SupportedLanguage
+  engine: 'gemini-via-fastapi' | 'adaption-ai-via-fastapi' | 'verified-rag-fallback'
+  model_used: string | null
+  adaption_brief: string | null
+  adaption_status: 'not_requested' | 'active' | 'credential_required' | 'provider_error'
+  provider_notice: string | null
+  grounded_in_verified_data: boolean
+  citations: AssistantCitation[]
+  action_steps: string[]
+  disclaimer: string
+}
+
+export interface TranslateBatchPayload {
+  target_language: SupportedLanguage
+  texts: string[]
+  context_hint?: string
+}
+
+export interface TranslateBatchResponse {
+  target_language: SupportedLanguage
+  translations: string[]
+  translated_count: number
+  cached_count: number
+  fallback_count: number
+  provider_used: string | null
+  notice: string | null
+}
+
 export interface SchemeCategory {
   slug: string
   title: string

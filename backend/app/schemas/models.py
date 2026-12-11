@@ -211,3 +211,84 @@ class EligibilityEvaluateResponse(BaseModel):
     needs_more_info_count: int
     not_eligible_count: int
     results: list[SchemeEvaluationResult]
+
+
+SupportedLanguage = Literal['en', 'te', 'hi']
+
+
+class AssistantStatusResponse(BaseModel):
+    gemini_configured: bool
+    gemini_model: str
+    adaption_configured: bool
+    adaption_model: str
+    supported_languages: list[SupportedLanguage]
+    pii_redaction_active: bool = True
+    rate_limit_requests: int
+    rate_limit_window_seconds: int
+
+
+class AssistantHistoryTurn(BaseModel):
+    role: Literal['citizen', 'assistant']
+    content: str = Field(min_length=1, max_length=1200)
+
+
+class EligibilitySummarySchemeContext(BaseModel):
+    """Strictly non-PII snapshot of deterministic eligibility outcomes."""
+
+    slug: str = Field(min_length=1, max_length=120)
+    title: str = Field(min_length=1, max_length=240)
+    verdict: SchemeVerdict
+    satisfied_count: int = Field(ge=0)
+    not_satisfied_count: int = Field(ge=0)
+    missing_info_count: int = Field(ge=0)
+    unmet_rules: list[str] = Field(default_factory=list, max_length=12)
+    missing_rules: list[str] = Field(default_factory=list, max_length=12)
+
+
+class AssistantChatRequest(BaseModel):
+    message: str = Field(min_length=1, max_length=1200)
+    language: SupportedLanguage = 'en'
+    history: list[AssistantHistoryTurn] = Field(default_factory=list, max_length=6)
+    scheme_slugs: list[str] = Field(default_factory=list, max_length=5)
+    include_adaption_brief: bool = False
+    eligibility_summary: list[EligibilitySummarySchemeContext] = Field(
+        default_factory=list, max_length=9
+    )
+
+
+class AssistantCitation(BaseModel):
+    slug: str
+    title: str
+    official_source_name: str
+    official_page_url: str
+    application_deadline: str
+
+
+class AssistantChatResponse(BaseModel):
+    reply: str
+    language: SupportedLanguage
+    engine: Literal['gemini-via-fastapi', 'adaption-ai-via-fastapi', 'verified-rag-fallback']
+    model_used: str | None = None
+    adaption_brief: str | None = None
+    adaption_status: Literal['not_requested', 'active', 'credential_required', 'provider_error']
+    provider_notice: str | None = None
+    grounded_in_verified_data: bool
+    citations: list[AssistantCitation] = Field(default_factory=list)
+    action_steps: list[str] = Field(default_factory=list)
+    disclaimer: str
+
+
+class TranslateBatchRequest(BaseModel):
+    target_language: SupportedLanguage
+    texts: list[str] = Field(min_length=1, max_length=25)
+    context_hint: str | None = Field(default=None, max_length=120)
+
+
+class TranslateBatchResponse(BaseModel):
+    target_language: SupportedLanguage
+    translations: list[str]
+    translated_count: int
+    cached_count: int
+    fallback_count: int
+    provider_used: str | None = None
+    notice: str | None = None

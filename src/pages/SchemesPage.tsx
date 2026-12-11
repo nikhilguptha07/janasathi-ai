@@ -6,8 +6,9 @@ import { EditorialCard } from '../components/ui/EditorialCard'
 import { PhaseNotice } from '../components/ui/PhaseNotice'
 import { StatusBadge } from '../components/ui/StatusBadge'
 import { SCHEME_CATEGORY_BLUEPRINTS } from '../data/officialSources'
-import { useSession } from '../context/contextStore'
+import { useLanguage, useSession } from '../context/contextStore'
 import { fetchVerifiedSchemes } from '../services/apiClient'
+import { translateWithCache } from '../services/translationCache'
 import type { SchemeListApiResponse } from '../types'
 
 type RegionFilter = 'all' | 'ap' | 'central'
@@ -20,6 +21,7 @@ const CATEGORY_FILTERS = [
 ] as const
 
 export function SchemesPage() {
+  const { language, t } = useLanguage()
   const { savedSchemeSlugs, toggleSavedScheme } = useSession()
   const [query, setQuery] = useState('')
   const [selectedCategory, setSelectedCategory] = useState<string>('All')
@@ -28,6 +30,8 @@ export function SchemesPage() {
   const [apiMode, setApiMode] = useState<'connected' | 'offline'>('offline')
   const [apiResult, setApiResult] = useState<SchemeListApiResponse | null>(null)
   const [apiError, setApiError] = useState<string | null>(null)
+  const [translatedMap, setTranslatedMap] = useState<Record<string, string>>({})
+  const [translationNotice, setTranslationNotice] = useState<string | null>(null)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -83,6 +87,26 @@ export function SchemesPage() {
 
   const verifiedDbSchemes = apiResult?.items ?? []
 
+  useEffect(() => {
+    if (language === 'en' || !apiResult?.items?.length) return
+    const controller = new AbortController()
+    const texts = apiResult.items.flatMap((s) => [
+      s.title,
+      s.summary,
+      s.benefits_summary,
+      s.application_deadline,
+    ])
+    void translateWithCache(language, texts, 'scheme-explorer', controller.signal).then((res) => {
+      if (!controller.signal.aborted) {
+        setTranslatedMap((prev) => ({ ...prev, ...res.map }))
+        setTranslationNotice(res.notice)
+      }
+    })
+    return () => controller.abort()
+  }, [apiResult, language])
+
+  const tr = (text: string): string => (language === 'en' ? text : (translatedMap[text] ?? text))
+
   const badgeText = apiLoading
     ? 'Querying FastAPI...'
     : apiMode === 'connected' && apiResult?.supabase_configured
@@ -93,9 +117,9 @@ export function SchemesPage() {
 
   return (
     <PageShell
-      eyebrow="01 / Scheme Explorer"
-      title="Discover verified public pathways."
-      subtitle="Search verified Andhra Pradesh and Central Government scholarships backed by official portals, documented benefits, and transparent deadlines."
+      eyebrow={t.schemesPage.eyebrow}
+      title={t.schemesPage.title}
+      subtitle={t.schemesPage.subtitle}
       badge={badgeText}
     >
       <div className="space-y-8">
@@ -104,7 +128,9 @@ export function SchemesPage() {
           description={
             apiError
               ? `${apiError} Showing verified official Government of India portal domain blueprints below without fabricating scheme details.`
-              : apiResult?.message ?? 'Querying verified scheme records...'
+              : language !== 'en' && translationNotice
+                ? `${apiResult?.message ?? ''} (${translationNotice})`
+                : apiResult?.message ?? 'Querying verified scheme records...'
           }
         />
 
@@ -119,7 +145,7 @@ export function SchemesPage() {
               type="search"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search schemes by name, ministry, or keyword (e.g., Pragati, Jnanabhumi, CSSS)..."
+              placeholder={t.schemesPage.searchPlaceholder}
               aria-label="Search verified schemes"
               className="w-full rounded-2xl border border-[#A52E36]/60 bg-[#351016] py-3 pl-11 pr-4 text-sm text-[#FFE5DE] placeholder:text-[#FFB29D]/50 focus:border-[#FF806A] focus:outline-none"
             />
@@ -129,13 +155,13 @@ export function SchemesPage() {
             {/* Regional Filters */}
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-[11px] font-semibold uppercase tracking-wider text-[#FFB29D]/75">
-                Region:
+                {t.schemesPage.regionLabel}
               </span>
               {(
                 [
-                  { id: 'all', label: 'All Regions' },
-                  { id: 'ap', label: 'Andhra Pradesh' },
-                  { id: 'central', label: 'Central India' },
+                  { id: 'all', label: t.schemesPage.allRegions },
+                  { id: 'ap', label: t.schemesPage.andhraPradesh },
+                  { id: 'central', label: t.schemesPage.centralIndia },
                 ] as const
               ).map((reg) => (
                 <button
@@ -156,7 +182,7 @@ export function SchemesPage() {
             {/* Category Filters */}
             <div className="flex flex-wrap items-center gap-2">
               <span className="text-[11px] font-semibold uppercase tracking-wider text-[#FFB29D]/75">
-                Category:
+                {t.schemesPage.categoryLabel}
               </span>
               {CATEGORY_FILTERS.map((cat) => (
                 <button
@@ -182,13 +208,13 @@ export function SchemesPage() {
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-[#FF806A]">
                 <Database className="h-4 w-4" aria-hidden="true" />
-                <span>Verified Government Schemes ({verifiedDbSchemes.length})</span>
+                <span>{t.schemesPage.verifiedHeading} ({verifiedDbSchemes.length})</span>
               </div>
               <Link
                 to="/eligibility"
                 className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#FFE5DE] hover:text-[#FF806A]"
               >
-                <span>Check My Eligibility Across Schemes</span>
+                <span>{t.schemesPage.checkEligibilityCta}</span>
                 <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
@@ -229,25 +255,25 @@ export function SchemesPage() {
 
                       <div>
                         <h2 className="font-display text-lg font-bold leading-snug text-[#351016]">
-                          {scheme.title}
+                          {tr(scheme.title)}
                         </h2>
                         <p className="mt-1 text-xs font-medium text-[#A52E36]">
                           {scheme.ministry_name}
                         </p>
                       </div>
 
-                      <p className="text-sm leading-relaxed text-[#351016]/85">{scheme.summary}</p>
+                      <p className="text-sm leading-relaxed text-[#351016]/85">{tr(scheme.summary)}</p>
 
                       <div className="space-y-1.5 rounded-2xl border border-[#A52E36]/20 bg-[#351016]/5 p-3 text-xs text-[#351016]">
                         <p>
-                          <span className="font-bold text-[#A52E36]">Benefits: </span>
-                          {scheme.benefits_summary}
+                          <span className="font-bold text-[#A52E36]">{t.schemesPage.benefitsLabel} </span>
+                          {tr(scheme.benefits_summary)}
                         </p>
                         <p className="flex items-start gap-1.5">
                           <Calendar className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#A52E36]" />
                           <span>
-                            <span className="font-bold text-[#A52E36]">Deadline: </span>
-                            {scheme.application_deadline}
+                            <span className="font-bold text-[#A52E36]">{t.schemesPage.deadlineLabel} </span>
+                            {tr(scheme.application_deadline)}
                           </span>
                         </p>
                       </div>
@@ -258,7 +284,7 @@ export function SchemesPage() {
                         to={`/schemes/${scheme.slug}`}
                         className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#A52E36] hover:text-[#351016]"
                       >
-                        <span>View Details</span>
+                        <span>{t.schemesPage.viewDetails}</span>
                         <ArrowRight className="h-3.5 w-3.5" />
                       </Link>
                       <a
@@ -267,7 +293,7 @@ export function SchemesPage() {
                         rel="noopener noreferrer"
                         className="inline-flex items-center gap-1 text-xs font-semibold text-[#351016]/85 hover:text-[#A52E36]"
                       >
-                        <span>Official Portal</span>
+                        <span>{t.schemesPage.officialPortal}</span>
                         <ArrowUpRight className="h-3.5 w-3.5" />
                       </a>
                     </div>

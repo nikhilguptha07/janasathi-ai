@@ -5,29 +5,35 @@ import { PageShell } from '../components/layout/PageShell'
 import { EditorialCard } from '../components/ui/EditorialCard'
 import { useLanguage, useMotionPreference, useSession } from '../context/contextStore'
 import { appEnv } from '../config/env'
-import { fetchApiHealth } from '../services/apiClient'
-import type { ApiHealthResponse } from '../types'
+import { fetchApiHealth, fetchAssistantStatus } from '../services/apiClient'
+import type { ApiHealthResponse, AssistantStatusResponse } from '../types'
 
 export function SettingsPage() {
   const navigate = useNavigate()
-  const { language, setLanguage } = useLanguage()
+  const { language, setLanguage, t } = useLanguage()
   const { userMotionOverride, setUserMotionOverride, replayIntro } = useMotionPreference()
   const { isAuthenticated, citizenEmail, signOut, resetLocalSession } = useSession()
   const [health, setHealth] = useState<ApiHealthResponse | null>(null)
+  const [aiStatus, setAiStatus] = useState<AssistantStatusResponse | null>(null)
   const [checkingHealth, setCheckingHealth] = useState(false)
 
   const checkBackend = async () => {
     setCheckingHealth(true)
-    const res = await fetchApiHealth()
-    setHealth(res.ok && res.data ? res.data : null)
+    const [healthRes, aiRes] = await Promise.all([fetchApiHealth(), fetchAssistantStatus()])
+    setHealth(healthRes.ok && healthRes.data ? healthRes.data : null)
+    setAiStatus(aiRes.ok && aiRes.data ? aiRes.data : null)
     setCheckingHealth(false)
   }
 
   useEffect(() => {
     const controller = new AbortController()
-    void fetchApiHealth(controller.signal).then((res) => {
+    void Promise.all([
+      fetchApiHealth(controller.signal),
+      fetchAssistantStatus(controller.signal),
+    ]).then(([healthRes, aiRes]) => {
       if (!controller.signal.aborted) {
-        setHealth(res.ok && res.data ? res.data : null)
+        setHealth(healthRes.ok && healthRes.data ? healthRes.data : null)
+        setAiStatus(aiRes.ok && aiRes.data ? aiRes.data : null)
       }
     })
     return () => controller.abort()
@@ -45,16 +51,16 @@ export function SettingsPage() {
 
   return (
     <PageShell
-      eyebrow="Preferences & Accessibility"
-      title="Language, motion, and connection diagnostics."
-      subtitle="Customize regional scripts, animation intensity, session status, and verify live FastAPI + Supabase connectivity."
+      eyebrow={t.settingsPage.eyebrow}
+      title={t.settingsPage.title}
+      subtitle={t.settingsPage.subtitle}
     >
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
         <EditorialCard surface="dark" className="space-y-6">
           <div className="flex items-center gap-2.5 text-[#FF806A]">
             <Sliders className="h-5 w-5" aria-hidden="true" />
             <h2 className="font-display text-xl font-bold text-[#FFE5DE]">
-              Language &amp; Animation
+              {t.settingsPage.languageSectionTitle}
             </h2>
           </div>
 
@@ -148,7 +154,7 @@ export function SettingsPage() {
         <EditorialCard surface="light" className="space-y-5">
           <div className="flex items-center justify-between">
             <h2 className="font-display text-xl font-bold text-[#351016]">
-              Phase 2 Backend &amp; Database Status
+              {t.settingsPage.backendSectionTitle}
             </h2>
             <button
               type="button"
@@ -157,7 +163,7 @@ export function SettingsPage() {
               className="inline-flex items-center gap-1.5 rounded-full border border-[#A52E36]/35 px-3 py-1.5 text-xs font-semibold text-[#351016] hover:border-[#351016] cursor-pointer"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${checkingHealth ? 'animate-spin' : ''}`} />
-              <span>Recheck</span>
+              <span>{t.settingsPage.recheck}</span>
             </button>
           </div>
 
@@ -181,14 +187,30 @@ export function SettingsPage() {
               </dd>
             </div>
             <div className="flex justify-between border-b border-[#A52E36]/20 pb-2">
-              <dt className="text-[#A52E36]">Gemini API &amp; Adaption AI</dt>
-              <dd className="font-semibold text-[#351016]">Deferred Past Phase 2</dd>
+              <dt className="text-[#A52E36]">Gemini API (FastAPI Server)</dt>
+              <dd className="font-semibold text-[#351016]">
+                {aiStatus
+                  ? aiStatus.gemini_configured
+                    ? `Configured (${aiStatus.gemini_model})`
+                    : `API Key Pending (${aiStatus.gemini_model})`
+                  : 'Checking...'}
+              </dd>
+            </div>
+            <div className="flex justify-between border-b border-[#A52E36]/20 pb-2">
+              <dt className="text-[#A52E36]">Adaption AI (Responses API)</dt>
+              <dd className="font-semibold text-[#351016]">
+                {aiStatus
+                  ? aiStatus.adaption_configured
+                    ? `Configured (${aiStatus.adaption_model})`
+                    : `Optional Key Pending (${aiStatus.adaption_model})`
+                  : 'Checking...'}
+              </dd>
             </div>
           </dl>
 
           <p className="text-xs leading-relaxed text-[#351016]/75">
             {health?.message ??
-              'Start the FastAPI server with uvicorn app.main:app --reload inside backend/ and configure .env files with your Supabase project values.'}
+              'Start the FastAPI server inside backend/ and configure .env files with your Supabase, Gemini, and optional Adaption credentials.'}
           </p>
         </EditorialCard>
       </div>

@@ -20,6 +20,26 @@ class Settings(BaseSettings):
     allowed_origins: str = 'http://localhost:5173,http://localhost:5179,http://localhost:4173'
     environment: str = 'development'
 
+    # Phase 4 AI Providers (server-side only; never exposed to client)
+    gemini_api_key: str = ''
+    gemini_model: str = 'gemini-3.5-flash-lite'
+    gemini_timeout_seconds: float = 20.0
+    adaption_api_key: str = ''
+    adaption_base_url: str = 'https://api.prod.adaptionlabs.ai/api/v1'
+    adaption_model: str = 'qwen3.5-397b'
+    adaption_timeout_seconds: float = 20.0
+    ai_max_output_tokens: int = 800
+    ai_rate_limit_requests: int = 20
+    ai_rate_limit_window_seconds: int = 60
+
+    @property
+    def is_gemini_configured(self) -> bool:
+        return bool(self.gemini_api_key.strip())
+
+    @property
+    def is_adaption_configured(self) -> bool:
+        return bool(self.adaption_api_key.strip())
+
     @property
     def effective_supabase_key(self) -> str:
         """

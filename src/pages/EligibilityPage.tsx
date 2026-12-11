@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import {
   AlertCircle,
@@ -16,8 +16,9 @@ import { EditorialCard } from '../components/ui/EditorialCard'
 import { MagneticButton } from '../components/ui/MagneticButton'
 import { PhaseNotice } from '../components/ui/PhaseNotice'
 import { StatusBadge } from '../components/ui/StatusBadge'
-import { useSession } from '../context/contextStore'
+import { useLanguage, useSession } from '../context/contextStore'
 import { evaluateEligibility } from '../services/apiClient'
+import { translateWithCache } from '../services/translationCache'
 import type {
   EligibilityEvaluatePayload,
   EligibilityEvaluateResponse,
@@ -104,6 +105,7 @@ function parseOptionalBool(raw: string): boolean | null {
 export function EligibilityPage() {
   const [searchParams] = useSearchParams()
   const preselectedSlug = searchParams.get('scheme')
+  const { language, t } = useLanguage()
   const {
     profile,
     eligibilityInput,
@@ -112,6 +114,7 @@ export function EligibilityPage() {
     toggleSavedScheme,
     setEligibilityEvaluation,
   } = useSession()
+  const [translatedMap, setTranslatedMap] = useState<Record<string, string>>({})
 
   const [ageStr, setAgeStr] = useState(
     eligibilityInput.age !== undefined && eligibilityInput.age !== null
@@ -239,6 +242,25 @@ export function EligibilityPage() {
   const [errorMsg, setErrorMsg] = useState('')
   const [response, setResponse] = useState<EligibilityEvaluateResponse | null>(latestEvaluation)
 
+  useEffect(() => {
+    if (language === 'en' || !response?.results?.length) return
+    const controller = new AbortController()
+    const texts = response.results.flatMap((sch) => [
+      sch.title,
+      ...sch.criteria.flatMap((c) => [c.rule_label, c.explanation]),
+    ])
+    void translateWithCache(language, texts, 'eligibility-explanations', controller.signal).then(
+      (res) => {
+        if (!controller.signal.aborted) {
+          setTranslatedMap((prev) => ({ ...prev, ...res.map }))
+        }
+      },
+    )
+    return () => controller.abort()
+  }, [language, response])
+
+  const tr = (text: string): string => (language === 'en' ? text : (translatedMap[text] ?? text))
+
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
     setEvaluating(true)
@@ -284,15 +306,15 @@ export function EligibilityPage() {
 
   return (
     <PageShell
-      eyebrow="02 / Eligibility Transparency Engine"
-      title="Deterministic rule-by-rule clarity."
-      subtitle="Evaluate individual scheme requirements against verified official criteria. Unprovided inputs are flagged as Additional information required—never guessed."
+      eyebrow={t.eligibilityPage.eyebrow}
+      title={t.eligibilityPage.title}
+      subtitle={t.eligibilityPage.subtitle}
       badge={preselectedSlug ? `Focused: ${preselectedSlug}` : 'Deterministic Rules Engine'}
     >
       <div className="space-y-8">
         <PhaseNotice
-          title="No Guarantee Disclaimer"
-          description="JANASATHI AI evaluates documented eligibility conditions transparently and links directly to official sources. Meeting criteria indicates potential eligibility only and never guarantees government approval."
+          title={t.eligibilityPage.disclaimerTitle}
+          description={t.eligibilityPage.disclaimerBody}
         />
 
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
@@ -301,7 +323,7 @@ export function EligibilityPage() {
             <div className="flex items-center gap-3">
               <SlidersHorizontal className="h-5 w-5 text-[#FF806A]" aria-hidden="true" />
               <h2 className="font-display text-2xl font-bold text-[#FFE5DE]">
-                Citizen Criteria Inputs
+                {t.eligibilityPage.inputsHeading}
               </h2>
             </div>
 
@@ -634,7 +656,9 @@ export function EligibilityPage() {
 
               <div className="pt-2">
                 <MagneticButton type="submit" variant="primary" disabled={evaluating} className="w-full">
-                  <span>{evaluating ? 'Evaluating Official Rules...' : 'Evaluate Eligibility'}</span>
+                  <span>
+                    {evaluating ? t.eligibilityPage.evaluatingBtn : t.eligibilityPage.evaluateBtn}
+                  </span>
                 </MagneticButton>
               </div>
             </form>
@@ -680,7 +704,7 @@ export function EligibilityPage() {
                       {response.potentially_eligible_count}
                     </p>
                     <p className="mt-0.5 text-[11px] font-semibold uppercase tracking-wider text-[#FFE5DE]">
-                      Potentially Eligible
+                      {t.eligibilityPage.summaryEligible}
                     </p>
                   </div>
                   <div className="rounded-2xl border border-[#A52E36]/45 bg-[#351016] p-4 text-center">
@@ -688,7 +712,7 @@ export function EligibilityPage() {
                       {response.needs_more_info_count}
                     </p>
                     <p className="mt-0.5 text-[11px] font-semibold uppercase tracking-wider text-[#FFE5DE]">
-                      Needs More Info
+                      {t.eligibilityPage.summaryNeedsInfo}
                     </p>
                   </div>
                   <div className="rounded-2xl border border-[#A52E36]/45 bg-[#351016] p-4 text-center">
@@ -696,7 +720,7 @@ export function EligibilityPage() {
                       {response.not_eligible_count}
                     </p>
                     <p className="mt-0.5 text-[11px] font-semibold uppercase tracking-wider text-[#FFE5DE]">
-                      Not Eligible
+                      {t.eligibilityPage.summaryNotEligible}
                     </p>
                   </div>
                 </div>
@@ -706,13 +730,19 @@ export function EligibilityPage() {
                   {response.results.map((scheme) => {
                     const isSaved = savedSchemeSlugs.includes(scheme.slug)
                     const verdictMeta = VERDICT_LABEL[scheme.verdict]
+                    const localizedVerdict =
+                      scheme.verdict === 'potentially_eligible'
+                        ? t.eligibilityPage.verdictPotentiallyEligible
+                        : scheme.verdict === 'needs_more_info'
+                          ? t.eligibilityPage.verdictNeedsMoreInfo
+                          : t.eligibilityPage.verdictNotEligible
                     return (
                       <EditorialCard key={scheme.slug} surface="light" className="space-y-5">
                         <div className="flex flex-wrap items-start justify-between gap-3">
                           <div className="space-y-2">
-                            <StatusBadge tone={verdictMeta.tone}>{verdictMeta.title}</StatusBadge>
+                            <StatusBadge tone={verdictMeta.tone}>{localizedVerdict}</StatusBadge>
                             <h3 className="font-display text-xl font-bold text-[#351016]">
-                              {scheme.title}
+                              {tr(scheme.title)}
                             </h3>
                             <p className="text-xs font-medium text-[#A52E36]">
                               {scheme.ministry_name} · Source:{' '}
@@ -746,6 +776,12 @@ export function EligibilityPage() {
                           {scheme.criteria.map((criterion) => {
                             const meta = RULE_STATUS_META[criterion.status]
                             const StatusIcon = meta.Icon
+                            const localizedRuleStatus =
+                              criterion.status === 'satisfied'
+                                ? t.eligibilityPage.statusSatisfied
+                                : criterion.status === 'not_satisfied'
+                                  ? t.eligibilityPage.statusNotSatisfied
+                                  : t.eligibilityPage.statusMissingInfo
                             return (
                               <div
                                 key={criterion.rule_key}
@@ -753,7 +789,7 @@ export function EligibilityPage() {
                               >
                                 <div className="flex flex-wrap items-center justify-between gap-2">
                                   <span className="font-bold text-[#351016]">
-                                    {criterion.rule_label}{' '}
+                                    {tr(criterion.rule_label)}{' '}
                                     <span className="font-normal uppercase text-[#A52E36]">
                                       ({criterion.criterion_group.replace('_', ' ')})
                                     </span>
@@ -762,11 +798,11 @@ export function EligibilityPage() {
                                     className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${meta.badgeClass}`}
                                   >
                                     <StatusIcon className="h-3 w-3" />
-                                    <span>{meta.label}</span>
+                                    <span>{localizedRuleStatus}</span>
                                   </span>
                                 </div>
                                 <p className="mt-1.5 leading-relaxed text-[#351016]/85">
-                                  {criterion.explanation}
+                                  {tr(criterion.explanation)}
                                 </p>
                               </div>
                             )
@@ -774,13 +810,22 @@ export function EligibilityPage() {
                         </div>
 
                         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#A52E36]/20 pt-4 text-xs">
-                          <Link
-                            to={`/schemes/${scheme.slug}`}
-                            className="inline-flex items-center gap-1.5 font-bold uppercase tracking-wider text-[#A52E36] hover:text-[#351016]"
-                          >
-                            <span>View Full Scheme &amp; Checklist</span>
-                            <ArrowRight className="h-3.5 w-3.5" />
-                          </Link>
+                          <div className="flex flex-wrap items-center gap-4">
+                            <Link
+                              to={`/schemes/${scheme.slug}`}
+                              className="inline-flex items-center gap-1.5 font-bold uppercase tracking-wider text-[#A52E36] hover:text-[#351016]"
+                            >
+                              <span>{t.eligibilityPage.viewSchemeChecklist}</span>
+                              <ArrowRight className="h-3.5 w-3.5" />
+                            </Link>
+                            <Link
+                              to={`/assistant?scheme=${scheme.slug}`}
+                              className="inline-flex items-center gap-1.5 font-bold uppercase tracking-wider text-[#351016] hover:text-[#A52E36]"
+                            >
+                              <span>{t.eligibilityPage.explainInAssistant}</span>
+                              <ArrowRight className="h-3.5 w-3.5" />
+                            </Link>
+                          </div>
 
                           <a
                             href={scheme.official_page_url}
@@ -788,7 +833,7 @@ export function EligibilityPage() {
                             rel="noopener noreferrer"
                             className="inline-flex items-center gap-1 font-semibold text-[#351016] hover:text-[#A52E36]"
                           >
-                            <span>Official Application Link</span>
+                            <span>{t.eligibilityPage.officialAppLink}</span>
                             <ArrowUpRight className="h-3.5 w-3.5" />
                           </a>
                         </div>
