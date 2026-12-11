@@ -16,7 +16,7 @@ async def check_health(settings: Settings = Depends(get_settings)) -> HealthResp
             supabase_configured=False,
             database_reachable=False,
             auth_configured=False,
-            message='FastAPI is running. Supply SUPABASE_URL and SUPABASE_ANON_KEY in backend/.env to connect PostgreSQL and Auth.',
+            message='FastAPI is running. Supply SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY in backend/.env to connect PostgreSQL and Auth.',
         )
 
     client = SupabaseRestClient(settings)

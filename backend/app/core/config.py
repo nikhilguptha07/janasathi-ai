@@ -1,23 +1,37 @@
 from functools import lru_cache
+from pathlib import Path
 from pydantic_settings import BaseSettings, SettingsConfigDict
+
+BACKEND_DIR = Path(__file__).resolve().parents[2]
+BACKEND_ENV_FILE = BACKEND_DIR / '.env'
 
 
 class Settings(BaseSettings):
     model_config = SettingsConfigDict(
-        env_file='.env',
+        env_file=str(BACKEND_ENV_FILE),
         env_file_encoding='utf-8',
         extra='ignore',
     )
 
     supabase_url: str = ''
+    supabase_publishable_key: str = ''
     supabase_anon_key: str = ''
     supabase_jwt_secret: str = ''
     allowed_origins: str = 'http://localhost:5173,http://localhost:5179,http://localhost:4173'
     environment: str = 'development'
 
     @property
+    def effective_supabase_key(self) -> str:
+        """
+        Prefer the modern Supabase Publishable Key (sb_publishable_...) while
+        retaining fallback support for legacy anon keys if provided.
+        Never accepts or uses a service_role or secret key.
+        """
+        return (self.supabase_publishable_key or self.supabase_anon_key).strip()
+
+    @property
     def is_supabase_configured(self) -> bool:
-        return bool(self.supabase_url.strip() and self.supabase_anon_key.strip())
+        return bool(self.supabase_url.strip() and self.effective_supabase_key)
 
     @property
     def normalized_supabase_url(self) -> str:

@@ -111,7 +111,9 @@ class InMemoryRlsSupabaseStore:
 def unconfigured_client() -> TestClient:
     app = create_app()
     app.dependency_overrides[get_settings] = lambda: Settings(
+        _env_file=None,
         supabase_url='',
+        supabase_publishable_key='',
         supabase_anon_key='',
         supabase_jwt_secret='',
     )
@@ -265,11 +267,30 @@ def rls_client(monkeypatch: pytest.MonkeyPatch) -> tuple[TestClient, InMemoryRls
 
     app = create_app()
     app.dependency_overrides[get_settings] = lambda: Settings(
-        supabase_url='https://example.supabase.co',
-        supabase_anon_key='public-anon-key-placeholder',
+        _env_file=None,
+        supabase_url='https://gnuxbeornkzxibozjdhz.supabase.co',
+        supabase_publishable_key='sb_publishable_test_key_only',
         supabase_jwt_secret=TEST_JWT_SECRET,
     )
     return TestClient(app), store
+
+
+def test_publishable_key_headers_never_leak_key_as_bearer() -> None:
+    settings = Settings(
+        _env_file=None,
+        supabase_url='https://gnuxbeornkzxibozjdhz.supabase.co',
+        supabase_publishable_key='sb_publishable_example_public_key_123',
+    )
+    rest = SupabaseRestClient(settings)
+
+    anon_headers = rest._headers()
+    assert anon_headers['apikey'] == 'sb_publishable_example_public_key_123'
+    assert 'Authorization' not in anon_headers
+
+    user_jwt = _mint_test_jwt('user-1', 'citizen@example.in')
+    auth_headers = rest._headers(user_token=user_jwt)
+    assert auth_headers['apikey'] == 'sb_publishable_example_public_key_123'
+    assert auth_headers['Authorization'] == f'Bearer {user_jwt}'
 
 
 def test_unconfigured_health_and_schemes_are_honest(unconfigured_client: TestClient) -> None:

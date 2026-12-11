@@ -53,7 +53,7 @@ async def list_schemes(
             total=0,
             supabase_configured=False,
             source='unconfigured',
-            message='Supabase is not configured yet. Supply SUPABASE_URL and SUPABASE_ANON_KEY to query verified schemes.',
+            message='Supabase is not configured yet. Supply SUPABASE_URL and SUPABASE_PUBLISHABLE_KEY to query verified schemes.',
         )
 
     client = SupabaseRestClient(settings)

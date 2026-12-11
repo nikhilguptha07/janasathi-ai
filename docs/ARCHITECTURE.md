@@ -16,5 +16,5 @@
 
 ## 3. Row Level Security & Security Boundary
 - RLS is enabled on all 7 tables (`002_row_level_security.sql`).
-- FastAPI (`backend/app/db/supabase_rest.py`) uses `SUPABASE_ANON_KEY` and forwards each citizen's verified Bearer JWT to Supabase PostgREST rather than bypassing RLS with a `service_role` key.
-- Frontend bundles contain only `VITE_API_BASE_URL`, `VITE_SUPABASE_URL`, and `VITE_SUPABASE_ANON_KEY`.
+- FastAPI (`backend/app/db/supabase_rest.py`) uses `SUPABASE_PUBLISHABLE_KEY` (`apikey` header) and forwards each citizen's verified Bearer JWT (`Authorization: Bearer <jwt>`) to Supabase PostgREST rather than bypassing RLS with a `service_role` or secret key.
+- Frontend bundles contain only `VITE_API_BASE_URL`, `VITE_SUPABASE_URL`, and `VITE_SUPABASE_PUBLISHABLE_KEY`.

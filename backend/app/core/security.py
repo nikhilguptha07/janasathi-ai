@@ -33,7 +33,7 @@ async def _verify_via_auth_api(
         response = await client.get(
             f'{settings.normalized_supabase_url}/auth/v1/user',
             headers={
-                'apikey': settings.supabase_anon_key.strip(),
+                'apikey': settings.effective_supabase_key,
                 'Authorization': f'Bearer {token}',
             },
         )
@@ -116,5 +116,4 @@ async def get_current_citizen(
             headers={'WWW-Authenticate': 'Bearer'},
         ) from exc
     except Exception:
-        # Network fallback to Supabase /auth/v1/user if JWKS fetch cannot reach external endpoint
         return await _verify_via_auth_api(token, settings)

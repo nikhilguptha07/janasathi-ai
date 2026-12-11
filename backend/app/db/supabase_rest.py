@@ -7,8 +7,10 @@ from app.core.config import Settings
 class SupabaseRestClient:
     """
     Lightweight async PostgREST client for Supabase.
-    Never uses service_role keys; forwards the citizen's Bearer JWT so
-    PostgreSQL Row Level Security (RLS) is enforced on every user query.
+    Sends the Supabase Publishable Key (or legacy anon key) via the `apikey` header,
+    and attaches the authenticated citizen's JWT via `Authorization: Bearer <jwt>`
+    when performing user-scoped operations so PostgreSQL Row Level Security (RLS)
+    remains strictly enforced. Never uses a service_role or secret key.
     """
 
     def __init__(self, settings: Settings) -> None:
@@ -27,13 +29,18 @@ class SupabaseRestClient:
         user_token: str | None = None,
         prefer: str | None = None,
     ) -> dict[str, str]:
-        anon_key = self._settings.supabase_anon_key.strip()
-        bearer = user_token or anon_key
+        api_key = self._settings.effective_supabase_key
         headers = {
-            'apikey': anon_key,
-            'Authorization': f'Bearer {bearer}',
+            'apikey': api_key,
             'Content-Type': 'application/json',
         }
+        if user_token:
+            headers['Authorization'] = f'Bearer {user_token}'
+        elif api_key.startswith('eyJ'):
+            # Legacy JWT anon keys may be passed as Bearer tokens; modern publishable keys
+            # (sb_publishable_...) must ONLY be sent in the `apikey` header for anon access.
+            headers['Authorization'] = f'Bearer {api_key}'
+
         if prefer:
             headers['Prefer'] = prefer
         return headers

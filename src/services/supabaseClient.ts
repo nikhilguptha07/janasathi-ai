@@ -3,12 +3,12 @@ import { appEnv } from '../config/env'
 import type { SupportedLanguage } from '../types'
 
 /**
- * Browser Supabase client using public anon key only.
- * Never place service_role keys in frontend code.
- * Returns null cleanly when VITE_SUPABASE_URL / VITE_SUPABASE_ANON_KEY are not yet supplied.
+ * Browser Supabase client initialized with the Supabase Publishable Key.
+ * Never place service_role or secret keys in frontend code.
+ * Returns null cleanly when VITE_SUPABASE_URL / VITE_SUPABASE_PUBLISHABLE_KEY are missing.
  */
 export const supabase: SupabaseClient | null = appEnv.isSupabaseConfigured
-  ? createClient(appEnv.supabaseUrl, appEnv.supabaseAnonKey, {
+  ? createClient(appEnv.supabaseUrl, appEnv.supabasePublishableKey, {
       auth: {
         persistSession: true,
         autoRefreshToken: true,
@@ -38,8 +38,8 @@ export const supabaseBoundary = {
   },
   getStatusLabel(): string {
     return appEnv.isSupabaseConfigured
-      ? 'Supabase Authentication & PostgreSQL configured'
-      : 'Supabase credentials not yet configured in .env (Guest Mode remains active)'
+      ? 'Supabase Authentication & PostgreSQL configured (publishable key)'
+      : 'Supabase publishable key not yet configured in .env (Guest Mode remains active)'
   },
 }
 
@@ -48,7 +48,8 @@ export async function signInCitizen(email: string, password: string): Promise<Au
     return {
       ok: false,
       session: null,
-      error: 'Supabase is not configured. Supply VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in .env.',
+      error:
+        'Supabase is not configured. Supply VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY in .env.',
     }
   }
   const { data, error } = await supabase.auth.signInWithPassword({
@@ -66,7 +67,8 @@ export async function signUpCitizen(input: SignUpInput): Promise<AuthActionResul
     return {
       ok: false,
       session: null,
-      error: 'Supabase is not configured. Supply VITE_SUPABASE_URL and VITE_SUPABASE_ANON_KEY in .env.',
+      error:
+        'Supabase is not configured. Supply VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY in .env.',
     }
   }
   const { data, error } = await supabase.auth.signUp({

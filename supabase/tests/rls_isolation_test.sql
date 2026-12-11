@@ -7,10 +7,10 @@
 BEGIN;
 
 -- Create two isolated synthetic auth.users rows for RLS testing inside this transaction
-INSERT INTO auth.users (id, email)
+INSERT INTO auth.users (id, aud, role, email)
 VALUES
-  ('11111111-1111-1111-1111-111111111111', 'rls-test-a@example.invalid'),
-  ('22222222-2222-2222-2222-222222222222', 'rls-test-b@example.invalid')
+  ('11111111-1111-1111-1111-111111111111', 'authenticated', 'authenticated', 'rls-test-a@example.invalid'),
+  ('22222222-2222-2222-2222-222222222222', 'authenticated', 'authenticated', 'rls-test-b@example.invalid')
 ON CONFLICT (id) DO NOTHING;
 
 -- 1. Switch to User A
@@ -64,6 +64,8 @@ BEGIN
     RAISE EXCEPTION 'RLS ANON ISOLATION FAILURE: anon observed private rows (% / % / %)',
       anon_profiles, anon_saved, anon_progress;
   END IF;
+
+  RAISE NOTICE 'ALL RLS ISOLATION CHECKS PASSED';
 END $$;
 
 ROLLBACK;
