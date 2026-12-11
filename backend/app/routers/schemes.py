@@ -59,7 +59,7 @@ async def list_schemes(
 
     client = SupabaseRestClient(settings)
     params: dict[str, str] = {
-        'select': 'id,slug,title,summary,category,government_level,state_or_ut,ministry_name,official_page_url,benefits_summary,application_deadline,last_verified_at',
+        'select': '*',
         'status': 'eq.published',
         'order': 'title.asc',
         'limit': str(limit),
@@ -112,7 +112,7 @@ async def get_scheme_details(
     rows = await client.select(
         'verified_schemes',
         params={
-            'select': 'id,slug,title,summary,category,government_level,state_or_ut,ministry_name,source_id,official_page_url,benefits_summary,application_deadline,last_verified_at',
+            'select': '*',
             'slug': f'eq.{slug.strip()}',
             'status': 'eq.published',
             'limit': '1',

@@ -35,7 +35,7 @@ async def evaluate_citizen_eligibility(
 
     client = SupabaseRestClient(settings)
     scheme_params: dict[str, str] = {
-        'select': 'id,slug,title,summary,category,government_level,state_or_ut,ministry_name,source_id,official_page_url,benefits_summary,application_deadline,last_verified_at',
+        'select': '*',
         'status': 'eq.published',
         'order': 'title.asc',
     }
