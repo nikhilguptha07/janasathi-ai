@@ -145,6 +145,7 @@ class EligibilityEvaluateRequest(BaseModel):
     age: int | None = Field(default=None, ge=1, le=100)
     state_or_ut: str | None = Field(default=None, max_length=80)
     education_level: str | None = Field(default=None, max_length=60)
+    application_type: Literal['fresh', 'renewal'] | None = None
     annual_family_income_inr: int | None = Field(default=None, ge=0, le=100_000_000)
     gender: str | None = Field(default=None, max_length=30)
     social_category: str | None = Field(default=None, max_length=40)
@@ -157,6 +158,12 @@ class EligibilityEvaluateRequest(BaseModel):
     govt_or_aided_school: bool | None = None
     not_full_time_employed: bool | None = None
     no_govt_employee_or_taxpayer: bool | None = None
+    ap_convener_quota: bool | None = None
+    ap_land_within_limit: bool | None = None
+    ap_no_four_wheeler: bool | None = None
+    ap_urban_property_within_limit: bool | None = None
+    ap_no_govt_employee_or_pensioner: bool | None = None
+    ap_no_income_tax_payee: bool | None = None
     first_time_coaching_applicant: bool | None = None
     scheme_slugs: list[str] | None = None
 

@@ -122,6 +122,9 @@ export function EligibilityPage() {
     eligibilityInput.state_or_ut ?? profile?.state_or_ut ?? '',
   )
   const [educationLevel, setEducationLevel] = useState(eligibilityInput.education_level ?? '')
+  const [applicationType, setApplicationType] = useState<'fresh' | 'renewal' | ''>(
+    eligibilityInput.application_type ?? '',
+  )
   const [incomeStr, setIncomeStr] = useState(
     eligibilityInput.annual_family_income_inr !== undefined &&
       eligibilityInput.annual_family_income_inr !== null
@@ -182,10 +185,45 @@ export function EligibilityPage() {
         ? 'no'
         : '',
   )
-  const [noGovtTaxpayer, setNoGovtTaxpayer] = useState(
-    eligibilityInput.no_govt_employee_or_taxpayer === true
+  const [apConvenerQuota, setApConvenerQuota] = useState(
+    eligibilityInput.ap_convener_quota === true
       ? 'yes'
-      : eligibilityInput.no_govt_employee_or_taxpayer === false
+      : eligibilityInput.ap_convener_quota === false
+        ? 'no'
+        : '',
+  )
+  const [apLandLimit, setApLandLimit] = useState(
+    eligibilityInput.ap_land_within_limit === true
+      ? 'yes'
+      : eligibilityInput.ap_land_within_limit === false
+        ? 'no'
+        : '',
+  )
+  const [apNoFourWheeler, setApNoFourWheeler] = useState(
+    eligibilityInput.ap_no_four_wheeler === true
+      ? 'yes'
+      : eligibilityInput.ap_no_four_wheeler === false
+        ? 'no'
+        : '',
+  )
+  const [apUrbanPropLimit, setApUrbanPropLimit] = useState(
+    eligibilityInput.ap_urban_property_within_limit === true
+      ? 'yes'
+      : eligibilityInput.ap_urban_property_within_limit === false
+        ? 'no'
+        : '',
+  )
+  const [apNoGovtEmp, setApNoGovtEmp] = useState(
+    eligibilityInput.ap_no_govt_employee_or_pensioner === true
+      ? 'yes'
+      : eligibilityInput.ap_no_govt_employee_or_pensioner === false
+        ? 'no'
+        : '',
+  )
+  const [apNoTaxPayee, setApNoTaxPayee] = useState(
+    eligibilityInput.ap_no_income_tax_payee === true
+      ? 'yes'
+      : eligibilityInput.ap_no_income_tax_payee === false
         ? 'no'
         : '',
   )
@@ -210,6 +248,7 @@ export function EligibilityPage() {
       age: parseOptionalNumber(ageStr),
       state_or_ut: stateOrUt.trim() || null,
       education_level: educationLevel.trim() || null,
+      application_type: applicationType || null,
       annual_family_income_inr: parseOptionalNumber(incomeStr),
       gender: gender.trim() || null,
       social_category: socialCategory.trim() || null,
@@ -221,7 +260,12 @@ export function EligibilityPage() {
       aicte_approved_institution: parseOptionalBool(aicteApproved),
       govt_or_aided_school: parseOptionalBool(govtSchool),
       not_full_time_employed: parseOptionalBool(notFullTimeEmployed),
-      no_govt_employee_or_taxpayer: parseOptionalBool(noGovtTaxpayer),
+      ap_convener_quota: parseOptionalBool(apConvenerQuota),
+      ap_land_within_limit: parseOptionalBool(apLandLimit),
+      ap_no_four_wheeler: parseOptionalBool(apNoFourWheeler),
+      ap_urban_property_within_limit: parseOptionalBool(apUrbanPropLimit),
+      ap_no_govt_employee_or_pensioner: parseOptionalBool(apNoGovtEmp),
+      ap_no_income_tax_payee: parseOptionalBool(apNoTaxPayee),
       first_time_coaching_applicant: parseOptionalBool(firstTimeCoaching),
       scheme_slugs: preselectedSlug ? [preselectedSlug] : null,
     }
@@ -305,26 +349,49 @@ export function EligibilityPage() {
                 </div>
               </div>
 
-              <div>
-                <label
-                  htmlFor="elig-edu"
-                  className="block text-xs font-semibold uppercase tracking-wider text-[#FFB29D]"
-                >
-                  Current Academic / Education Level
-                </label>
-                <select
-                  id="elig-edu"
-                  value={educationLevel}
-                  onChange={(e) => setEducationLevel(e.target.value)}
-                  className="mt-1.5 w-full rounded-xl border border-[#A52E36]/60 bg-[#351016] px-3.5 py-2.5 text-sm text-[#FFE5DE] focus:border-[#FF806A] focus:outline-none"
-                >
-                  <option value="">Not provided</option>
-                  {EDUCATION_OPTIONS.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label
+                    htmlFor="elig-edu"
+                    className="block text-xs font-semibold uppercase tracking-wider text-[#FFB29D]"
+                  >
+                    Academic / Education Level
+                  </label>
+                  <select
+                    id="elig-edu"
+                    value={educationLevel}
+                    onChange={(e) => setEducationLevel(e.target.value)}
+                    className="mt-1.5 w-full rounded-xl border border-[#A52E36]/60 bg-[#351016] px-3.5 py-2.5 text-sm text-[#FFE5DE] focus:border-[#FF806A] focus:outline-none"
+                  >
+                    <option value="">Not provided</option>
+                    {EDUCATION_OPTIONS.map((opt) => (
+                      <option key={opt.value} value={opt.value}>
+                        {opt.label}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="elig-app-type"
+                    className="block text-xs font-semibold uppercase tracking-wider text-[#FFB29D]"
+                  >
+                    Application Type (CSSS)
+                  </label>
+                  <select
+                    id="elig-app-type"
+                    value={applicationType}
+                    onChange={(e) =>
+                      setApplicationType(e.target.value as 'fresh' | 'renewal' | '')
+                    }
+                    className="mt-1.5 w-full rounded-xl border border-[#A52E36]/60 bg-[#351016] px-3.5 py-2.5 text-sm text-[#FFE5DE] focus:border-[#FF806A] focus:outline-none"
+                  >
+                    <option value="">Not selected</option>
+                    <option value="fresh">Fresh Application (1st Year)</option>
+                    <option value="renewal">Renewal Application (Continuing)</option>
+                  </select>
+                </div>
               </div>
 
               <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -420,7 +487,7 @@ export function EligibilityPage() {
                 <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                   <div>
                     <label htmlFor="elig-c12" className="block text-[11px] text-[#FFB29D]">
-                      Class 12 %ile
+                      Class 12 Board %ile
                     </label>
                     <input
                       id="elig-c12"
@@ -430,7 +497,7 @@ export function EligibilityPage() {
                       step="0.1"
                       value={class12PctStr}
                       onChange={(e) => setClass12PctStr(e.target.value)}
-                      placeholder="e.g., 85"
+                      placeholder="Percentile (>=80)"
                       className="mt-1 w-full rounded-xl border border-[#A52E36]/50 bg-[#351016] px-3 py-2 text-xs text-[#FFE5DE]"
                     />
                   </div>
@@ -495,16 +562,46 @@ export function EligibilityPage() {
                       set: setNotFullTimeEmployed,
                     },
                     {
-                      id: 'no-govt-emp',
-                      label: 'No govt employee/taxpayer?',
-                      val: noGovtTaxpayer,
-                      set: setNoGovtTaxpayer,
-                    },
-                    {
                       id: 'first-coach',
                       label: 'First-time coaching?',
                       val: firstTimeCoaching,
                       set: setFirstTimeCoaching,
+                    },
+                    {
+                      id: 'ap-convener',
+                      label: 'AP Convener Quota (Cat-A)?',
+                      val: apConvenerQuota,
+                      set: setApConvenerQuota,
+                    },
+                    {
+                      id: 'ap-land',
+                      label: 'AP Land <10ac wet / <25ac dry?',
+                      val: apLandLimit,
+                      set: setApLandLimit,
+                    },
+                    {
+                      id: 'ap-vehicle',
+                      label: 'AP No personal 4-wheeler?',
+                      val: apNoFourWheeler,
+                      set: setApNoFourWheeler,
+                    },
+                    {
+                      id: 'ap-urban',
+                      label: 'AP Urban property <1,500 sq.ft?',
+                      val: apUrbanPropLimit,
+                      set: setApUrbanPropLimit,
+                    },
+                    {
+                      id: 'ap-govt',
+                      label: 'AP No govt employee/pensioner?',
+                      val: apNoGovtEmp,
+                      set: setApNoGovtEmp,
+                    },
+                    {
+                      id: 'ap-tax',
+                      label: 'AP No income-tax payee in family?',
+                      val: apNoTaxPayee,
+                      set: setApNoTaxPayee,
                     },
                   ].map((item) => (
                     <div key={item.id}>

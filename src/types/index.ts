@@ -141,6 +141,7 @@ export interface EligibilityEvaluatePayload {
   age?: number | null
   state_or_ut?: string | null
   education_level?: string | null
+  application_type?: 'fresh' | 'renewal' | null
   annual_family_income_inr?: number | null
   gender?: string | null
   social_category?: string | null
@@ -153,6 +154,12 @@ export interface EligibilityEvaluatePayload {
   govt_or_aided_school?: boolean | null
   not_full_time_employed?: boolean | null
   no_govt_employee_or_taxpayer?: boolean | null
+  ap_convener_quota?: boolean | null
+  ap_land_within_limit?: boolean | null
+  ap_no_four_wheeler?: boolean | null
+  ap_urban_property_within_limit?: boolean | null
+  ap_no_govt_employee_or_pensioner?: boolean | null
+  ap_no_income_tax_payee?: boolean | null
   first_time_coaching_applicant?: boolean | null
   scheme_slugs?: string[] | null
 }

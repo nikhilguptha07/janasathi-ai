@@ -87,6 +87,345 @@ def _format_provided_value(rule_key: str, raw_val: Any) -> str:
     return str(raw_val)
 
 
+def _evaluate_csss_rule(
+    *,
+    rule_key: str,
+    rule_label: str,
+    rule_desc: str,
+    rule_value: str,
+    is_mandatory: bool,
+    group: CriterionGroup,
+    req: EligibilityEvaluateRequest,
+    source_name: str,
+    source_url: str,
+) -> EvaluatedRuleResult | None:
+    app_type = req.application_type.strip().lower() if req.application_type else None
+
+    if rule_key == 'application_type':
+        if app_type is None:
+            return EvaluatedRuleResult(
+                rule_key=rule_key,
+                rule_label=rule_label,
+                criterion_group=group,
+                status='additional_information_required',
+                expected='fresh or renewal',
+                provided=None,
+                explanation=(
+                    'Additional information required: select Fresh (newly admitted 1st-year regular UG/integrated student) '
+                    'or Renewal (continuing scholar) so PM-USP CSSS applies the correct board percentile vs marks/attendance checks.'
+                ),
+                official_source_name=source_name,
+                official_source_url=source_url,
+                is_mandatory=is_mandatory,
+            )
+        matched = app_type in {'fresh', 'renewal'}
+        return EvaluatedRuleResult(
+            rule_key=rule_key,
+            rule_label=rule_label,
+            criterion_group=group,
+            status='satisfied' if matched else 'not_satisfied',
+            expected='fresh or renewal',
+            provided=app_type.title(),
+            explanation=(
+                f'Satisfied: Evaluating PM-USP CSSS under {app_type.title()} application rules. {rule_desc}'.strip()
+                if matched
+                else f'Not satisfied: "{app_type}" must be fresh or renewal.'
+            ),
+            official_source_name=source_name,
+            official_source_url=source_url,
+            is_mandatory=is_mandatory,
+        )
+
+    if rule_key == 'education_level':
+        fresh_levels = {'ug_year1', 'ug_technical_year1'}
+        renewal_levels = {'ug', 'ug_final', 'ug_technical_lateral', 'pg'}
+        all_degree_levels = fresh_levels | renewal_levels
+        if not req.education_level or not req.education_level.strip():
+            return None
+        candidate_key = req.education_level.strip().lower()
+        provided_str = _format_provided_value('education_level', req.education_level)
+        if candidate_key not in all_degree_levels:
+            return EvaluatedRuleResult(
+                rule_key=rule_key,
+                rule_label=rule_label,
+                criterion_group=group,
+                status='not_satisfied',
+                expected='Regular UG/Integrated/PG degree (Fresh: 1st year; Renewal: continuing)',
+                provided=provided_str,
+                explanation=(
+                    f'Not satisfied: "{provided_str}" is ineligible for PM-USP CSSS. Only regular undergraduate, '
+                    'integrated, or postgraduate degree courses qualify (diploma, ITI, school, and distance courses excluded).'
+                ),
+                official_source_name=source_name,
+                official_source_url=source_url,
+                is_mandatory=is_mandatory,
+            )
+        if app_type is None:
+            return EvaluatedRuleResult(
+                rule_key=rule_key,
+                rule_label=rule_label,
+                criterion_group=group,
+                status='additional_information_required',
+                expected='Fresh: 1st-year regular UG/Integrated degree; Renewal: continuing UG/PG',
+                provided=provided_str,
+                explanation=(
+                    f'Additional information required: "{provided_str}" is a degree course, but confirm Fresh vs Renewal '
+                    'application type to verify whether 1st-year Fresh or continuing Renewal eligibility applies.'
+                ),
+                official_source_name=source_name,
+                official_source_url=source_url,
+                is_mandatory=is_mandatory,
+            )
+        if app_type == 'fresh':
+            matched = candidate_key in fresh_levels
+            msg = (
+                f'Satisfied: "{provided_str}" qualifies as a 1st-year regular undergraduate/integrated degree for Fresh CSSS.'
+                if matched
+                else f'Not satisfied: "{provided_str}" is a continuing/PG stage; Fresh CSSS awards require new 1st-year regular degree admission.'
+            )
+        else:
+            matched = candidate_key in renewal_levels
+            msg = (
+                f'Satisfied: "{provided_str}" qualifies as a continuing regular degree stage for CSSS Renewal.'
+                if matched
+                else f'Not satisfied: "{provided_str}" is a 1st-year entry stage; CSSS Renewal applies to continuing years.'
+            )
+        return EvaluatedRuleResult(
+            rule_key=rule_key,
+            rule_label=rule_label,
+            criterion_group=group,
+            status='satisfied' if matched else 'not_satisfied',
+            expected='1st-year regular UG (Fresh) / Continuing UG or PG (Renewal)',
+            provided=provided_str,
+            explanation=msg,
+            official_source_name=source_name,
+            official_source_url=source_url,
+            is_mandatory=is_mandatory,
+        )
+
+    if rule_key == 'class12_percentile':
+        if app_type is None:
+            return EvaluatedRuleResult(
+                rule_key=rule_key,
+                rule_label=rule_label,
+                criterion_group=group,
+                status='additional_information_required',
+                expected='Above 80th Class 12 Board stream percentile (Fresh entry)',
+                provided=f'{req.class12_percentile:g}' if req.class12_percentile is not None else None,
+                explanation=(
+                    'Additional information required: select Fresh vs Renewal first. Fresh CSSS strictly requires >=80th '
+                    'Class 12 Board percentile in the respective stream (raw Class 12 marks % cannot substitute).'
+                ),
+                official_source_name=source_name,
+                official_source_url=source_url,
+                is_mandatory=is_mandatory,
+            )
+        if app_type == 'renewal':
+            return EvaluatedRuleResult(
+                rule_key=rule_key,
+                rule_label=rule_label,
+                criterion_group=group,
+                status='satisfied',
+                expected='Verified at Fresh entry (>=80th Class 12 Board percentile)',
+                provided='Renewal applicant',
+                explanation=(
+                    'Satisfied: Class 12 Board >80th percentile applies at Fresh entry; CSSS Renewal evaluates '
+                    'continuing >=50% exam marks and >=75% attendance.'
+                ),
+                official_source_name=source_name,
+                official_source_url=source_url,
+                is_mandatory=is_mandatory,
+            )
+        if req.class12_percentile is None:
+            return EvaluatedRuleResult(
+                rule_key=rule_key,
+                rule_label=rule_label,
+                criterion_group=group,
+                status='additional_information_required',
+                expected='at or above 80th Class 12 Board stream percentile (never marks %)',
+                provided=None,
+                explanation=(
+                    'Additional information required: provide your Class 12 Board stream percentile (must be >=80th '
+                    'percentile from your examination board; raw marks percentage is not a valid substitute).'
+                ),
+                official_source_name=source_name,
+                official_source_url=source_url,
+                is_mandatory=is_mandatory,
+            )
+        pct = float(req.class12_percentile)
+        matched = pct >= 80.0
+        return EvaluatedRuleResult(
+            rule_key=rule_key,
+            rule_label=rule_label,
+            criterion_group=group,
+            status='satisfied' if matched else 'not_satisfied',
+            expected='at or above 80th Class 12 Board stream percentile',
+            provided=f'{pct:g} percentile',
+            explanation=(
+                f'Satisfied: Class 12 Board percentile ({pct:g}) meets the >=80th stream percentile benchmark. {rule_desc}'
+                if matched
+                else f'Not satisfied: Class 12 Board percentile ({pct:g}) must be at or above the 80th stream percentile (marks % cannot substitute). {rule_desc}'
+            ).strip(),
+            official_source_name=source_name,
+            official_source_url=source_url,
+            is_mandatory=is_mandatory,
+        )
+
+    if rule_key in {'previous_exam_percent', 'attendance_percent'}:
+        min_req = 50.0 if rule_key == 'previous_exam_percent' else 75.0
+        if app_type is None:
+            return EvaluatedRuleResult(
+                rule_key=rule_key,
+                rule_label=rule_label,
+                criterion_group=group,
+                status='additional_information_required',
+                expected=f'Renewal only: at or above {min_req:g}%',
+                provided=None,
+                explanation=(
+                    f'Additional information required: confirm Fresh or Renewal application type. '
+                    f'Minimum {min_req:g}% applies to CSSS Renewal applications.'
+                ),
+                official_source_name=source_name,
+                official_source_url=source_url,
+                is_mandatory=is_mandatory,
+            )
+        if app_type == 'fresh':
+            return EvaluatedRuleResult(
+                rule_key=rule_key,
+                rule_label=rule_label,
+                criterion_group=group,
+                status='satisfied',
+                expected=f'Renewal only (at or above {min_req:g}%)',
+                provided='Fresh applicant',
+                explanation=(
+                    f'Satisfied: Not required for Fresh CSSS entry (applies only during subsequent Renewal years).'
+                ),
+                official_source_name=source_name,
+                official_source_url=source_url,
+                is_mandatory=is_mandatory,
+            )
+        raw_val = req.previous_exam_percent if rule_key == 'previous_exam_percent' else req.attendance_percent
+        if raw_val is None:
+            return EvaluatedRuleResult(
+                rule_key=rule_key,
+                rule_label=rule_label,
+                criterion_group=group,
+                status='additional_information_required',
+                expected=f'at or above {min_req:g}% (Renewal)',
+                provided=None,
+                explanation=(
+                    f'Additional information required: mandatory for CSSS Renewal — provide {rule_label} '
+                    f'(must be at or above {min_req:g}%).'
+                ),
+                official_source_name=source_name,
+                official_source_url=source_url,
+                is_mandatory=is_mandatory,
+            )
+        val = float(raw_val)
+        matched = val >= min_req
+        return EvaluatedRuleResult(
+            rule_key=rule_key,
+            rule_label=rule_label,
+            criterion_group=group,
+            status='satisfied' if matched else 'not_satisfied',
+            expected=f'at or above {min_req:g}% (Renewal)',
+            provided=f'{val:g}%',
+            explanation=(
+                f'Satisfied: {val:g}% meets the CSSS Renewal requirement (>= {min_req:g}%). {rule_desc}'
+                if matched
+                else f'Not satisfied: {val:g}% is below the mandatory CSSS Renewal threshold of {min_req:g}%. {rule_desc}'
+            ).strip(),
+            official_source_name=source_name,
+            official_source_url=source_url,
+            is_mandatory=is_mandatory,
+        )
+
+    return None
+
+
+def _evaluate_ntr_vidyonnathi_age_max(
+    *,
+    rule_key: str,
+    rule_label: str,
+    rule_desc: str,
+    is_mandatory: bool,
+    group: CriterionGroup,
+    req: EligibilityEvaluateRequest,
+    source_name: str,
+    source_url: str,
+) -> EvaluatedRuleResult:
+    if req.age is None:
+        return EvaluatedRuleResult(
+            rule_key=rule_key,
+            rule_label=rule_label,
+            criterion_group=group,
+            status='additional_information_required',
+            expected=rule_desc or 'Up to 32–37 years (42 PwD) by category',
+            provided=None,
+            explanation=(
+                'Additional information required: provide Age and Social Category to evaluate category-specific '
+                'NTR Vidyonnathi upper age ceilings (32 Kapu/Brahmin/Minority/EBC, 35 BC, 37 SC/ST, 42 PwD).'
+            ),
+            official_source_name=source_name,
+            official_source_url=source_url,
+            is_mandatory=is_mandatory,
+        )
+
+    age_val = int(req.age)
+    is_pwd = req.disability_percent is not None and req.disability_percent >= 40
+    cat = req.social_category.strip().lower() if req.social_category else ''
+
+    if is_pwd:
+        cap, cap_note = 42, '42 years (PwD relaxation >=40%)'
+    elif cat in {'sc', 'st'}:
+        cap, cap_note = 37, '37 years (SC/ST limit)'
+    elif cat == 'bc':
+        cap, cap_note = 35, '35 years (BC limit)'
+    elif cat in {'kapu', 'brahmin', 'minority', 'ebc'}:
+        cap, cap_note = 32, '32 years (Kapu/Brahmin/Minority/EBC limit)'
+    elif not cat:
+        if age_val <= 32:
+            cap, cap_note = 32, 'within all category upper limits (32–42 years)'
+        elif age_val <= 42:
+            return EvaluatedRuleResult(
+                rule_key=rule_key,
+                rule_label=rule_label,
+                criterion_group=group,
+                status='additional_information_required',
+                expected='32 (Kapu/Brahmin/Minority/EBC), 35 (BC), 37 (SC/ST), 42 (PwD)',
+                provided=str(age_val),
+                explanation=(
+                    f'Additional information required: age {age_val} depends on Social Category or PwD relaxation '
+                    '(32 Kapu/Brahmin/Minority/EBC, 35 BC, 37 SC/ST, 42 PwD).'
+                ),
+                official_source_name=source_name,
+                official_source_url=source_url,
+                is_mandatory=is_mandatory,
+            )
+        else:
+            cap, cap_note = 42, 'maximum 37 years (42 years for PwD)'
+    else:
+        cap, cap_note = 37, '32–37 years (42 PwD)'
+
+    matched = age_val <= cap
+    return EvaluatedRuleResult(
+        rule_key=rule_key,
+        rule_label=rule_label,
+        criterion_group=group,
+        status='satisfied' if matched else 'not_satisfied',
+        expected=f'at or below {cap} years ({cap_note})',
+        provided=str(age_val),
+        explanation=(
+            f'Satisfied: Age {age_val} is at or below {cap_note}. {rule_desc}'
+            if matched
+            else f'Not satisfied: Age {age_val} exceeds {cap_note}. {rule_desc}'
+        ).strip(),
+        official_source_name=source_name,
+        official_source_url=source_url,
+        is_mandatory=is_mandatory,
+    )
+
+
 def evaluate_single_rule(
     rule: dict[str, Any],
     req: EligibilityEvaluateRequest,
@@ -102,6 +441,33 @@ def evaluate_single_rule(
     rule_desc = str(rule.get('description') or '')
     is_mandatory = bool(rule.get('is_mandatory', True))
     group = _classify_criterion_group(rule_key)
+
+    if scheme_slug == 'central-pm-usp-csss':
+        csss_override = _evaluate_csss_rule(
+            rule_key=rule_key,
+            rule_label=rule_label,
+            rule_desc=rule_desc,
+            rule_value=rule_value,
+            is_mandatory=is_mandatory,
+            group=group,
+            req=req,
+            source_name=source_name,
+            source_url=source_url,
+        )
+        if csss_override is not None:
+            return csss_override
+
+    if scheme_slug == 'ap-ntr-vidyonnathi' and rule_key == 'age_max':
+        return _evaluate_ntr_vidyonnathi_age_max(
+            rule_key=rule_key,
+            rule_label=rule_label,
+            rule_desc=rule_desc,
+            is_mandatory=is_mandatory,
+            group=group,
+            req=req,
+            source_name=source_name,
+            source_url=source_url,
+        )
 
     raw_input = _extract_input_value(req, rule_key)
 
@@ -213,6 +579,16 @@ def evaluate_single_rule(
     if operator == 'in':
         allowed_values = {item.strip().lower() for item in rule_value.split(',') if item.strip()}
         matched = str(raw_input).strip().lower() in allowed_values
+        pwd_note = ''
+        if (
+            not matched
+            and rule_key == 'social_category'
+            and 'pwd' in allowed_values
+            and req.disability_percent is not None
+            and req.disability_percent >= 40
+        ):
+            matched = True
+            pwd_note = ' (Eligible under Differently-Abled / PwD >=40% category.)'
         return EvaluatedRuleResult(
             rule_key=rule_key,
             rule_label=rule_label,
@@ -221,7 +597,7 @@ def evaluate_single_rule(
             expected=rule_value,
             provided=provided_str,
             explanation=(
-                f'Satisfied: "{provided_str}" is an eligible option ({rule_value}). {rule_desc}'
+                f'Satisfied: "{provided_str}" is an eligible option ({rule_value}).{pwd_note} {rule_desc}'
                 if matched
                 else f'Not satisfied: "{provided_str}" is outside eligible values ({rule_value}). {rule_desc}'
             ).strip(),
@@ -260,7 +636,7 @@ def evaluate_schemes(
         slug = str(scheme['slug'])
         src = sources_by_id.get(str(scheme.get('source_id', '')), {})
         source_name = str(src.get('name') or 'Official Government Portal')
-        source_url = str(src.get('portal_url') or scheme.get('official_page_url') or '')
+        source_url = str(scheme.get('official_page_url') or src.get('portal_url') or '')
 
         scheme_rules = sorted(
             rules_by_scheme.get(scheme_id, []),
