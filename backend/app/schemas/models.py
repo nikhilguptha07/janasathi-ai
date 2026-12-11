@@ -292,3 +292,120 @@ class TranslateBatchResponse(BaseModel):
     fallback_count: int
     provider_used: str | None = None
     notice: str | None = None
+
+
+# ============================================================================
+# Phase 5 Document Intelligence & Application Readiness Models
+# ============================================================================
+
+DocumentCategory = Literal[
+    'income_certificate',
+    'caste_certificate',
+    'bonafide_certificate',
+    'residence_certificate',
+    'academic_marksheet',
+    'disability_certificate',
+    'admission_letter',
+    'fee_receipt',
+    'other_supporting_document',
+    'unreadable',
+]
+DocumentConfidence = Literal['high', 'medium', 'low', 'unreadable']
+
+
+class ExtractedDocumentResult(BaseModel):
+    file_name: str
+    mime_type: str
+    file_size_bytes: int
+    document_type: DocumentCategory
+    document_label: str
+    confidence: DocumentConfidence
+    issuing_authority: str | None = None
+    academic_year: str | None = None
+    issue_date: str | None = None
+    valid_until: str | None = None
+    state_or_ut: str | None = None
+    manual_review_needed: bool = False
+    uncertainty_reason: str | None = None
+    sensitive_document_warning: str | None = None
+    validity_warning: str | None = None
+    provider_used: str | None = None
+
+
+class ReadinessDocumentItem(BaseModel):
+    document_code: str
+    document_name: str
+    issuing_authority: str | None = None
+    notes: str = ''
+    is_mandatory: bool = True
+    requires_manual_confirmation_only: bool = False
+    status: Literal[
+        'present',
+        'missing_mandatory',
+        'conditional_pending',
+        'manual_confirmed',
+        'unreadable_review',
+    ]
+    matched_files: list[str] = Field(default_factory=list)
+    validity_issue: str | None = None
+
+
+class SchemeReadinessResult(BaseModel):
+    scheme_id: str
+    scheme_slug: str
+    scheme_title: str
+    official_page_url: str
+    application_deadline: str
+    readiness_percentage: int = Field(ge=0, le=100)
+    mandatory_total: int = Field(ge=0)
+    mandatory_satisfied: int = Field(ge=0)
+    conditional_total: int = Field(ge=0)
+    conditional_satisfied: int = Field(ge=0)
+    present_documents: list[ReadinessDocumentItem] = Field(default_factory=list)
+    missing_mandatory_documents: list[ReadinessDocumentItem] = Field(default_factory=list)
+    conditional_documents: list[ReadinessDocumentItem] = Field(default_factory=list)
+    unreadable_documents: list[ExtractedDocumentResult] = Field(default_factory=list)
+    validity_issues: list[str] = Field(default_factory=list)
+    checklist_state: dict[str, bool] = Field(default_factory=dict)
+    personalized_next_steps: list[str] = Field(default_factory=list)
+    adaption_plan: str | None = None
+    adaption_status: Literal['not_requested', 'active', 'credential_required', 'provider_error']
+
+
+class DocumentAnalyzeResponse(BaseModel):
+    disclaimer: str
+    language: SupportedLanguage
+    ai_consent_recorded: bool
+    raw_documents_retained: bool = False
+    gemini_status: Literal[
+        'ok',
+        'partial',
+        'missing_key',
+        'service_unavailable',
+        'quota_exceeded',
+        'timeout',
+        'provider_error',
+    ]
+    gemini_model: str
+    provider_notice: str | None = None
+    analyzed_documents: list[ExtractedDocumentResult] = Field(default_factory=list)
+    readiness: SchemeReadinessResult | None = None
+
+
+class DocumentReadinessRequest(BaseModel):
+    scheme_slug: str = Field(min_length=2, max_length=120)
+    language: SupportedLanguage = 'en'
+    analyzed_documents: list[ExtractedDocumentResult] = Field(default_factory=list, max_length=12)
+    manual_confirmations: list[str] = Field(default_factory=list, max_length=25)
+    include_adaption_plan: bool = True
+
+
+class DocumentsStatusResponse(BaseModel):
+    max_file_size_bytes: int
+    max_batch_files: int
+    supported_formats: list[str]
+    raw_documents_retained: bool = False
+    gemini_configured: bool
+    gemini_model: str
+    adaption_configured: bool
+    adaption_model: str

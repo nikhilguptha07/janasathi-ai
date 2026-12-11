@@ -1,167 +1,970 @@
-import { useRef, useState, type ChangeEvent } from 'react'
-import { FileSearch, Trash2, UploadCloud } from 'lucide-react'
+import {
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ChangeEvent,
+  type DragEvent,
+} from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
+import { motion } from 'motion/react'
+import {
+  AlertTriangle,
+  ArrowRight,
+  ArrowUpRight,
+  CheckCircle2,
+  Cpu,
+  FileCheck2,
+  FileText,
+  HelpCircle,
+  Loader2,
+  Save,
+  ShieldCheck,
+  Sparkles,
+  Trash2,
+  UploadCloud,
+  XCircle,
+} from 'lucide-react'
 import { PageShell } from '../components/layout/PageShell'
 import { EditorialCard } from '../components/ui/EditorialCard'
+import { MagneticButton } from '../components/ui/MagneticButton'
 import { PhaseNotice } from '../components/ui/PhaseNotice'
 import { StatusBadge } from '../components/ui/StatusBadge'
-import { useSession } from '../context/contextStore'
+import {
+  useLanguage,
+  useMotionPreference,
+  useSession,
+} from '../context/contextStore'
+import {
+  analyzeDocumentsUpload,
+  fetchDocumentsStatus,
+  fetchVerifiedSchemes,
+  recalculateDocumentReadiness,
+} from '../services/apiClient'
+import type {
+  DocumentAnalyzeResponse,
+  DocumentsStatusResponse,
+  ExtractedDocumentResult,
+  SchemeReadinessResult,
+  VerifiedSchemeSummary,
+} from '../types'
 
-const SAMPLE_ARCHETYPES = [
+const MAX_BYTES = 10 * 1024 * 1024
+const MAX_FILES = 8
+const ACCEPTED_EXTS = ['.pdf', '.jpg', '.jpeg', '.png'] as const
+
+const SYNTHETIC_SAMPLES: readonly { path: string; fileName: string; mimeType: string }[] = [
   {
-    label: 'Rejection / Deficiency Notice',
-    statusTag: 'REASON FOUND',
-    summary:
-      'In Phase 2, Gemini API multimodal parsing extracts exact administrative deficiency clauses (e.g., mismatch in income certificate date or missing attestation) and explains corrective action in English, Telugu, or Hindi.',
+    path: '/samples/documents/synthetic_income_certificate.pdf',
+    fileName: 'synthetic_income_certificate.pdf',
+    mimeType: 'application/pdf',
   },
   {
-    label: 'Scheme Circular PDF',
-    statusTag: 'CHECKLIST READY',
-    summary:
-      'Dense government notifications are converted into plain-language eligibility thresholds, validity windows, and attested document checklists.',
+    path: '/samples/documents/synthetic_bonafide_certificate.pdf',
+    fileName: 'synthetic_bonafide_certificate.pdf',
+    mimeType: 'application/pdf',
+  },
+  {
+    path: '/samples/documents/synthetic_fee_receipt.pdf',
+    fileName: 'synthetic_fee_receipt.pdf',
+    mimeType: 'application/pdf',
+  },
+  {
+    path: '/samples/documents/synthetic_class12_marksheet.png',
+    fileName: 'synthetic_class12_marksheet.png',
+    mimeType: 'image/png',
+  },
+  {
+    path: '/samples/documents/synthetic_unreadable_blur.png',
+    fileName: 'synthetic_unreadable_blur.png',
+    mimeType: 'image/png',
   },
 ] as const
 
+interface StagedDocumentFile {
+  id: string
+  file: File
+  previewUrl: string | null
+  isImage: boolean
+}
+
+function isAcceptedFile(file: File): string | null {
+  const lower = file.name.toLowerCase()
+  const okExt = ACCEPTED_EXTS.some((ext) => lower.endsWith(ext))
+  if (!okExt) {
+    return `${file.name}: Unsupported format. Upload PDF, JPG, JPEG, or PNG only.`
+  }
+  if (file.size === 0) {
+    return `${file.name}: File is empty.`
+  }
+  if (file.size > MAX_BYTES) {
+    return `${file.name}: Exceeds 10 MB limit (${(file.size / (1024 * 1024)).toFixed(1)} MB).`
+  }
+  return null
+}
+
+function confidenceTone(conf: ExtractedDocumentResult['confidence']): 'coral' | 'peach' | 'rose' {
+  if (conf === 'high') return 'coral'
+  if (conf === 'medium') return 'peach'
+  return 'rose'
+}
+
 export function DocumentsPage() {
-  const { documentsDraft, addDocumentDraft, removeDocumentDraft } = useSession()
+  const [searchParams] = useSearchParams()
+  const queryScheme = searchParams.get('scheme')
+  const { language, t } = useLanguage()
+  const { prefersReducedMotion } = useMotionPreference()
+  const {
+    isAuthenticated,
+    accessToken,
+    progressRemote,
+    savedSchemeSlugs,
+    updateSchemeProgress,
+  } = useSession()
+
   const fileInputRef = useRef<HTMLInputElement>(null)
-  const [selectedSample, setSelectedSample] = useState(0)
+  const stagedRef = useRef<StagedDocumentFile[]>([])
 
-  const handleFileChange = (e: ChangeEvent<HTMLInputElement>) => {
-    const files = e.target.files
-    if (!files || files.length === 0) return
+  const [docStatus, setDocStatus] = useState<DocumentsStatusResponse | null>(null)
+  const [schemes, setSchemes] = useState<VerifiedSchemeSummary[]>([])
+  const [selectedSlug, setSelectedSlug] = useState<string>(
+    () => queryScheme || savedSchemeSlugs[0] || 'central-pm-usp-csss',
+  )
+  const [aiConsent, setAiConsent] = useState(false)
+  const [includeAdaptionPlan, setIncludeAdaptionPlan] = useState(true)
+  const [isDragging, setIsDragging] = useState(false)
+  const [stagedFiles, setStagedFiles] = useState<StagedDocumentFile[]>([])
+  const [fileError, setFileError] = useState('')
+  const [analyzing, setAnalyzing] = useState(false)
+  const [loadingSamples, setLoadingSamples] = useState(false)
+  const [savingChecklist, setSavingChecklist] = useState(false)
+  const [saveMessage, setSaveMessage] = useState('')
+  const [analysisResult, setAnalysisResult] = useState<DocumentAnalyzeResponse | null>(null)
+  const [readinessOverride, setReadinessOverride] = useState<SchemeReadinessResult | null>(null)
+  const [manualConfirmations, setManualConfirmations] = useState<string[]>([])
 
-    Array.from(files).forEach((file) => {
-      addDocumentDraft({
-        id: `${Date.now()}-${file.name}`,
-        fileName: file.name,
-        fileSizeBytes: file.size,
-        mimeType: file.type || 'application/octet-stream',
-        inspectedAt: new Date().toLocaleTimeString(),
-        phase1Note:
-          'Metadata staged locally. Phase 2 FastAPI + Gemini API integration will securely extract document fields and explain requirements.',
-      })
+  useEffect(() => {
+    stagedRef.current = stagedFiles
+  }, [stagedFiles])
+
+  useEffect(() => {
+    return () => {
+      for (const item of stagedRef.current) {
+        if (item.previewUrl) URL.revokeObjectURL(item.previewUrl)
+      }
+    }
+  }, [])
+
+  useEffect(() => {
+    const controller = new AbortController()
+    void Promise.all([
+      fetchDocumentsStatus(controller.signal),
+      fetchVerifiedSchemes({}, controller.signal),
+    ]).then(([stRes, schRes]) => {
+      if (controller.signal.aborted) return
+      if (stRes.ok && stRes.data) setDocStatus(stRes.data)
+      if (schRes.ok && schRes.data) {
+        const items = schRes.data.items
+        setSchemes(items)
+        if (items.length > 0 && !items.some((i) => i.slug === selectedSlug)) {
+          setSelectedSlug(items[0].slug)
+        }
+      }
     })
+    return () => controller.abort()
+  }, [selectedSlug])
+
+  // Seed initial manual confirmations from persisted Supabase application_progress for active scheme
+  const persistedChecklistForScheme = useMemo(() => {
+    const rec = progressRemote.find((p) => p.scheme_slug === selectedSlug)
+    if (!rec?.checklist_state) return []
+    return Object.entries(rec.checklist_state)
+      .filter(([, checked]) => Boolean(checked))
+      .map(([code]) => code)
+  }, [progressRemote, selectedSlug])
+
+  const activeManualConfirmations = useMemo(
+    () => Array.from(new Set([...persistedChecklistForScheme, ...manualConfirmations])),
+    [manualConfirmations, persistedChecklistForScheme],
+  )
+
+  const activeReadiness = readinessOverride ?? analysisResult?.readiness ?? null
+  const selectedSchemeObj = schemes.find((s) => s.slug === selectedSlug) ?? null
+
+  const stageIncomingFiles = (incoming: File[]) => {
+    setFileError('')
+    setSaveMessage('')
+    const errors: string[] = []
+    const additions: StagedDocumentFile[] = []
+
+    for (const file of incoming) {
+      if (stagedFiles.length + additions.length >= MAX_FILES) {
+        errors.push(`Maximum ${MAX_FILES} files allowed per batch.`)
+        break
+      }
+      const err = isAcceptedFile(file)
+      if (err) {
+        errors.push(err)
+        continue
+      }
+      const isImage = file.type.startsWith('image/') || /\.(jpg|jpeg|png)$/i.test(file.name)
+      const previewUrl = isImage ? URL.createObjectURL(file) : null
+      additions.push({
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}-${file.name}`,
+        file,
+        previewUrl,
+        isImage,
+      })
+    }
+
+    if (additions.length > 0) {
+      setStagedFiles((prev) => [...prev, ...additions])
+    }
+    if (errors.length > 0) {
+      setFileError(errors.join(' '))
+    }
+  }
+
+  const handleFileInput = (e: ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files ? Array.from(e.target.files) : []
+    if (files.length > 0) stageIncomingFiles(files)
     e.target.value = ''
+  }
+
+  const handleDrop = (e: DragEvent<HTMLDivElement>) => {
+    e.preventDefault()
+    setIsDragging(false)
+    const files = Array.from(e.dataTransfer.files)
+    if (files.length > 0) stageIncomingFiles(files)
+  }
+
+  const removeStagedFile = (id: string) => {
+    setStagedFiles((prev) => {
+      const target = prev.find((item) => item.id === id)
+      if (target?.previewUrl) URL.revokeObjectURL(target.previewUrl)
+      return prev.filter((item) => item.id !== id)
+    })
+  }
+
+  const clearAll = () => {
+    for (const item of stagedFiles) {
+      if (item.previewUrl) URL.revokeObjectURL(item.previewUrl)
+    }
+    setStagedFiles([])
+    setAnalysisResult(null)
+    setReadinessOverride(null)
+    setManualConfirmations([])
+    setFileError('')
+    setSaveMessage('')
+  }
+
+  const loadSyntheticSamples = async () => {
+    setLoadingSamples(true)
+    setFileError('')
+    try {
+      const loaded: File[] = []
+      for (const item of SYNTHETIC_SAMPLES) {
+        const res = await fetch(item.path)
+        if (!res.ok) continue
+        const blob = await res.blob()
+        loaded.push(new File([blob], item.fileName, { type: item.mimeType }))
+      }
+      if (loaded.length === 0) {
+        setFileError('Synthetic sample files could not be loaded.')
+      } else {
+        stageIncomingFiles(loaded)
+      }
+    } catch {
+      setFileError('Unable to load synthetic sample pack.')
+    } finally {
+      setLoadingSamples(false)
+    }
+  }
+
+  const handleAnalyze = async () => {
+    setFileError('')
+    setSaveMessage('')
+    if (!aiConsent) {
+      setFileError(t.documentsPage.consentWarning)
+      return
+    }
+    if (stagedFiles.length === 0) {
+      setFileError('Please add at least one PDF, JPG, JPEG, or PNG document to analyze.')
+      return
+    }
+
+    setAnalyzing(true)
+    const formData = new FormData()
+    for (const item of stagedFiles) {
+      formData.append('files', item.file)
+    }
+    formData.append('ai_consent', 'true')
+    formData.append('scheme_slug', selectedSlug)
+    formData.append('language', language)
+    formData.append('include_adaption_plan', includeAdaptionPlan ? 'true' : 'false')
+    formData.append('manual_confirmations', activeManualConfirmations.join(','))
+
+    const res = await analyzeDocumentsUpload(
+      formData,
+      isAuthenticated && accessToken ? accessToken : undefined,
+    )
+    setAnalyzing(false)
+
+    if (!res.ok || !res.data) {
+      setFileError(res.error ?? 'Document analysis request failed.')
+      return
+    }
+
+    setAnalysisResult(res.data)
+    setReadinessOverride(null)
+  }
+
+  const handleToggleManualConfirmation = async (docCode: string) => {
+    const exists = activeManualConfirmations.includes(docCode)
+    const next = exists
+      ? activeManualConfirmations.filter((c) => c !== docCode)
+      : [...activeManualConfirmations, docCode]
+    setManualConfirmations(next)
+    setSaveMessage('')
+
+    const docsForCalc = analysisResult?.analyzed_documents ?? []
+    const res = await recalculateDocumentReadiness(
+      {
+        scheme_slug: selectedSlug,
+        language,
+        analyzed_documents: docsForCalc,
+        manual_confirmations: next,
+        include_adaption_plan: includeAdaptionPlan,
+      },
+      isAuthenticated && accessToken ? accessToken : undefined,
+    )
+    if (res.ok && res.data) {
+      setReadinessOverride(res.data)
+    }
+  }
+
+  const handleCheckEmptyReadiness = async () => {
+    setFileError('')
+    const res = await recalculateDocumentReadiness(
+      {
+        scheme_slug: selectedSlug,
+        language,
+        analyzed_documents: analysisResult?.analyzed_documents ?? [],
+        manual_confirmations: activeManualConfirmations,
+        include_adaption_plan: includeAdaptionPlan,
+      },
+      isAuthenticated && accessToken ? accessToken : undefined,
+    )
+    if (res.ok && res.data) {
+      setReadinessOverride(res.data)
+    } else if (res.error) {
+      setFileError(res.error)
+    }
+  }
+
+  const handleSaveChecklistToWorkspace = async () => {
+    if (!activeReadiness || !isAuthenticated) return
+    setSavingChecklist(true)
+    setSaveMessage('')
+    const nextStatus =
+      activeReadiness.readiness_percentage === 100 ? 'ready_to_apply' : 'preparing_documents'
+    const res = await updateSchemeProgress(activeReadiness.scheme_slug, {
+      scheme_id: activeReadiness.scheme_id,
+      status: nextStatus,
+      checklist_state: activeReadiness.checklist_state,
+      notes: `Document readiness: ${activeReadiness.readiness_percentage}% (${activeReadiness.mandatory_satisfied}/${activeReadiness.mandatory_total} mandatory)`,
+    })
+    setSavingChecklist(false)
+    setSaveMessage(
+      res.ok
+        ? t.documentsPage.checklistSavedNotice
+        : res.error ?? 'Failed to save readiness checklist.',
+    )
   }
 
   return (
     <PageShell
-      eyebrow="03 / Document Intelligence"
-      title="Turn dense notices into clear checklists."
-      subtitle="Inspect document preparation workflows designed for Phase 2 Gemini API multimodal document understanding and multilingual translation."
-      badge="Gemini API Pipeline · Phase 2"
+      eyebrow={t.documentsPage.eyebrow}
+      title={t.documentsPage.title}
+      subtitle={t.documentsPage.subtitle}
+      badge={
+        docStatus
+          ? `Gemini: ${docStatus.gemini_model} · Non-Persistent`
+          : 'Document Intelligence · Privacy First'
+      }
     >
       <div className="space-y-8">
-        <PhaseNotice description="Privacy First in Phase 1: Files selected here stay strictly inside your browser session and are never uploaded externally. Phase 2 connects securely through FastAPI without exposing API keys." />
+        <PhaseNotice
+          title={t.documentsPage.privacyTitle}
+          description={t.documentsPage.privacyBody}
+        />
+
+        {/* Server AI Capabilities Strip */}
+        {docStatus && (
+          <div className="flex flex-wrap items-center gap-2.5 text-xs">
+            <StatusBadge tone={docStatus.gemini_configured ? 'coral' : 'peach'}>
+              <Cpu className="h-3.5 w-3.5" />
+              <span>
+                Gemini Multimodal: {docStatus.gemini_configured ? docStatus.gemini_model : 'Key Pending'}
+              </span>
+            </StatusBadge>
+            <StatusBadge tone={docStatus.adaption_configured ? 'coral' : 'crimson'}>
+              <Sparkles className="h-3.5 w-3.5" />
+              <span>
+                Adaption Planner: {docStatus.adaption_configured ? docStatus.adaption_model : 'Unavailable'}
+              </span>
+            </StatusBadge>
+            <StatusBadge tone="coral">
+              <ShieldCheck className="h-3.5 w-3.5" />
+              <span>Zero Disk Storage · Max 10 MB/file ({docStatus.supported_formats.join('/')})</span>
+            </StatusBadge>
+          </div>
+        )}
 
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-          {/* Staging Dropzone */}
-          <EditorialCard surface="dark" className="space-y-6 lg:col-span-6">
-            <div className="flex items-center gap-3">
-              <FileSearch className="h-5 w-5 text-[#FF806A]" aria-hidden="true" />
-              <h2 className="font-display text-2xl font-bold text-[#FFE5DE]">
-                Stage Document for Inspection
-              </h2>
+          {/* Left Column: Upload, Consent, Previews & Controls */}
+          <EditorialCard surface="dark" className="h-fit space-y-6 lg:col-span-5">
+            <div className="space-y-2">
+              <label
+                htmlFor="doc-scheme-select"
+                className="block text-xs font-semibold uppercase tracking-wider text-[#FFB29D]"
+              >
+                {t.documentsPage.schemeLabel}
+              </label>
+              <select
+                id="doc-scheme-select"
+                value={selectedSlug}
+                onChange={(e) => {
+                  setSelectedSlug(e.target.value)
+                  setReadinessOverride(null)
+                  setSaveMessage('')
+                }}
+                className="w-full rounded-xl border border-[#A52E36]/60 bg-[#351016] px-3.5 py-2.5 text-sm text-[#FFE5DE] focus:border-[#FF806A] focus:outline-none"
+              >
+                {schemes.length === 0 ? (
+                  <option value={selectedSlug}>{selectedSlug}</option>
+                ) : (
+                  schemes.map((s) => (
+                    <option key={s.slug} value={s.slug}>
+                      {s.title}
+                    </option>
+                  ))
+                )}
+              </select>
             </div>
 
-            <div className="flex flex-col items-center justify-center rounded-3xl border-2 border-dashed border-[#A52E36]/65 bg-[#351016] px-6 py-12 text-center">
+            {/* Drag-and-Drop Dropzone */}
+            <div
+              onDragOver={(e) => {
+                e.preventDefault()
+                setIsDragging(true)
+              }}
+              onDragLeave={() => setIsDragging(false)}
+              onDrop={handleDrop}
+              className={`flex flex-col items-center justify-center rounded-3xl border-2 border-dashed px-5 py-9 text-center transition-colors ${
+                isDragging
+                  ? 'border-[#FF806A] bg-[#A52E36]/25'
+                  : 'border-[#A52E36]/65 bg-[#351016]'
+              }`}
+            >
               <UploadCloud className="h-10 w-10 text-[#FF806A]" aria-hidden="true" />
-              <p className="mt-4 font-display text-base font-bold text-[#FFE5DE]">
-                Select a PDF, image, or circular locally
+              <p className="mt-3 font-display text-base font-bold text-[#FFE5DE]">
+                {t.documentsPage.dropTitle}
               </p>
               <p className="mt-1.5 max-w-sm text-xs text-[#FFB29D]/80">
-                Inspects local metadata immediately in Phase 1; multimodal OCR &amp; translation runs in
-                Phase 2.
+                {t.documentsPage.dropHint}
               </p>
 
               <input
                 ref={fileInputRef}
                 type="file"
                 multiple
-                accept=".pdf,image/*,.txt"
-                onChange={handleFileChange}
+                accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+                onChange={handleFileInput}
                 className="sr-only"
                 aria-label="Choose document files"
               />
+              <div className="mt-5 flex flex-wrap justify-center gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="rounded-full bg-[#FF806A] px-5 py-2 text-xs font-semibold uppercase tracking-wider text-[#351016] transition-colors hover:bg-[#FFE5DE] cursor-pointer"
+                >
+                  {t.documentsPage.chooseFiles}
+                </button>
+                <button
+                  type="button"
+                  disabled={loadingSamples}
+                  onClick={() => void loadSyntheticSamples()}
+                  className="rounded-full border border-[#FFB29D]/55 px-4 py-2 text-xs font-semibold text-[#FFE5DE] transition-colors hover:border-[#FF806A] hover:text-[#FF806A] disabled:opacity-50 cursor-pointer"
+                >
+                  {loadingSamples ? 'Loading...' : t.documentsPage.loadSamplesBtn}
+                </button>
+              </div>
+            </div>
+
+            {/* Staged Document Previews */}
+            {stagedFiles.length > 0 && (
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <h3 className="text-xs font-semibold uppercase tracking-wider text-[#FFB29D]">
+                    Staged Batch ({stagedFiles.length}/{MAX_FILES})
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={clearAll}
+                    className="text-xs font-semibold text-[#E25454] hover:underline cursor-pointer"
+                  >
+                    {t.documentsPage.clearResultsBtn}
+                  </button>
+                </div>
+                <div className="space-y-2.5 max-h-64 overflow-y-auto pr-1">
+                  {stagedFiles.map((item) => (
+                    <div
+                      key={item.id}
+                      className="flex items-center justify-between gap-3 rounded-2xl border border-[#A52E36]/45 bg-[#351016] p-3"
+                    >
+                      <div className="flex min-w-0 items-center gap-3">
+                        {item.isImage && item.previewUrl ? (
+                          <img
+                            src={item.previewUrl}
+                            alt={`Preview of ${item.file.name}`}
+                            className="h-11 w-11 shrink-0 rounded-lg border border-[#A52E36]/45 object-cover"
+                          />
+                        ) : (
+                          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-[#A52E36]/45 bg-[#A52E36]/20 text-[#FF806A]">
+                            <FileText className="h-5 w-5" />
+                          </div>
+                        )}
+                        <div className="min-w-0">
+                          <p className="truncate font-display text-xs font-bold text-[#FFE5DE]">
+                            {item.file.name}
+                          </p>
+                          <p className="text-[11px] text-[#FFB29D]/75">
+                            {(item.file.size / 1024).toFixed(1)} KB · {item.file.type || 'document'}
+                          </p>
+                        </div>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => removeStagedFile(item.id)}
+                        aria-label={`Remove ${item.file.name}`}
+                        className="rounded-lg p-1.5 text-[#FFB29D] hover:bg-[#A52E36]/30 hover:text-[#FFE5DE] cursor-pointer"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            {/* Explicit Consent & Options */}
+            <div className="space-y-3 rounded-2xl border border-[#A52E36]/45 bg-[#351016] p-4">
+              <label className="flex items-start gap-2.5 text-xs leading-relaxed text-[#FFE5DE] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={aiConsent}
+                  onChange={(e) => setAiConsent(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 shrink-0 accent-[#FF806A]"
+                />
+                <span>{t.documentsPage.consentLabel}</span>
+              </label>
+
+              <label className="flex items-start gap-2.5 text-xs text-[#FFB29D] cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={includeAdaptionPlan}
+                  onChange={(e) => setIncludeAdaptionPlan(e.target.checked)}
+                  className="mt-0.5 h-4 w-4 shrink-0 accent-[#FF806A]"
+                />
+                <span>
+                  Include Adaption AI Preparation Plan (sends anonymized checklist gaps only—never files)
+                </span>
+              </label>
+            </div>
+
+            {fileError && (
+              <p
+                role="alert"
+                className="rounded-xl border border-[#E25454]/60 bg-[#E25454]/15 px-3.5 py-2.5 text-xs text-[#FFE5DE]"
+              >
+                {fileError}
+              </p>
+            )}
+
+            <div className="space-y-2.5">
+              <MagneticButton
+                type="button"
+                variant="primary"
+                disabled={analyzing}
+                onClick={() => void handleAnalyze()}
+                className="w-full"
+              >
+                {analyzing && <Loader2 className="h-4 w-4 animate-spin" />}
+                <span>{analyzing ? t.documentsPage.analyzingBtn : t.documentsPage.analyzeBtn}</span>
+              </MagneticButton>
+
               <button
                 type="button"
-                onClick={() => fileInputRef.current?.click()}
-                className="mt-6 rounded-full bg-[#FF806A] px-6 py-2.5 text-xs font-semibold uppercase tracking-wider text-[#351016] transition-colors hover:bg-[#FFE5DE] cursor-pointer"
+                onClick={() => void handleCheckEmptyReadiness()}
+                className="w-full rounded-full border border-[#A52E36]/60 px-4 py-2 text-xs font-semibold text-[#FFB29D] transition-colors hover:border-[#FF806A] hover:text-[#FFE5DE] cursor-pointer"
               >
-                Choose File
+                Inspect Target Scheme Checklist Without Uploading
               </button>
             </div>
 
-            {documentsDraft.length > 0 && (
-              <div className="space-y-3">
-                <h3 className="text-xs font-semibold uppercase tracking-wider text-[#FFB29D]">
-                  Staged in Browser ({documentsDraft.length})
-                </h3>
-                {documentsDraft.map((doc) => (
-                  <div
-                    key={doc.id}
-                    className="flex items-start justify-between gap-4 rounded-2xl border border-[#A52E36]/45 p-4"
-                  >
-                    <div className="space-y-1">
-                      <p className="font-display text-sm font-bold text-[#FFE5DE]">{doc.fileName}</p>
-                      <p className="text-xs text-[#FFB29D]/75">
-                        {(doc.fileSizeBytes / 1024).toFixed(1)} KB · {doc.mimeType} · {doc.inspectedAt}
-                      </p>
-                      <p className="text-xs text-[#FF806A]">{doc.phase1Note}</p>
-                    </div>
-                    <button
-                      type="button"
-                      onClick={() => removeDocumentDraft(doc.id)}
-                      aria-label={`Remove ${doc.fileName}`}
-                      className="rounded-lg p-1.5 text-[#FFB29D] hover:bg-[#A52E36]/30 hover:text-[#FFE5DE] cursor-pointer"
-                    >
-                      <Trash2 className="h-4 w-4" />
-                    </button>
-                  </div>
-                ))}
+            {/* Analysis Progress Animation */}
+            {analyzing && (
+              <div className="space-y-2 rounded-2xl border border-[#FF806A]/45 bg-[#A52E36]/20 p-4">
+                <p className="text-xs font-semibold text-[#FFE5DE]">
+                  Validating magic-byte signatures, stripping PII, and checking Supabase requirements...
+                </p>
+                <div className="h-2 w-full overflow-hidden rounded-full bg-[#351016]">
+                  <motion.div
+                    initial={{ x: '-60%' }}
+                    animate={prefersReducedMotion ? { x: '0%' } : { x: ['-60%', '100%'] }}
+                    transition={
+                      prefersReducedMotion
+                        ? { duration: 0.2 }
+                        : { repeat: Infinity, duration: 1.4, ease: 'easeInOut' }
+                    }
+                    className="h-full w-1/2 rounded-full bg-[#FF806A]"
+                  />
+                </div>
               </div>
             )}
           </EditorialCard>
 
-          {/* How Gemini Document Clarity Works */}
-          <EditorialCard surface="light" className="space-y-6 lg:col-span-6">
-            <h2 className="font-display text-2xl font-bold text-[#351016]">
-              Document Transformation Preview
-            </h2>
-            <p className="text-sm leading-relaxed text-[#351016]/80">
-              Preview how JANASATHI translates confusing administrative statuses into calm citizen-ready
-              guidance without implying guaranteed approval.
-            </p>
+          {/* Right Column: Classification Cards, Readiness Meter & Preparation Plan */}
+          <div className="space-y-6 lg:col-span-7">
+            {!analysisResult && !activeReadiness ? (
+              <EditorialCard surface="light" className="space-y-4">
+                <h2 className="font-display text-2xl font-bold text-[#351016]">
+                  {t.documentsPage.readinessTitle}
+                </h2>
+                <p className="text-sm leading-relaxed text-[#351016]/80">
+                  Select a target scholarship on the left, attach your PDF/JPG/PNG documents (or click{' '}
+                  <strong>{t.documentsPage.loadSamplesBtn}</strong> to evaluate non-sensitive synthetic samples), grant consent, and inspect document readiness cleanly.
+                </p>
+                <p className="text-xs text-[#A52E36]">{t.documentsPage.readinessDisclaimer}</p>
+                {selectedSchemeObj && (
+                  <Link
+                    to={`/schemes/${selectedSchemeObj.slug}`}
+                    className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#A52E36] hover:text-[#351016]"
+                  >
+                    <span>View {selectedSchemeObj.title} Requirements</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                )}
+              </EditorialCard>
+            ) : (
+              <>
+                {/* Provider Honesty / Degraded Notice */}
+                {analysisResult?.provider_notice && (
+                  <PhaseNotice
+                    surface="dark"
+                    title={`Gemini Status (${analysisResult.gemini_status} · ${analysisResult.gemini_model})`}
+                    description={analysisResult.provider_notice}
+                  />
+                )}
 
-            <div className="flex flex-wrap gap-2">
-              {SAMPLE_ARCHETYPES.map((sample, idx) => (
-                <button
-                  key={sample.label}
-                  type="button"
-                  onClick={() => setSelectedSample(idx)}
-                  className={`rounded-full border px-4 py-2 text-xs font-semibold transition-colors cursor-pointer ${
-                    selectedSample === idx
-                      ? 'border-[#351016] bg-[#351016] text-[#FFE5DE]'
-                      : 'border-[#A52E36]/35 text-[#351016] hover:border-[#351016]'
-                  }`}
-                >
-                  {sample.label}
-                </button>
-              ))}
-            </div>
+                {/* Readiness Progress Summary Card */}
+                {activeReadiness && (
+                  <EditorialCard surface="light" className="space-y-5">
+                    <div className="flex flex-wrap items-start justify-between gap-4">
+                      <div className="space-y-1">
+                        <p className="text-[11px] font-bold uppercase tracking-widest text-[#A52E36]">
+                          {t.documentsPage.readinessTitle}
+                        </p>
+                        <h2 className="font-display text-2xl font-bold text-[#351016]">
+                          {activeReadiness.scheme_title}
+                        </h2>
+                        <p className="text-xs text-[#351016]/75">
+                          Deadline: {activeReadiness.application_deadline}
+                        </p>
+                      </div>
+                      <div className="rounded-2xl bg-[#351016] px-5 py-3 text-center">
+                        <p className="font-display text-3xl font-extrabold text-[#FF806A]">
+                          {activeReadiness.readiness_percentage}%
+                        </p>
+                        <p className="text-[10px] font-semibold uppercase tracking-wider text-[#FFE5DE]">
+                          {activeReadiness.mandatory_satisfied}/{activeReadiness.mandatory_total} Mandatory
+                        </p>
+                      </div>
+                    </div>
 
-            <div className="rounded-2xl border border-[#A52E36]/25 bg-[#FFE5DE] p-5 space-y-3">
-              <StatusBadge tone="crimson">
-                {SAMPLE_ARCHETYPES[selectedSample].statusTag}
-              </StatusBadge>
-              <p className="font-display text-lg font-bold text-[#351016]">
-                {SAMPLE_ARCHETYPES[selectedSample].label}
-              </p>
-              <p className="text-sm leading-relaxed text-[#351016]/80">
-                {SAMPLE_ARCHETYPES[selectedSample].summary}
-              </p>
-            </div>
-          </EditorialCard>
+                    <div
+                      role="progressbar"
+                      aria-valuenow={activeReadiness.readiness_percentage}
+                      aria-valuemin={0}
+                      aria-valuemax={100}
+                      className="h-3 w-full overflow-hidden rounded-full bg-[#351016]/15"
+                    >
+                      <div
+                        style={{ width: `${activeReadiness.readiness_percentage}%` }}
+                        className="h-full rounded-full bg-[#A52E36] transition-all duration-500"
+                      />
+                    </div>
+
+                    <p className="rounded-xl border border-[#A52E36]/25 bg-[#351016]/[0.04] px-3.5 py-2.5 text-xs text-[#351016]/85">
+                      {t.documentsPage.readinessDisclaimer}
+                    </p>
+
+                    {/* Validity Issues Alert */}
+                    {activeReadiness.validity_issues.length > 0 && (
+                      <div className="space-y-1.5 rounded-2xl border border-[#E25454]/45 bg-[#E25454]/10 p-4 text-xs text-[#351016]">
+                        <p className="flex items-center gap-1.5 font-bold text-[#A52E36]">
+                          <AlertTriangle className="h-4 w-4" />
+                          <span>{t.documentsPage.validityHeading}</span>
+                        </p>
+                        <ul className="list-disc space-y-1 pl-5">
+                          {activeReadiness.validity_issues.map((issue) => (
+                            <li key={issue}>{issue}</li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+
+                    {/* Missing Mandatory vs Present vs Conditional Breakdown */}
+                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+                      <div className="space-y-2.5 rounded-2xl border border-[#A52E36]/25 p-4">
+                        <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#351016]">
+                          <CheckCircle2 className="h-4 w-4 text-[#A52E36]" />
+                          <span>{t.documentsPage.presentHeading}</span>
+                        </p>
+                        {activeReadiness.present_documents.length === 0 ? (
+                          <p className="text-xs text-[#351016]/65">None verified yet.</p>
+                        ) : (
+                          <ul className="space-y-2 text-xs">
+                            {activeReadiness.present_documents.map((doc) => (
+                              <li key={doc.document_code} className="rounded-xl bg-[#351016]/5 p-2.5">
+                                <p className="font-semibold text-[#351016]">{doc.document_name}</p>
+                                {doc.matched_files.length > 0 && (
+                                  <p className="text-[11px] text-[#A52E36]">
+                                    Matched: {doc.matched_files.join(', ')}
+                                  </p>
+                                )}
+                                {doc.status === 'manual_confirmed' && (
+                                  <label className="mt-1 inline-flex items-center gap-1.5 text-[11px] text-[#351016]/80 cursor-pointer">
+                                    <input
+                                      type="checkbox"
+                                      checked
+                                      onChange={() =>
+                                        void handleToggleManualConfirmation(doc.document_code)
+                                      }
+                                      className="h-3.5 w-3.5 accent-[#A52E36]"
+                                    />
+                                    <span>Confirmed privately in checklist</span>
+                                  </label>
+                                )}
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </div>
+
+                      <div className="space-y-2.5 rounded-2xl border border-[#E25454]/45 p-4">
+                        <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#A52E36]">
+                          <XCircle className="h-4 w-4 text-[#E25454]" />
+                          <span>{t.documentsPage.missingMandatoryHeading}</span>
+                        </p>
+                        {activeReadiness.missing_mandatory_documents.length === 0 ? (
+                          <p className="text-xs text-[#351016]/75">All mandatory items satisfied.</p>
+                        ) : (
+                          <ul className="space-y-2 text-xs">
+                            {activeReadiness.missing_mandatory_documents.map((doc) => (
+                              <li key={doc.document_code} className="rounded-xl bg-[#E25454]/10 p-2.5">
+                                <p className="font-semibold text-[#351016]">{doc.document_name}</p>
+                                {doc.issuing_authority && (
+                                  <p className="text-[11px] text-[#A52E36]">
+                                    Authority: {doc.issuing_authority}
+                                  </p>
+                                )}
+                                <label className="mt-1.5 inline-flex items-center gap-1.5 text-[11px] font-medium text-[#351016] cursor-pointer">
+                                  <input
+                                    type="checkbox"
+                                    checked={activeManualConfirmations.includes(doc.document_code)}
+                                    onChange={() =>
+                                      void handleToggleManualConfirmation(doc.document_code)
+                                    }
+                                    className="h-3.5 w-3.5 accent-[#A52E36]"
+                                  />
+                                  <span>
+                                    {doc.requires_manual_confirmation_only
+                                      ? 'I have this ready privately (do not upload ID/bank files)'
+                                      : 'Mark available physically for readiness'}
+                                  </span>
+                                </label>
+                              </li>
+                            ))}
+                          </ul>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Conditional Documents */}
+                    {activeReadiness.conditional_documents.length > 0 && (
+                      <div className="space-y-2 rounded-2xl border border-[#A52E36]/25 p-4 text-xs">
+                        <p className="flex items-center gap-1.5 font-bold uppercase tracking-wider text-[#351016]">
+                          <HelpCircle className="h-4 w-4 text-[#A52E36]" />
+                          <span>{t.documentsPage.conditionalHeading}</span>
+                        </p>
+                        <ul className="space-y-1.5 text-[#351016]/85">
+                          {activeReadiness.conditional_documents.map((doc) => (
+                            <li key={doc.document_code}>
+                              <strong>{doc.document_name}</strong>
+                              {doc.notes ? ` — ${doc.notes}` : ''}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    )}
+
+                    {/* Next Steps + Adaption Plan */}
+                    <div className="space-y-3 rounded-2xl bg-[#351016] p-5 text-[#FFE5DE]">
+                      <p className="text-xs font-bold uppercase tracking-wider text-[#FF806A]">
+                        {t.documentsPage.nextStepsHeading}
+                      </p>
+                      <ul className="list-disc space-y-1.5 pl-4 text-xs leading-relaxed">
+                        {activeReadiness.personalized_next_steps.map((step) => (
+                          <li key={step}>{step}</li>
+                        ))}
+                      </ul>
+
+                      {activeReadiness.adaption_plan && (
+                        <div className="mt-3 space-y-1.5 border-t border-[#A52E36]/45 pt-3 text-xs">
+                          <p className="flex items-center gap-1.5 font-bold uppercase tracking-wider text-[#FFB29D]">
+                            <Sparkles className="h-3.5 w-3.5 text-[#FF806A]" />
+                            <span>{t.documentsPage.adaptionPlanHeading}</span>
+                          </p>
+                          <p className="whitespace-pre-line leading-relaxed text-[#FFE5DE]/95">
+                            {activeReadiness.adaption_plan}
+                          </p>
+                        </div>
+                      )}
+
+                      {includeAdaptionPlan && activeReadiness.adaption_status === 'credential_required' && (
+                        <p className="text-[11px] text-[#FFB29D]/80">
+                          Adaption AI plan skipped (ADAPTION_API_KEY not configured on FastAPI); deterministic plan shown above.
+                        </p>
+                      )}
+                    </div>
+
+                    {/* Checklist Save Controls & Official Link */}
+                    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#A52E36]/20 pt-4">
+                      {isAuthenticated ? (
+                        <button
+                          type="button"
+                          disabled={savingChecklist}
+                          onClick={() => void handleSaveChecklistToWorkspace()}
+                          className="inline-flex items-center gap-2 rounded-full bg-[#351016] px-5 py-2.5 text-xs font-semibold text-[#FFE5DE] hover:bg-[#A52E36] disabled:opacity-50 cursor-pointer"
+                        >
+                          <Save className="h-3.5 w-3.5 text-[#FF806A]" />
+                          <span>
+                            {savingChecklist ? 'Saving...' : t.documentsPage.saveChecklistBtn}
+                          </span>
+                        </button>
+                      ) : (
+                        <p className="text-xs text-[#A52E36]">{t.documentsPage.signInToSaveHint}</p>
+                      )}
+
+                      <a
+                        href={activeReadiness.official_page_url}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 text-xs font-bold text-[#A52E36] hover:text-[#351016]"
+                      >
+                        <span>Official Application Portal</span>
+                        <ArrowUpRight className="h-3.5 w-3.5" />
+                      </a>
+                    </div>
+
+                    {saveMessage && (
+                      <p
+                        role="status"
+                        className="rounded-xl border border-[#A52E36]/35 bg-[#351016] px-3.5 py-2.5 text-xs text-[#FFE5DE]"
+                      >
+                        {saveMessage}
+                      </p>
+                    )}
+                  </EditorialCard>
+                )}
+
+                {/* Document Classification Cards */}
+                {analysisResult && analysisResult.analyzed_documents.length > 0 && (
+                  <EditorialCard surface="dark" className="space-y-4">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-2">
+                        <FileCheck2 className="h-5 w-5 text-[#FF806A]" />
+                        <h3 className="font-display text-lg font-bold text-[#FFE5DE]">
+                          Extracted Document Metadata (Non-Sensitive Only)
+                        </h3>
+                      </div>
+                      {activeReadiness && activeReadiness.unreadable_documents.length > 0 && (
+                        <span className="text-xs font-semibold text-[#E25454]">
+                          {activeReadiness.unreadable_documents.length} {t.documentsPage.unreadableHeading}
+                        </span>
+                      )}
+                    </div>
+
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                      {analysisResult.analyzed_documents.map((doc) => (
+                        <div
+                          key={`${doc.file_name}-${doc.file_size_bytes}`}
+                          className="space-y-2.5 rounded-2xl border border-[#A52E36]/50 bg-[#351016] p-4 text-xs"
+                        >
+                          <div className="flex flex-wrap items-center justify-between gap-2">
+                            <StatusBadge tone={confidenceTone(doc.confidence)}>
+                              {doc.document_label}
+                            </StatusBadge>
+                            <span className="uppercase tracking-wider text-[10px] text-[#FFB29D]/80">
+                              {doc.confidence} confidence
+                            </span>
+                          </div>
+
+                          <p className="font-display text-sm font-bold text-[#FFE5DE] break-all">
+                            {doc.file_name}
+                          </p>
+
+                          <dl className="space-y-1 text-[#FFB29D]/90">
+                            <div>
+                              <dt className="inline font-semibold text-[#FFE5DE]">Authority: </dt>
+                              <dd className="inline">{doc.issuing_authority ?? 'Not detected'}</dd>
+                            </div>
+                            <div>
+                              <dt className="inline font-semibold text-[#FFE5DE]">Academic Year: </dt>
+                              <dd className="inline">{doc.academic_year ?? 'Uncertain / N/A'}</dd>
+                            </div>
+                            <div>
+                              <dt className="inline font-semibold text-[#FFE5DE]">Valid Until: </dt>
+                              <dd className="inline">{doc.valid_until ?? 'Not specified'}</dd>
+                            </div>
+                          </dl>
+
+                          {doc.uncertainty_reason && (
+                            <p className="rounded-lg border border-[#E25454]/45 bg-[#E25454]/15 px-2.5 py-1.5 text-[11px] text-[#FFE5DE]">
+                              {doc.uncertainty_reason}
+                            </p>
+                          )}
+                          {doc.sensitive_document_warning && (
+                            <p className="rounded-lg border border-[#FF806A]/55 bg-[#FF806A]/15 px-2.5 py-1.5 text-[11px] text-[#FFE5DE]">
+                              {doc.sensitive_document_warning}
+                            </p>
+                          )}
+                          {doc.validity_warning && (
+                            <p className="rounded-lg border border-[#FFB29D]/45 bg-[#A52E36]/25 px-2.5 py-1.5 text-[11px] text-[#FFE5DE]">
+                              {doc.validity_warning}
+                            </p>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  </EditorialCard>
+                )}
+              </>
+            )}
+          </div>
         </div>
       </div>
     </PageShell>

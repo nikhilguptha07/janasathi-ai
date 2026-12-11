@@ -60,6 +60,7 @@ async def call_gemini_generate(
     temperature: float = 0.2,
     max_output_tokens: int | None = None,
     response_mime_type: str | None = None,
+    timeout_seconds: float | None = None,
 ) -> AiProviderOutcome:
     """Calls Google Gemini generateContent REST API strictly server-side."""
     api_key = settings.gemini_api_key.strip()
@@ -94,7 +95,9 @@ async def call_gemini_generate(
     }
 
     try:
-        async with httpx.AsyncClient(timeout=settings.gemini_timeout_seconds) as client:
+        async with httpx.AsyncClient(
+            timeout=timeout_seconds or settings.gemini_timeout_seconds
+        ) as client:
             response = await client.post(
                 url,
                 headers={
@@ -223,7 +226,8 @@ async def call_adaption_responses(
         'model': model,
         'instructions': instructions,
         'input': input_payload,
-        'max_output_tokens': max_output_tokens or settings.ai_max_output_tokens,
+        'reasoning': {'effort': 'none'},
+        'max_output_tokens': max_output_tokens or max(1400, settings.ai_max_output_tokens),
     }
 
     try:

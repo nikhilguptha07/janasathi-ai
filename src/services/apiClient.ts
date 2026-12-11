@@ -9,11 +9,15 @@ import type {
   AssistantStatusResponse,
   CitizenProfile,
   CitizenProfileUpdatePayload,
+  DocumentAnalyzeResponse,
+  DocumentReadinessPayload,
+  DocumentsStatusResponse,
   EligibilityEvaluatePayload,
   EligibilityEvaluateResponse,
   OfficialSourceRecord,
   SavedSchemeRecord,
   SchemeListApiResponse,
+  SchemeReadinessResult,
   TranslateBatchPayload,
   TranslateBatchResponse,
   VerifiedSchemeDetail,
@@ -217,6 +221,73 @@ export function translateBatch(
   return requestFastApi<TranslateBatchResponse>('/assistant/translate', {
     method: 'POST',
     body: payload,
+    signal,
+  })
+}
+
+export function fetchDocumentsStatus(signal?: AbortSignal) {
+  return requestFastApi<DocumentsStatusResponse>('/documents/status', { signal })
+}
+
+export async function analyzeDocumentsUpload(
+  formData: FormData,
+  accessToken?: string,
+  signal?: AbortSignal,
+): Promise<ApiEnvelope<DocumentAnalyzeResponse>> {
+  const normalizedBase = resolveApiBaseUrl()
+  try {
+    const response = await fetch(`${normalizedBase}/documents/analyze`, {
+      method: 'POST',
+      signal,
+      headers: {
+        ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+      },
+      body: formData,
+    })
+
+    if (!response.ok) {
+      let detail = `Document analysis failed with status ${response.status}`
+      try {
+        const errBody = (await response.json()) as { detail?: string }
+        if (errBody?.detail) detail = errBody.detail
+      } catch {
+        // Keep HTTP status fallback
+      }
+      return {
+        ok: false,
+        data: null,
+        error: detail,
+        status: response.status,
+        mode: 'connected',
+      }
+    }
+
+    const data = (await response.json()) as DocumentAnalyzeResponse
+    return {
+      ok: true,
+      data,
+      status: response.status,
+      mode: 'connected',
+    }
+  } catch (err) {
+    return {
+      ok: false,
+      data: null,
+      error: err instanceof Error ? err.message : 'Unable to reach FastAPI document analyzer',
+      mode: 'offline',
+    }
+  }
+}
+
+export function recalculateDocumentReadiness(
+  payload: DocumentReadinessPayload,
+  accessToken?: string,
+  signal?: AbortSignal,
+) {
+  return requestFastApi<SchemeReadinessResult>('/documents/readiness', {
+    method: 'POST',
+    body: payload,
+    accessToken: accessToken || undefined,
     signal,
   })
 }

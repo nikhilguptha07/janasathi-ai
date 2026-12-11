@@ -141,6 +141,35 @@ export interface TranslationBundle {
     aiSectionTitle: string
     recheck: string
   }
+  documentsPage: {
+    eyebrow: string
+    title: string
+    subtitle: string
+    privacyTitle: string
+    privacyBody: string
+    consentLabel: string
+    consentWarning: string
+    schemeLabel: string
+    dropTitle: string
+    dropHint: string
+    chooseFiles: string
+    loadSamplesBtn: string
+    analyzeBtn: string
+    analyzingBtn: string
+    clearResultsBtn: string
+    readinessTitle: string
+    readinessDisclaimer: string
+    presentHeading: string
+    missingMandatoryHeading: string
+    conditionalHeading: string
+    unreadableHeading: string
+    validityHeading: string
+    nextStepsHeading: string
+    adaptionPlanHeading: string
+    saveChecklistBtn: string
+    checklistSavedNotice: string
+    signInToSaveHint: string
+  }
 }
 
 export const TRANSLATIONS: Record<SupportedLanguage, TranslationBundle> = {
@@ -305,6 +334,35 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationBundle> = {
       aiSectionTitle: 'Phase 4 AI & Multilingual Status',
       recheck: 'Recheck',
     },
+    documentsPage: {
+      eyebrow: '03 / Document Intelligence & Application Readiness',
+      title: 'Verify document readiness with clarity.',
+      subtitle: 'Upload non-sensitive PDF, JPG, JPEG, or PNG certificates (up to 10 MB each) to extract metadata in-memory via Gemini and compute deterministic scholarship readiness.',
+      privacyTitle: 'Privacy & Non-Retention Safeguards',
+      privacyBody: 'Raw files are validated in memory only and never saved to disk or sent to Adaption AI. Do NOT upload Aadhaar, PAN, bank passbooks, or passwords—confirm those privately in the checklist below.',
+      consentLabel: 'I give explicit consent to analyze non-sensitive uploaded documents temporarily in-memory via Gemini without permanently storing files.',
+      consentWarning: 'Please tick the explicit AI processing consent checkbox above before running document analysis.',
+      schemeLabel: 'Target Verified Scholarship',
+      dropTitle: 'Drag & drop certificates here, or select files',
+      dropHint: 'Supports PDF, JPG, JPEG, PNG up to 10 MB per file (max 8 per batch). Unreadable scans are flagged for manual review.',
+      chooseFiles: 'Choose Documents',
+      loadSamplesBtn: 'Load Synthetic Sample Pack',
+      analyzeBtn: 'Analyze Documents & Check Readiness',
+      analyzingBtn: 'Validating Signatures & Analyzing Documents...',
+      clearResultsBtn: 'Clear Results & Files',
+      readinessTitle: 'Deterministic Application Readiness',
+      readinessDisclaimer: 'Document readiness tracks checklist completeness only—it never certifies document authenticity, determines scheme eligibility, or guarantees government approval.',
+      presentHeading: 'Required Documents Present / Verified',
+      missingMandatoryHeading: 'Missing Mandatory Documents',
+      conditionalHeading: 'Conditional / Optional Documents',
+      unreadableHeading: 'Unreadable / Manual Review Needed',
+      validityHeading: 'Potential Validity Warnings',
+      nextStepsHeading: 'Personalized Next Steps',
+      adaptionPlanHeading: 'Adaption AI Preparation Plan',
+      saveChecklistBtn: 'Save Readiness Checklist to Dashboard',
+      checklistSavedNotice: 'Checklist state persisted securely to your Supabase workspace via RLS.',
+      signInToSaveHint: 'Guest mode: Sign in on /login if you want to sync checklist progress to your cloud Dashboard.',
+    },
   },
   te: {
     brandName: 'JANASATHI AI',
@@ -467,6 +525,35 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationBundle> = {
       aiSectionTitle: 'దశ 4 AI & బహుభాషా స్థితి',
       recheck: 'మళ్ళీ తనిఖీ చేయండి',
     },
+    documentsPage: {
+      eyebrow: '03 / పత్రాల విశ్లేషణ & దరఖాస్తు సంసిద్ధత',
+      title: 'పత్రాల సంసిద్ధతను స్పష్టంగా నిర్ధారించుకోండి.',
+      subtitle: '10 MB లోపు PDF, JPG, JPEG లేదా PNG సర్టిఫికెట్లను అప్‌లోడ్ చేసి పత్రాల రకం, జారీ అధికారి, విద్యా సంవత్సరం మరియు దరఖాస్తు సంసిద్ధతను తెలుసుకోండి.',
+      privacyTitle: 'గోప్యత & తాత్కాలిక విశ్లేషణ భద్రత',
+      privacyBody: 'అసలు ఫైళ్లు శాశ్వతంగా సేవ్ చేయబడవు మరియు Adaption AI కు పంపబడవు. ఆధార్, PAN లేదా బ్యాంక్ పాస్‌బుక్ అప్‌లోడ్ చేయవద్దు—వాటిని చెక్‌లిస్ట్‌లో ప్రైవేట్‌గా నిర్ధారించండి.',
+      consentLabel: 'ఫైళ్లను శాశ్వతంగా నిల్వ చేయకుండా Gemini ద్వారా తాత్కాలికంగా విశ్లేషించడానికి నేను స్పష్టమైన అనుమతి ఇస్తున్నాను.',
+      consentWarning: 'పత్రాల విశ్లేషణ ప్రారంభించే ముందు దయచేసి పై అనుమతి బాక్స్‌ను టిక్ చేయండి.',
+      schemeLabel: 'ఎంచుకున్న ధృవీకరించబడిన పథకం',
+      dropTitle: 'పత్రాలను ఇక్కడ డ్రాగ్ చేయండి లేదా ఎంచుకోండి',
+      dropHint: 'PDF, JPG, JPEG, PNG ఫైళ్లు (ప్రతి ఫైల్ <= 10 MB, గరిష్టంగా 8 ఫైళ్లు). చదవలేని పత్రాలు మాన్యువల్ సమీక్షగా గుర్తించబడతాయి.',
+      chooseFiles: 'ఫైళ్లను ఎంచుకోండి',
+      loadSamplesBtn: 'నమూనా (Synthetic) పత్రాలను లోడ్ చేయండి',
+      analyzeBtn: 'పత్రాలను విశ్లేషించి సంసిద్ధత చూడండి',
+      analyzingBtn: 'పత్రాలను పరిశీలిస్తోంది...',
+      clearResultsBtn: 'ఫలితాలు & ఫైళ్లను తొలగించండి',
+      readinessTitle: 'దరఖాస్తు పత్రాల సంసిద్ధత',
+      readinessDisclaimer: 'పత్రాల సంసిద్ధత చెక్‌లిస్ట్ స్థితిని మాత్రమే చూపుతుంది—ఇది పత్రాల ప్రామాణికతను ధృవీకరించదు, అర్హతను నిర్ధారించదు లేదా ప్రభుత్వ ఆమోదానికి హామీ ఇవ్వదు.',
+      presentHeading: 'ఉన్న / ధృవీకరించబడిన పత్రాలు',
+      missingMandatoryHeading: 'లోపించిన తప్పనిసరి పత్రాలు',
+      conditionalHeading: 'షరతులతో కూడిన / ఐచ్ఛిక పత్రాలు',
+      unreadableHeading: 'చదవలేని / మాన్యువల్ సమీక్ష పత్రాలు',
+      validityHeading: 'చెల్లుబాటు హెచ్చరికలు',
+      nextStepsHeading: 'వ్యక్తిగతీకరించిన తదుపరి దశలు',
+      adaptionPlanHeading: 'Adaption AI సన్నాహక ప్రణాళిక',
+      saveChecklistBtn: 'చెక్‌లిస్ట్‌ను డాష్‌బోర్డ్‌లో సేవ్ చేయండి',
+      checklistSavedNotice: 'మీ చెక్‌లిస్ట్ Supabase వర్క్‌స్పేస్‌కు RLS భద్రతతో సేవ్ చేయబడింది.',
+      signInToSaveHint: 'అతిథి మోడ్: చెక్‌లిస్ట్‌ను క్లౌడ్‌లో సేవ్ చేయడానికి /login ద్వారా లాగిన్ అవ్వండి.',
+    },
   },
   hi: {
     brandName: 'JANASATHI AI',
@@ -628,6 +715,35 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationBundle> = {
       backendSectionTitle: 'बैकएंड एवं डेटाबेस स्थिति',
       aiSectionTitle: 'चरण 4 AI एवं बहुभाषी स्थिति',
       recheck: 'पुनः जाँचें',
+    },
+    documentsPage: {
+      eyebrow: '03 / दस्तावेज़ विश्लेषण एवं आवेदन तैयारी',
+      title: 'आवेदन से पहले दस्तावेज़ों की तैयारी स्पष्ट रूप से परखें।',
+      subtitle: '10 MB तक के गैर-संवेदनशील PDF, JPG, JPEG या PNG प्रमाण-पत्र अपलोड करें और Gemini तथा सत्यापित योजना सूची के माध्यम से तैयारी प्रतिशत जानें।',
+      privacyTitle: 'गोपनीयता एवं अस्थायी विश्लेषण सुरक्षा',
+      privacyBody: 'अपलोड की गई फ़ाइलें डिस्क पर स्थायी रूप से सहेजी नहीं जातीं और Adaption AI को नहीं भेजी जातीं। आधार, PAN या बैंक पासबुक अपलोड न करें—उन्हें नीचे चेकलिस्ट में निजी रूप से चिह्नित करें।',
+      consentLabel: 'मैं फ़ाइलों को स्थायी रूप से सहेजे बिना Gemini द्वारा अस्थायी विश्लेषण के लिए स्पष्ट सहमति देता/देती हूँ।',
+      consentWarning: 'दस्तावेज़ विश्लेषण चलाने से पहले कृपया ऊपर सहमति बॉक्स पर टिक करें।',
+      schemeLabel: 'लक्षित सत्यापित छात्रवृत्ति योजना',
+      dropTitle: 'यहाँ फ़ाइलें ड्रैग और ड्रॉप करें या चुनें',
+      dropHint: 'PDF, JPG, JPEG, PNG स्वीकार्य (प्रति फ़ाइल <= 10 MB, अधिकतम 8 फ़ाइलें)। अपठनीय फ़ाइलें मैन्युअल समीक्षा के लिए चिह्नित होंगी।',
+      chooseFiles: 'दस्तावेज़ चुनें',
+      loadSamplesBtn: 'सिंथेटिक डेमो नमूने लोड करें',
+      analyzeBtn: 'दस्तावेज़ जाँचें और तैयारी देखें',
+      analyzingBtn: 'फ़ाइल हस्ताक्षर और दस्तावेज़ जाँचे जा रहे हैं...',
+      clearResultsBtn: 'परिणाम व फ़ाइलें साफ़ करें',
+      readinessTitle: 'आवेदन दस्तावेज़ तैयारी स्कोर',
+      readinessDisclaimer: 'यह स्कोर केवल दस्तावेज़ चेकलिस्ट पूर्णता दर्शाता है—यह दस्तावेज़ की प्रामाणिकता, योजना पात्रता या सरकारी स्वीकृति की गारंटी नहीं देता।',
+      presentHeading: 'उपस्थित / सत्यापित आवश्यक दस्तावेज़',
+      missingMandatoryHeading: 'अनुपलब्ध अनिवार्य दस्तावेज़',
+      conditionalHeading: 'शर्ताधीन / वैकल्पिक दस्तावेज़',
+      unreadableHeading: 'अपठनीय / मैन्युअल समीक्षा आवश्यक',
+      validityHeading: 'संभावित वैधता चेतावनियाँ',
+      nextStepsHeading: 'व्यक्तिगत अगले कदम',
+      adaptionPlanHeading: 'Adaption AI तैयारी कार्य-योजना',
+      saveChecklistBtn: 'डैशबोर्ड पर चेकलिस्ट सहेजें',
+      checklistSavedNotice: 'आपकी चेकलिस्ट RLS सुरक्षा के साथ Supabase कार्यक्षेत्र में सहेजी गई है।',
+      signInToSaveHint: 'अतिथि मोड: चेकलिस्ट को क्लाउड में सहेजने के लिए /login पर साइन इन करें।',
     },
   },
 }

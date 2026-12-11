@@ -28,7 +28,7 @@ class Settings(BaseSettings):
     adaption_api_key: str = ''
     adaption_base_url: str = 'https://api.prod.adaptionlabs.ai/api/v1'
     adaption_model: str = 'qwen3.5-397b'
-    adaption_timeout_seconds: float = 20.0
+    adaption_timeout_seconds: float = 30.0
     ai_max_output_tokens: int = 800
     ai_rate_limit_requests: int = 20
     ai_rate_limit_window_seconds: int = 60

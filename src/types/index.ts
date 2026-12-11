@@ -338,3 +338,113 @@ export interface ApiEnvelope<T> {
   status?: number
   mode: BackendSyncStatus
 }
+
+export type DocumentCategory =
+  | 'income_certificate'
+  | 'caste_certificate'
+  | 'bonafide_certificate'
+  | 'residence_certificate'
+  | 'academic_marksheet'
+  | 'disability_certificate'
+  | 'admission_letter'
+  | 'fee_receipt'
+  | 'other_supporting_document'
+  | 'unreadable'
+
+export type DocumentConfidence = 'high' | 'medium' | 'low' | 'unreadable'
+
+export interface ExtractedDocumentResult {
+  file_name: string
+  mime_type: string
+  file_size_bytes: number
+  document_type: DocumentCategory
+  document_label: string
+  confidence: DocumentConfidence
+  issuing_authority: string | null
+  academic_year: string | null
+  issue_date: string | null
+  valid_until: string | null
+  state_or_ut: string | null
+  manual_review_needed: boolean
+  uncertainty_reason: string | null
+  sensitive_document_warning: string | null
+  validity_warning: string | null
+  provider_used: string | null
+}
+
+export interface ReadinessDocumentItem {
+  document_code: string
+  document_name: string
+  issuing_authority: string | null
+  notes: string
+  is_mandatory: boolean
+  requires_manual_confirmation_only: boolean
+  status:
+    | 'present'
+    | 'missing_mandatory'
+    | 'conditional_pending'
+    | 'manual_confirmed'
+    | 'unreadable_review'
+  matched_files: string[]
+  validity_issue: string | null
+}
+
+export interface SchemeReadinessResult {
+  scheme_id: string
+  scheme_slug: string
+  scheme_title: string
+  official_page_url: string
+  application_deadline: string
+  readiness_percentage: number
+  mandatory_total: number
+  mandatory_satisfied: number
+  conditional_total: number
+  conditional_satisfied: number
+  present_documents: ReadinessDocumentItem[]
+  missing_mandatory_documents: ReadinessDocumentItem[]
+  conditional_documents: ReadinessDocumentItem[]
+  unreadable_documents: ExtractedDocumentResult[]
+  validity_issues: string[]
+  checklist_state: Record<string, boolean>
+  personalized_next_steps: string[]
+  adaption_plan: string | null
+  adaption_status: 'not_requested' | 'active' | 'credential_required' | 'provider_error'
+}
+
+export interface DocumentAnalyzeResponse {
+  disclaimer: string
+  language: SupportedLanguage
+  ai_consent_recorded: boolean
+  raw_documents_retained: boolean
+  gemini_status:
+    | 'ok'
+    | 'partial'
+    | 'missing_key'
+    | 'service_unavailable'
+    | 'quota_exceeded'
+    | 'timeout'
+    | 'provider_error'
+  gemini_model: string
+  provider_notice: string | null
+  analyzed_documents: ExtractedDocumentResult[]
+  readiness: SchemeReadinessResult | null
+}
+
+export interface DocumentReadinessPayload {
+  scheme_slug: string
+  language: SupportedLanguage
+  analyzed_documents: ExtractedDocumentResult[]
+  manual_confirmations: string[]
+  include_adaption_plan: boolean
+}
+
+export interface DocumentsStatusResponse {
+  max_file_size_bytes: number
+  max_batch_files: number
+  supported_formats: string[]
+  raw_documents_retained: boolean
+  gemini_configured: boolean
+  gemini_model: string
+  adaption_configured: boolean
+  adaption_model: string
+}
