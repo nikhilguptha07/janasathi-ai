@@ -52,6 +52,8 @@ class SchemeSummaryOut(BaseModel):
     state_or_ut: str | None = None
     ministry_name: str
     official_page_url: str
+    benefits_summary: str = 'Unknown — check official portal'
+    application_deadline: str = 'Unknown — check official portal'
     last_verified_at: str | None = None
 
 
@@ -128,3 +130,77 @@ class ApplicationProgressUpsert(BaseModel):
     status: ApplicationStatus = 'not_started'
     checklist_state: dict[str, Any] = Field(default_factory=dict)
     notes: str = Field(default='', max_length=500)
+
+
+# ============================================================================
+# Phase 3 Eligibility Transparency Engine Models
+# ============================================================================
+
+RuleEvaluationStatus = Literal['satisfied', 'not_satisfied', 'additional_information_required']
+CriterionGroup = Literal['age', 'state', 'education', 'family_income', 'other']
+SchemeVerdict = Literal['potentially_eligible', 'needs_more_info', 'not_eligible']
+
+
+class EligibilityEvaluateRequest(BaseModel):
+    age: int | None = Field(default=None, ge=1, le=100)
+    state_or_ut: str | None = Field(default=None, max_length=80)
+    education_level: str | None = Field(default=None, max_length=60)
+    annual_family_income_inr: int | None = Field(default=None, ge=0, le=100_000_000)
+    gender: str | None = Field(default=None, max_length=30)
+    social_category: str | None = Field(default=None, max_length=40)
+    disability_percent: int | None = Field(default=None, ge=0, le=100)
+    class12_percentile: float | None = Field(default=None, ge=0, le=100)
+    previous_exam_percent: float | None = Field(default=None, ge=0, le=100)
+    attendance_percent: float | None = Field(default=None, ge=0, le=100)
+    no_other_scholarship: bool | None = None
+    aicte_approved_institution: bool | None = None
+    govt_or_aided_school: bool | None = None
+    not_full_time_employed: bool | None = None
+    no_govt_employee_or_taxpayer: bool | None = None
+    first_time_coaching_applicant: bool | None = None
+    scheme_slugs: list[str] | None = None
+
+
+class EvaluatedRuleResult(BaseModel):
+    rule_key: str
+    rule_label: str
+    criterion_group: CriterionGroup
+    status: RuleEvaluationStatus
+    expected: str
+    provided: str | None = None
+    explanation: str
+    official_source_name: str
+    official_source_url: str
+    is_mandatory: bool = True
+
+
+class SchemeEvaluationResult(BaseModel):
+    scheme_id: str
+    slug: str
+    title: str
+    category: str
+    government_level: Literal['central', 'state', 'joint']
+    state_or_ut: str | None = None
+    ministry_name: str
+    benefits_summary: str
+    application_deadline: str
+    official_page_url: str
+    official_source_name: str
+    official_source_url: str
+    last_verified_at: str | None = None
+    verdict: SchemeVerdict
+    satisfied_count: int
+    not_satisfied_count: int
+    missing_info_count: int
+    criteria: list[EvaluatedRuleResult]
+    required_documents: list[RequiredDocumentOut] = Field(default_factory=list)
+
+
+class EligibilityEvaluateResponse(BaseModel):
+    disclaimer: str
+    supabase_configured: bool
+    total_evaluated: int
+    potentially_eligible_count: int
+    needs_more_info_count: int
+    not_eligible_count: int
+    results: list[SchemeEvaluationResult]

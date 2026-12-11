@@ -18,6 +18,8 @@ import type {
   CitizenProfile,
   CitizenProfileUpdatePayload,
   DocumentInspectionDraft,
+  EligibilityEvaluatePayload,
+  EligibilityEvaluateResponse,
   EligibilityProfileDraft,
   JourneyMilestone,
   SavedSchemeRecord,
@@ -31,6 +33,7 @@ interface GuestLocalDraft {
   savedSchemeSlugs: string[]
   journeyMilestones: JourneyMilestone[]
   eligibilityDraft: EligibilityProfileDraft
+  eligibilityInput: EligibilityEvaluatePayload
   documentsDraft: DocumentInspectionDraft[]
 }
 
@@ -46,6 +49,7 @@ const defaultGuestDraft: GuestLocalDraft = {
     householdFocus: '',
     preferredLanguage: 'en',
   },
+  eligibilityInput: {},
   documentsDraft: [],
 }
 
@@ -67,6 +71,7 @@ function loadGuestDraft(): GuestLocalDraft {
     return {
       ...defaultGuestDraft,
       ...parsed,
+      eligibilityInput: parsed.eligibilityInput ?? {},
       journeyMilestones:
         Array.isArray(parsed.journeyMilestones) && parsed.journeyMilestones.length > 0
           ? parsed.journeyMilestones
@@ -84,6 +89,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<CitizenProfile | null>(null)
   const [savedSchemesRemote, setSavedSchemesRemote] = useState<SavedSchemeRecord[]>([])
   const [progressRemote, setProgressRemote] = useState<ApplicationProgressRecord[]>([])
+  const [latestEvaluation, setLatestEvaluation] = useState<EligibilityEvaluateResponse | null>(null)
   const [syncStatus, setSyncStatus] = useState<BackendSyncStatus>(() =>
     supabaseBoundary.isConfigured() ? 'checking' : 'unconfigured',
   )
@@ -224,8 +230,40 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     }
   }
 
+  const updateSchemeProgress = async (
+    slug: string,
+    payload: {
+      scheme_id?: string | null
+      status: ApplicationProgressStatus
+      checklist_state?: Record<string, boolean>
+      notes?: string
+    },
+  ): Promise<{ ok: boolean; error?: string }> => {
+    if (!authSession?.access_token) {
+      return { ok: false, error: 'Sign in required to save cloud application progress.' }
+    }
+    const res = await upsertApplicationProgress(authSession.access_token, slug, payload)
+    if (res.ok && res.data) {
+      const updated = res.data
+      setProgressRemote((prev) => [
+        updated,
+        ...prev.filter((item) => item.scheme_slug !== slug),
+      ])
+      return { ok: true }
+    }
+    return { ok: false, error: res.error ?? 'Failed to save progress.' }
+  }
+
   const saveEligibilityDraft = (draft: EligibilityProfileDraft) => {
     setGuestDraft((prev) => ({ ...prev, eligibilityDraft: draft }))
+  }
+
+  const setEligibilityEvaluation = (
+    input: EligibilityEvaluatePayload,
+    result: EligibilityEvaluateResponse | null,
+  ) => {
+    setGuestDraft((prev) => ({ ...prev, eligibilityInput: input }))
+    setLatestEvaluation(result)
   }
 
   const addDocumentDraft = (doc: DocumentInspectionDraft) => {
@@ -304,13 +342,17 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         savedSchemeSlugs,
         journeyMilestones: guestDraft.journeyMilestones,
         eligibilityDraft: guestDraft.eligibilityDraft,
+        eligibilityInput: guestDraft.eligibilityInput,
+        latestEvaluation,
         documentsDraft: guestDraft.documentsDraft,
         syncStatus,
         supabaseStatusText: supabaseBoundary.getStatusLabel(),
         backendError,
         toggleSavedScheme,
         updateMilestoneStatus,
+        updateSchemeProgress,
         saveEligibilityDraft,
+        setEligibilityEvaluation,
         addDocumentDraft,
         removeDocumentDraft,
         saveProfile,

@@ -2,10 +2,13 @@ import { createContext, useContext } from 'react'
 import type { TranslationBundle } from '../data/translations'
 import type {
   ApplicationProgressRecord,
+  ApplicationProgressStatus,
   BackendSyncStatus,
   CitizenProfile,
   CitizenProfileUpdatePayload,
   DocumentInspectionDraft,
+  EligibilityEvaluatePayload,
+  EligibilityEvaluateResponse,
   EligibilityProfileDraft,
   JourneyMilestone,
   SavedSchemeRecord,
@@ -42,6 +45,8 @@ export interface SessionState {
   savedSchemeSlugs: string[]
   journeyMilestones: JourneyMilestone[]
   eligibilityDraft: EligibilityProfileDraft
+  eligibilityInput: EligibilityEvaluatePayload
+  latestEvaluation: EligibilityEvaluateResponse | null
   documentsDraft: DocumentInspectionDraft[]
 }
 
@@ -51,7 +56,20 @@ export interface SessionContextValue extends SessionState {
   backendError: string | null
   toggleSavedScheme: (slug: string, schemeId?: string | null) => Promise<void>
   updateMilestoneStatus: (id: string, status: JourneyMilestone['status']) => Promise<void>
+  updateSchemeProgress: (
+    slug: string,
+    payload: {
+      scheme_id?: string | null
+      status: ApplicationProgressStatus
+      checklist_state?: Record<string, boolean>
+      notes?: string
+    },
+  ) => Promise<{ ok: boolean; error?: string }>
   saveEligibilityDraft: (draft: EligibilityProfileDraft) => void
+  setEligibilityEvaluation: (
+    input: EligibilityEvaluatePayload,
+    result: EligibilityEvaluateResponse | null,
+  ) => void
   addDocumentDraft: (doc: DocumentInspectionDraft) => void
   removeDocumentDraft: (id: string) => void
   saveProfile: (payload: CitizenProfileUpdatePayload) => Promise<{ ok: boolean; error?: string }>

@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import get_settings
-from app.routers import citizen, health, schemes
+from app.routers import citizen, eligibility, health, schemes
 
 
 def create_app() -> FastAPI:
@@ -9,8 +9,8 @@ def create_app() -> FastAPI:
 
     application = FastAPI(
         title='JANASATHI AI API',
-        description='Phase 2 Backend Foundation — Supabase Auth, RLS-Isolated Citizen Workspace, and Verified Scheme Discovery.',
-        version='0.2.0',
+        description='Phase 3 Backend — Verified Scheme Discovery, Deterministic Eligibility Engine, and RLS-Isolated Citizen Workspace.',
+        version='0.3.0',
     )
 
     application.add_middleware(
@@ -23,6 +23,7 @@ def create_app() -> FastAPI:
 
     application.include_router(health.router, prefix='/api/v1')
     application.include_router(schemes.router, prefix='/api/v1')
+    application.include_router(eligibility.router, prefix='/api/v1')
     application.include_router(citizen.router, prefix='/api/v1')
 
     return application

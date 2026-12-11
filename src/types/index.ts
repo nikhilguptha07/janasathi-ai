@@ -54,6 +54,8 @@ export interface VerifiedSchemeSummary {
   state_or_ut: string | null
   ministry_name: string
   official_page_url: string
+  benefits_summary: string
+  application_deadline: string
   last_verified_at: string | null
 }
 
@@ -122,9 +124,82 @@ export interface ApplicationProgressRecord {
   scheme_id: string | null
   scheme_slug: string
   status: ApplicationProgressStatus
-  checklist_state: Record<string, unknown>
+  checklist_state: Record<string, boolean>
   notes: string
   updated_at?: string | null
+}
+
+export type RuleEvaluationStatus =
+  | 'satisfied'
+  | 'not_satisfied'
+  | 'additional_information_required'
+
+export type CriterionGroup = 'age' | 'state' | 'education' | 'family_income' | 'other'
+export type SchemeVerdict = 'potentially_eligible' | 'needs_more_info' | 'not_eligible'
+
+export interface EligibilityEvaluatePayload {
+  age?: number | null
+  state_or_ut?: string | null
+  education_level?: string | null
+  annual_family_income_inr?: number | null
+  gender?: string | null
+  social_category?: string | null
+  disability_percent?: number | null
+  class12_percentile?: number | null
+  previous_exam_percent?: number | null
+  attendance_percent?: number | null
+  no_other_scholarship?: boolean | null
+  aicte_approved_institution?: boolean | null
+  govt_or_aided_school?: boolean | null
+  not_full_time_employed?: boolean | null
+  no_govt_employee_or_taxpayer?: boolean | null
+  first_time_coaching_applicant?: boolean | null
+  scheme_slugs?: string[] | null
+}
+
+export interface EvaluatedRuleResult {
+  rule_key: string
+  rule_label: string
+  criterion_group: CriterionGroup
+  status: RuleEvaluationStatus
+  expected: string
+  provided: string | null
+  explanation: string
+  official_source_name: string
+  official_source_url: string
+  is_mandatory: boolean
+}
+
+export interface SchemeEvaluationResult {
+  scheme_id: string
+  slug: string
+  title: string
+  category: string
+  government_level: 'central' | 'state' | 'joint'
+  state_or_ut: string | null
+  ministry_name: string
+  benefits_summary: string
+  application_deadline: string
+  official_page_url: string
+  official_source_name: string
+  official_source_url: string
+  last_verified_at: string | null
+  verdict: SchemeVerdict
+  satisfied_count: number
+  not_satisfied_count: number
+  missing_info_count: number
+  criteria: EvaluatedRuleResult[]
+  required_documents: RequiredDocumentRecord[]
+}
+
+export interface EligibilityEvaluateResponse {
+  disclaimer: string
+  supabase_configured: boolean
+  total_evaluated: number
+  potentially_eligible_count: number
+  needs_more_info_count: number
+  not_eligible_count: number
+  results: SchemeEvaluationResult[]
 }
 
 export interface SchemeCategory {

@@ -1,6 +1,14 @@
 import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
-import { ArrowLeft, ArrowUpRight, Bookmark, BookmarkCheck, CheckSquare } from 'lucide-react'
+import {
+  ArrowLeft,
+  ArrowUpRight,
+  Bookmark,
+  BookmarkCheck,
+  Calendar,
+  CheckSquare,
+  ShieldCheck,
+} from 'lucide-react'
 import { PageShell } from '../components/layout/PageShell'
 import { EditorialCard } from '../components/ui/EditorialCard'
 import { MagneticButton } from '../components/ui/MagneticButton'
@@ -12,9 +20,16 @@ import type { VerifiedSchemeDetail } from '../types'
 
 export function SchemeDetailsPage() {
   const { slug = '' } = useParams<{ slug: string }>()
-  const { savedSchemeSlugs, toggleSavedScheme } = useSession()
+  const {
+    isAuthenticated,
+    savedSchemeSlugs,
+    progressRemote,
+    toggleSavedScheme,
+    updateSchemeProgress,
+  } = useSession()
   const [dbScheme, setDbScheme] = useState<VerifiedSchemeDetail | null>(null)
   const [fetchedSlug, setFetchedSlug] = useState<string | null>(null)
+  const [trackerFeedback, setTrackerFeedback] = useState('')
   const loading = Boolean(slug) && fetchedSlug !== slug
 
   useEffect(() => {
@@ -42,12 +57,38 @@ export function SchemeDetailsPage() {
 
   if (dbScheme) {
     const isSaved = savedSchemeSlugs.includes(dbScheme.slug)
+    const trackedRecord = progressRemote.find((p) => p.scheme_slug === dbScheme.slug)
+    const verifiedDate = dbScheme.last_verified_at
+      ? new Date(dbScheme.last_verified_at).toLocaleDateString('en-IN', {
+          year: 'numeric',
+          month: 'short',
+          day: 'numeric',
+        })
+      : 'Unknown'
+
+    const handleStartPreparation = async () => {
+      const res = await updateSchemeProgress(dbScheme.slug, {
+        scheme_id: dbScheme.id,
+        status: trackedRecord?.status ?? 'preparing_documents',
+        checklist_state: trackedRecord?.checklist_state ?? {},
+      })
+      setTrackerFeedback(
+        res.ok
+          ? 'Added to your Dashboard preparation checklist.'
+          : res.error ?? 'Could not save preparation state.',
+      )
+    }
+
     return (
       <PageShell
         eyebrow={`${dbScheme.category} · ${dbScheme.ministry_name}`}
         title={dbScheme.title}
         subtitle={dbScheme.summary}
-        badge={`${dbScheme.government_level.toUpperCase()} · Supabase Verified`}
+        badge={`${
+          dbScheme.government_level === 'state' && dbScheme.state_or_ut
+            ? dbScheme.state_or_ut
+            : 'Central Government'
+        } · Verified ${verifiedDate}`}
       >
         <div className="space-y-8">
           <div className="flex flex-wrap items-center justify-between gap-4">
@@ -59,29 +100,90 @@ export function SchemeDetailsPage() {
               <span>Back to Scheme Explorer</span>
             </Link>
 
-            <button
-              type="button"
-              onClick={() => void toggleSavedScheme(dbScheme.slug, dbScheme.id)}
-              className="inline-flex items-center gap-2 rounded-full border border-[#A52E36]/60 px-4 py-2 text-xs font-semibold text-[#FFE5DE] hover:border-[#FF806A] cursor-pointer"
-            >
-              {isSaved ? (
-                <>
-                  <BookmarkCheck className="h-4 w-4 text-[#FF806A]" />
-                  <span>Saved in Workspace</span>
-                </>
-              ) : (
-                <>
-                  <Bookmark className="h-4 w-4 text-[#FFB29D]" />
-                  <span>Bookmark Scheme</span>
-                </>
+            <div className="flex flex-wrap items-center gap-3">
+              {isAuthenticated && (
+                <button
+                  type="button"
+                  onClick={() => void handleStartPreparation()}
+                  className="inline-flex items-center gap-2 rounded-full border border-[#FF806A]/65 bg-[#A52E36]/25 px-4 py-2 text-xs font-semibold text-[#FFE5DE] hover:border-[#FF806A] cursor-pointer"
+                >
+                  <CheckSquare className="h-4 w-4 text-[#FF806A]" />
+                  <span>{trackedRecord ? 'Tracked in Dashboard' : 'Track Preparation'}</span>
+                </button>
               )}
-            </button>
+
+              <button
+                type="button"
+                onClick={() => void toggleSavedScheme(dbScheme.slug, dbScheme.id)}
+                className="inline-flex items-center gap-2 rounded-full border border-[#A52E36]/60 px-4 py-2 text-xs font-semibold text-[#FFE5DE] hover:border-[#FF806A] cursor-pointer"
+              >
+                {isSaved ? (
+                  <>
+                    <BookmarkCheck className="h-4 w-4 text-[#FF806A]" />
+                    <span>Saved in Workspace</span>
+                  </>
+                ) : (
+                  <>
+                    <Bookmark className="h-4 w-4 text-[#FFB29D]" />
+                    <span>Bookmark Scheme</span>
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+
+          {trackerFeedback && (
+            <p
+              role="status"
+              className="rounded-2xl border border-[#FF806A]/45 bg-[#A52E36]/25 px-4 py-3 text-xs text-[#FFE5DE]"
+            >
+              {trackerFeedback}
+            </p>
+          )}
+
+          {/* Verified Benefits, Deadline & Official Source Summary */}
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+            <EditorialCard surface="dark" className="space-y-2">
+              <p className="text-[11px] font-bold uppercase tracking-widest text-[#FF806A]">
+                Verified Benefits
+              </p>
+              <p className="text-sm leading-relaxed text-[#FFE5DE]">{dbScheme.benefits_summary}</p>
+            </EditorialCard>
+
+            <EditorialCard surface="dark" className="space-y-2">
+              <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-[#FF806A]">
+                <Calendar className="h-3.5 w-3.5" />
+                <span>Application Deadline</span>
+              </p>
+              <p className="text-sm leading-relaxed text-[#FFE5DE]">
+                {dbScheme.application_deadline}
+              </p>
+            </EditorialCard>
+
+            <EditorialCard surface="dark" className="space-y-2">
+              <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-[#FF806A]">
+                <ShieldCheck className="h-3.5 w-3.5" />
+                <span>Official Source</span>
+              </p>
+              <p className="text-sm font-semibold text-[#FFE5DE]">
+                {dbScheme.official_source?.name ?? 'Official Portal'}
+              </p>
+              <a
+                href={dbScheme.official_source?.portal_url ?? dbScheme.official_page_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1 text-xs text-[#FFB29D] underline-offset-4 hover:text-[#FF806A] hover:underline"
+              >
+                <span>{dbScheme.official_source?.portal_url ?? dbScheme.official_page_url}</span>
+                <ArrowUpRight className="h-3.5 w-3.5" />
+              </a>
+            </EditorialCard>
           </div>
 
           <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
             <EditorialCard surface="light" className="space-y-6 lg:col-span-7">
               <h2 className="font-display text-2xl font-bold text-[#351016]">
-                Official Eligibility Rules
+                Official Eligibility Conditions
               </h2>
               {dbScheme.eligibility_rules.length === 0 ? (
                 <p className="text-sm text-[#351016]/75">
@@ -95,11 +197,16 @@ export function SchemeDetailsPage() {
                       key={rule.id}
                       className="rounded-2xl border border-[#A52E36]/25 p-4 text-sm text-[#351016]"
                     >
-                      <p className="font-bold">
-                        {rule.rule_label}: {rule.rule_value}
-                      </p>
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="font-bold">{rule.rule_label}</p>
+                        <span className="rounded-full bg-[#351016]/10 px-2.5 py-0.5 text-[11px] font-semibold text-[#A52E36]">
+                          {rule.is_mandatory ? 'Mandatory' : 'Conditional'}
+                        </span>
+                      </div>
                       {rule.description && (
-                        <p className="mt-1 text-xs text-[#351016]/75">{rule.description}</p>
+                        <p className="mt-1.5 text-xs leading-relaxed text-[#351016]/80">
+                          {rule.description}
+                        </p>
                       )}
                     </li>
                   ))}
@@ -126,11 +233,21 @@ export function SchemeDetailsPage() {
                         key={doc.id}
                         className="rounded-xl border border-[#A52E36]/45 bg-[#A52E36]/15 px-3.5 py-2.5 text-sm text-[#FFE5DE]"
                       >
-                        <p className="font-semibold">{doc.document_name}</p>
+                        <p className="font-semibold">
+                          {doc.document_name}
+                          {!doc.is_mandatory && (
+                            <span className="ml-2 text-[10px] font-normal text-[#FFB29D]">
+                              (If applicable)
+                            </span>
+                          )}
+                        </p>
                         {doc.issuing_authority && (
                           <p className="text-xs text-[#FFB29D]/75">
                             Issued by: {doc.issuing_authority}
                           </p>
+                        )}
+                        {doc.notes && (
+                          <p className="mt-0.5 text-xs text-[#FFB29D]/65">{doc.notes}</p>
                         )}
                       </li>
                     ))}
@@ -145,11 +262,11 @@ export function SchemeDetailsPage() {
                   rel="noopener noreferrer"
                   className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#FF806A] px-6 py-3 text-sm font-semibold text-[#351016] transition-colors hover:bg-[#FFE5DE]"
                 >
-                  <span>Visit {dbScheme.official_source?.name ?? 'Official Portal'}</span>
+                  <span>Apply on {dbScheme.official_source?.name ?? 'Official Portal'}</span>
                   <ArrowUpRight className="h-4 w-4" />
                 </a>
-                <MagneticButton to="/eligibility" variant="ghost" className="w-full">
-                  <span>Prepare Eligibility Profile</span>
+                <MagneticButton to={`/eligibility?scheme=${dbScheme.slug}`} variant="ghost" className="w-full">
+                  <span>Evaluate My Eligibility</span>
                 </MagneticButton>
               </div>
             </EditorialCard>

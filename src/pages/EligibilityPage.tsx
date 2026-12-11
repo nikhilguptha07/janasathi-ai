@@ -1,190 +1,707 @@
 import { useState, type FormEvent } from 'react'
-import { Link } from 'react-router-dom'
-import { ArrowRight, CheckCircle2, SlidersHorizontal } from 'lucide-react'
+import { Link, useSearchParams } from 'react-router-dom'
+import {
+  AlertCircle,
+  ArrowRight,
+  ArrowUpRight,
+  Bookmark,
+  BookmarkCheck,
+  CheckCircle2,
+  HelpCircle,
+  SlidersHorizontal,
+  XCircle,
+} from 'lucide-react'
 import { PageShell } from '../components/layout/PageShell'
 import { EditorialCard } from '../components/ui/EditorialCard'
 import { MagneticButton } from '../components/ui/MagneticButton'
 import { PhaseNotice } from '../components/ui/PhaseNotice'
-import { SCHEME_CATEGORY_BLUEPRINTS } from '../data/officialSources'
-import { useLanguage, useSession } from '../context/contextStore'
+import { StatusBadge } from '../components/ui/StatusBadge'
+import { useSession } from '../context/contextStore'
+import { evaluateEligibility } from '../services/apiClient'
+import type {
+  EligibilityEvaluatePayload,
+  EligibilityEvaluateResponse,
+  RuleEvaluationStatus,
+  SchemeVerdict,
+} from '../types'
 
-const AGE_GROUPS = ['Under 18', '18 – 25', '26 – 45', '46 – 59', '60 and above'] as const
-const OCCUPATIONS = [
-  'Student / Researcher',
-  'Farmer / Cultivator',
-  'Skilled / Unorganized Worker',
-  'Job Seeker / Entrepreneur',
-  'Homemaker / Caregiver',
-  'Senior / Retired Citizen',
+const STATES_OPTIONS = [
+  'Andhra Pradesh',
+  'Telangana',
+  'Tamil Nadu',
+  'Karnataka',
+  'Kerala',
+  'Maharashtra',
+  'Odisha',
+  'Uttar Pradesh',
+  'Bihar',
+  'West Bengal',
+  'Rajasthan',
+  'Gujarat',
+  'Delhi',
+  'Other Indian State / UT',
 ] as const
 
+const EDUCATION_OPTIONS = [
+  { value: 'class_9', label: 'Class IX (Regular School)' },
+  { value: 'school_9_12', label: 'Classes X–XII (Regular School)' },
+  { value: 'class_11_12', label: 'Class XI / XII (Intermediate)' },
+  { value: 'iti', label: 'ITI Course' },
+  { value: 'diploma_year1', label: 'Polytechnic / Technical Diploma (1st Year)' },
+  { value: 'diploma_lateral', label: 'Technical Diploma (2nd Year Lateral)' },
+  { value: 'ug_technical_year1', label: 'Technical / Engineering Degree (1st Year)' },
+  { value: 'ug_technical_lateral', label: 'Technical Degree (2nd Year Lateral)' },
+  { value: 'ug_year1', label: 'General UG Degree (1st Year)' },
+  { value: 'ug_final', label: 'UG Degree (Final Year)' },
+  { value: 'ug', label: 'UG Degree (Continuing Year)' },
+  { value: 'graduate', label: 'Graduate (Bachelor Completed)' },
+  { value: 'pg', label: 'Postgraduate Degree' },
+  { value: 'phd', label: 'Ph.D. / Doctoral Program' },
+] as const
+
+const CATEGORY_OPTIONS = ['General', 'SC', 'ST', 'BC', 'OBC', 'EBC', 'Kapu', 'Minority', 'DNT', 'Brahmin', 'PwD'] as const
+
+const RULE_STATUS_META: Record<
+  RuleEvaluationStatus,
+  { label: string; badgeClass: string; Icon: typeof CheckCircle2 }
+> = {
+  satisfied: {
+    label: 'Satisfied',
+    badgeClass: 'bg-[#351016] text-[#FFE5DE] border-[#351016]',
+    Icon: CheckCircle2,
+  },
+  not_satisfied: {
+    label: 'Not satisfied',
+    badgeClass: 'bg-[#E25454]/15 text-[#A52E36] border-[#E25454]/50',
+    Icon: XCircle,
+  },
+  additional_information_required: {
+    label: 'Additional information required',
+    badgeClass: 'bg-[#FFB29D]/35 text-[#351016] border-[#A52E36]/40',
+    Icon: HelpCircle,
+  },
+}
+
+const VERDICT_LABEL: Record<SchemeVerdict, { title: string; tone: 'coral' | 'peach' | 'rose' }> = {
+  potentially_eligible: { title: 'Potentially Eligible (All Checked Rules Met)', tone: 'coral' },
+  needs_more_info: { title: 'Additional Information Required', tone: 'peach' },
+  not_eligible: { title: 'Not Eligible (Mandatory Rule Unmet)', tone: 'rose' },
+}
+
+function parseOptionalNumber(raw: string): number | null {
+  const trimmed = raw.trim()
+  if (!trimmed) return null
+  const num = Number(trimmed)
+  return Number.isFinite(num) ? num : null
+}
+
+function parseOptionalBool(raw: string): boolean | null {
+  if (raw === 'yes') return true
+  if (raw === 'no') return false
+  return null
+}
+
 export function EligibilityPage() {
-  const { language } = useLanguage()
-  const { eligibilityDraft, saveEligibilityDraft } = useSession()
-  const [form, setForm] = useState({
-    ...eligibilityDraft,
-    preferredLanguage: eligibilityDraft.preferredLanguage || language,
-  })
-  const [submitted, setSubmitted] = useState(false)
+  const [searchParams] = useSearchParams()
+  const preselectedSlug = searchParams.get('scheme')
+  const {
+    profile,
+    eligibilityInput,
+    latestEvaluation,
+    savedSchemeSlugs,
+    toggleSavedScheme,
+    setEligibilityEvaluation,
+  } = useSession()
 
-  const handleSubmit = (e: FormEvent) => {
+  const [ageStr, setAgeStr] = useState(
+    eligibilityInput.age !== undefined && eligibilityInput.age !== null
+      ? String(eligibilityInput.age)
+      : '',
+  )
+  const [stateOrUt, setStateOrUt] = useState(
+    eligibilityInput.state_or_ut ?? profile?.state_or_ut ?? '',
+  )
+  const [educationLevel, setEducationLevel] = useState(eligibilityInput.education_level ?? '')
+  const [incomeStr, setIncomeStr] = useState(
+    eligibilityInput.annual_family_income_inr !== undefined &&
+      eligibilityInput.annual_family_income_inr !== null
+      ? String(eligibilityInput.annual_family_income_inr)
+      : '',
+  )
+  const [gender, setGender] = useState(eligibilityInput.gender ?? '')
+  const [socialCategory, setSocialCategory] = useState(eligibilityInput.social_category ?? '')
+  const [disabilityStr, setDisabilityStr] = useState(
+    eligibilityInput.disability_percent !== undefined &&
+      eligibilityInput.disability_percent !== null
+      ? String(eligibilityInput.disability_percent)
+      : '',
+  )
+  const [class12PctStr, setClass12PctStr] = useState(
+    eligibilityInput.class12_percentile !== undefined &&
+      eligibilityInput.class12_percentile !== null
+      ? String(eligibilityInput.class12_percentile)
+      : '',
+  )
+  const [prevExamPctStr, setPrevExamPctStr] = useState(
+    eligibilityInput.previous_exam_percent !== undefined &&
+      eligibilityInput.previous_exam_percent !== null
+      ? String(eligibilityInput.previous_exam_percent)
+      : '',
+  )
+  const [attendanceStr, setAttendanceStr] = useState(
+    eligibilityInput.attendance_percent !== undefined &&
+      eligibilityInput.attendance_percent !== null
+      ? String(eligibilityInput.attendance_percent)
+      : '',
+  )
+  const [noOtherScholarship, setNoOtherScholarship] = useState(
+    eligibilityInput.no_other_scholarship === true
+      ? 'yes'
+      : eligibilityInput.no_other_scholarship === false
+        ? 'no'
+        : '',
+  )
+  const [aicteApproved, setAicteApproved] = useState(
+    eligibilityInput.aicte_approved_institution === true
+      ? 'yes'
+      : eligibilityInput.aicte_approved_institution === false
+        ? 'no'
+        : '',
+  )
+  const [govtSchool, setGovtSchool] = useState(
+    eligibilityInput.govt_or_aided_school === true
+      ? 'yes'
+      : eligibilityInput.govt_or_aided_school === false
+        ? 'no'
+        : '',
+  )
+  const [notFullTimeEmployed, setNotFullTimeEmployed] = useState(
+    eligibilityInput.not_full_time_employed === true
+      ? 'yes'
+      : eligibilityInput.not_full_time_employed === false
+        ? 'no'
+        : '',
+  )
+  const [noGovtTaxpayer, setNoGovtTaxpayer] = useState(
+    eligibilityInput.no_govt_employee_or_taxpayer === true
+      ? 'yes'
+      : eligibilityInput.no_govt_employee_or_taxpayer === false
+        ? 'no'
+        : '',
+  )
+  const [firstTimeCoaching, setFirstTimeCoaching] = useState(
+    eligibilityInput.first_time_coaching_applicant === true
+      ? 'yes'
+      : eligibilityInput.first_time_coaching_applicant === false
+        ? 'no'
+        : '',
+  )
+
+  const [evaluating, setEvaluating] = useState(false)
+  const [errorMsg, setErrorMsg] = useState('')
+  const [response, setResponse] = useState<EligibilityEvaluateResponse | null>(latestEvaluation)
+
+  const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
-    saveEligibilityDraft(form)
-    setSubmitted(true)
-  }
+    setEvaluating(true)
+    setErrorMsg('')
 
-  const matchingDomains = SCHEME_CATEGORY_BLUEPRINTS.filter((domain) => {
-    if (!form.occupation) return true
-    const occ = form.occupation.toLowerCase()
-    if (occ.includes('student')) return domain.slug === 'education-scholarships'
-    if (occ.includes('farmer')) return domain.slug === 'agriculture-rural'
-    if (occ.includes('worker') || occ.includes('job')) return domain.slug === 'employment-skills'
-    if (occ.includes('senior')) return domain.slug === 'accessibility-social-security' || domain.slug === 'healthcare-protection'
-    return true
-  })
+    const payload: EligibilityEvaluatePayload = {
+      age: parseOptionalNumber(ageStr),
+      state_or_ut: stateOrUt.trim() || null,
+      education_level: educationLevel.trim() || null,
+      annual_family_income_inr: parseOptionalNumber(incomeStr),
+      gender: gender.trim() || null,
+      social_category: socialCategory.trim() || null,
+      disability_percent: parseOptionalNumber(disabilityStr),
+      class12_percentile: parseOptionalNumber(class12PctStr),
+      previous_exam_percent: parseOptionalNumber(prevExamPctStr),
+      attendance_percent: parseOptionalNumber(attendanceStr),
+      no_other_scholarship: parseOptionalBool(noOtherScholarship),
+      aicte_approved_institution: parseOptionalBool(aicteApproved),
+      govt_or_aided_school: parseOptionalBool(govtSchool),
+      not_full_time_employed: parseOptionalBool(notFullTimeEmployed),
+      no_govt_employee_or_taxpayer: parseOptionalBool(noGovtTaxpayer),
+      first_time_coaching_applicant: parseOptionalBool(firstTimeCoaching),
+      scheme_slugs: preselectedSlug ? [preselectedSlug] : null,
+    }
+
+    const res = await evaluateEligibility(payload)
+    setEvaluating(false)
+
+    if (!res.ok || !res.data) {
+      setErrorMsg(res.error ?? 'Unable to reach FastAPI eligibility evaluator.')
+      return
+    }
+
+    setResponse(res.data)
+    setEligibilityEvaluation(payload, res.data)
+  }
 
   return (
     <PageShell
-      eyebrow="02 / Eligibility Checker"
-      title="Structure your citizen context."
-      subtitle="Answer a few non-sensitive profile questions to align with relevant official scheme domains. No mandatory login and zero automated approval claims."
-      badge="Rules Engine + Adaption AI · Phase 2"
+      eyebrow="02 / Eligibility Transparency Engine"
+      title="Deterministic rule-by-rule clarity."
+      subtitle="Evaluate individual scheme requirements against verified official criteria. Unprovided inputs are flagged as Additional information required—never guessed."
+      badge={preselectedSlug ? `Focused: ${preselectedSlug}` : 'Deterministic Rules Engine'}
     >
       <div className="space-y-8">
-        <PhaseNotice description="Phase 1 captures your local profile draft and narrows relevant official scheme domains. Deterministic Central/State rules evaluation via FastAPI and Adaption AI adaptive questioning will connect in Phase 2." />
+        <PhaseNotice
+          title="No Guarantee Disclaimer"
+          description="JANASATHI AI evaluates documented eligibility conditions transparently and links directly to official sources. Meeting criteria indicates potential eligibility only and never guarantees government approval."
+        />
 
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-          <EditorialCard surface="dark" className="lg:col-span-6">
-            <div className="mb-6 flex items-center gap-3">
+          {/* Left Column: Citizen Criteria Inputs */}
+          <EditorialCard surface="dark" className="h-fit space-y-5 lg:col-span-5">
+            <div className="flex items-center gap-3">
               <SlidersHorizontal className="h-5 w-5 text-[#FF806A]" aria-hidden="true" />
               <h2 className="font-display text-2xl font-bold text-[#FFE5DE]">
-                Citizen Context Builder
+                Citizen Criteria Inputs
               </h2>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-5">
+            <form onSubmit={handleSubmit} className="space-y-4">
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label
+                    htmlFor="elig-age"
+                    className="block text-xs font-semibold uppercase tracking-wider text-[#FFB29D]"
+                  >
+                    Age (Years)
+                  </label>
+                  <input
+                    id="elig-age"
+                    type="number"
+                    min={1}
+                    max={100}
+                    value={ageStr}
+                    onChange={(e) => setAgeStr(e.target.value)}
+                    placeholder="e.g., 19"
+                    className="mt-1.5 w-full rounded-xl border border-[#A52E36]/60 bg-[#351016] px-3.5 py-2.5 text-sm text-[#FFE5DE] placeholder:text-[#FFB29D]/45 focus:border-[#FF806A] focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="elig-state"
+                    className="block text-xs font-semibold uppercase tracking-wider text-[#FFB29D]"
+                  >
+                    State / UT Domicile
+                  </label>
+                  <select
+                    id="elig-state"
+                    value={stateOrUt}
+                    onChange={(e) => setStateOrUt(e.target.value)}
+                    className="mt-1.5 w-full rounded-xl border border-[#A52E36]/60 bg-[#351016] px-3.5 py-2.5 text-sm text-[#FFE5DE] focus:border-[#FF806A] focus:outline-none"
+                  >
+                    <option value="">Not provided</option>
+                    {STATES_OPTIONS.map((st) => (
+                      <option key={st} value={st}>
+                        {st}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
               <div>
                 <label
-                  htmlFor="elig-age"
+                  htmlFor="elig-edu"
                   className="block text-xs font-semibold uppercase tracking-wider text-[#FFB29D]"
                 >
-                  Age Band
+                  Current Academic / Education Level
                 </label>
                 <select
-                  id="elig-age"
-                  value={form.ageGroup}
-                  onChange={(e) => setForm({ ...form, ageGroup: e.target.value })}
-                  className="mt-2 w-full rounded-2xl border border-[#A52E36]/60 bg-[#351016] px-4 py-3 text-sm text-[#FFE5DE] focus:border-[#FF806A] focus:outline-none"
+                  id="elig-edu"
+                  value={educationLevel}
+                  onChange={(e) => setEducationLevel(e.target.value)}
+                  className="mt-1.5 w-full rounded-xl border border-[#A52E36]/60 bg-[#351016] px-3.5 py-2.5 text-sm text-[#FFE5DE] focus:border-[#FF806A] focus:outline-none"
                 >
-                  <option value="">Select age band</option>
-                  {AGE_GROUPS.map((age) => (
-                    <option key={age} value={age}>
-                      {age}
+                  <option value="">Not provided</option>
+                  {EDUCATION_OPTIONS.map((opt) => (
+                    <option key={opt.value} value={opt.value}>
+                      {opt.label}
                     </option>
                   ))}
                 </select>
               </div>
 
-              <div>
-                <label
-                  htmlFor="elig-state"
-                  className="block text-xs font-semibold uppercase tracking-wider text-[#FFB29D]"
-                >
-                  State or Union Territory
-                </label>
-                <input
-                  id="elig-state"
-                  type="text"
-                  value={form.stateOrUt}
-                  onChange={(e) => setForm({ ...form, stateOrUt: e.target.value })}
-                  placeholder="e.g., Telangana, Karnataka, Uttar Pradesh"
-                  className="mt-2 w-full rounded-2xl border border-[#A52E36]/60 bg-[#351016] px-4 py-3 text-sm text-[#FFE5DE] placeholder:text-[#FFB29D]/45 focus:border-[#FF806A] focus:outline-none"
-                />
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label
+                    htmlFor="elig-income"
+                    className="block text-xs font-semibold uppercase tracking-wider text-[#FFB29D]"
+                  >
+                    Annual Family Income (INR)
+                  </label>
+                  <input
+                    id="elig-income"
+                    type="number"
+                    min={0}
+                    step={5000}
+                    value={incomeStr}
+                    onChange={(e) => setIncomeStr(e.target.value)}
+                    placeholder="e.g., 220000"
+                    className="mt-1.5 w-full rounded-xl border border-[#A52E36]/60 bg-[#351016] px-3.5 py-2.5 text-sm text-[#FFE5DE] placeholder:text-[#FFB29D]/45 focus:border-[#FF806A] focus:outline-none"
+                  />
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="elig-category"
+                    className="block text-xs font-semibold uppercase tracking-wider text-[#FFB29D]"
+                  >
+                    Social Category
+                  </label>
+                  <select
+                    id="elig-category"
+                    value={socialCategory}
+                    onChange={(e) => setSocialCategory(e.target.value)}
+                    className="mt-1.5 w-full rounded-xl border border-[#A52E36]/60 bg-[#351016] px-3.5 py-2.5 text-sm text-[#FFE5DE] focus:border-[#FF806A] focus:outline-none"
+                  >
+                    <option value="">Not provided</option>
+                    {CATEGORY_OPTIONS.map((cat) => (
+                      <option key={cat} value={cat}>
+                        {cat}
+                      </option>
+                    ))}
+                  </select>
+                </div>
               </div>
 
-              <div>
-                <label
-                  htmlFor="elig-occ"
-                  className="block text-xs font-semibold uppercase tracking-wider text-[#FFB29D]"
-                >
-                  Primary Role / Occupation
-                </label>
-                <select
-                  id="elig-occ"
-                  value={form.occupation}
-                  onChange={(e) => setForm({ ...form, occupation: e.target.value })}
-                  className="mt-2 w-full rounded-2xl border border-[#A52E36]/60 bg-[#351016] px-4 py-3 text-sm text-[#FFE5DE] focus:border-[#FF806A] focus:outline-none"
-                >
-                  <option value="">All citizen categories</option>
-                  {OCCUPATIONS.map((occ) => (
-                    <option key={occ} value={occ}>
-                      {occ}
-                    </option>
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div>
+                  <label
+                    htmlFor="elig-gender"
+                    className="block text-xs font-semibold uppercase tracking-wider text-[#FFB29D]"
+                  >
+                    Gender
+                  </label>
+                  <select
+                    id="elig-gender"
+                    value={gender}
+                    onChange={(e) => setGender(e.target.value)}
+                    className="mt-1.5 w-full rounded-xl border border-[#A52E36]/60 bg-[#351016] px-3.5 py-2.5 text-sm text-[#FFE5DE] focus:border-[#FF806A] focus:outline-none"
+                  >
+                    <option value="">Not provided</option>
+                    <option value="female">Female</option>
+                    <option value="male">Male</option>
+                    <option value="other">Other</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="elig-disability"
+                    className="block text-xs font-semibold uppercase tracking-wider text-[#FFB29D]"
+                  >
+                    Disability % (if applicable)
+                  </label>
+                  <input
+                    id="elig-disability"
+                    type="number"
+                    min={0}
+                    max={100}
+                    value={disabilityStr}
+                    onChange={(e) => setDisabilityStr(e.target.value)}
+                    placeholder="e.g., 40"
+                    className="mt-1.5 w-full rounded-xl border border-[#A52E36]/60 bg-[#351016] px-3.5 py-2.5 text-sm text-[#FFE5DE] placeholder:text-[#FFB29D]/45 focus:border-[#FF806A] focus:outline-none"
+                  />
+                </div>
+              </div>
+
+              {/* Scheme-Specific Optional Inputs */}
+              <div className="space-y-3 border-t border-[#A52E36]/35 pt-4">
+                <p className="text-[11px] font-bold uppercase tracking-widest text-[#FF806A]">
+                  Scheme-Specific Academic &amp; Household Conditions (Optional)
+                </p>
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                  <div>
+                    <label htmlFor="elig-c12" className="block text-[11px] text-[#FFB29D]">
+                      Class 12 %ile
+                    </label>
+                    <input
+                      id="elig-c12"
+                      type="number"
+                      min={0}
+                      max={100}
+                      step="0.1"
+                      value={class12PctStr}
+                      onChange={(e) => setClass12PctStr(e.target.value)}
+                      placeholder="e.g., 85"
+                      className="mt-1 w-full rounded-xl border border-[#A52E36]/50 bg-[#351016] px-3 py-2 text-xs text-[#FFE5DE]"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="elig-prev" className="block text-[11px] text-[#FFB29D]">
+                      Prev Exam %
+                    </label>
+                    <input
+                      id="elig-prev"
+                      type="number"
+                      min={0}
+                      max={100}
+                      step="0.1"
+                      value={prevExamPctStr}
+                      onChange={(e) => setPrevExamPctStr(e.target.value)}
+                      placeholder="e.g., 65"
+                      className="mt-1 w-full rounded-xl border border-[#A52E36]/50 bg-[#351016] px-3 py-2 text-xs text-[#FFE5DE]"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="elig-att" className="block text-[11px] text-[#FFB29D]">
+                      Attendance %
+                    </label>
+                    <input
+                      id="elig-att"
+                      type="number"
+                      min={0}
+                      max={100}
+                      step="0.1"
+                      value={attendanceStr}
+                      onChange={(e) => setAttendanceStr(e.target.value)}
+                      placeholder="e.g., 82"
+                      className="mt-1 w-full rounded-xl border border-[#A52E36]/50 bg-[#351016] px-3 py-2 text-xs text-[#FFE5DE]"
+                    />
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {[
+                    {
+                      id: 'no-other-sch',
+                      label: 'No other scholarship?',
+                      val: noOtherScholarship,
+                      set: setNoOtherScholarship,
+                    },
+                    {
+                      id: 'aicte-inst',
+                      label: 'AICTE-approved college?',
+                      val: aicteApproved,
+                      set: setAicteApproved,
+                    },
+                    {
+                      id: 'govt-school',
+                      label: 'Govt / Aided school?',
+                      val: govtSchool,
+                      set: setGovtSchool,
+                    },
+                    {
+                      id: 'not-employed',
+                      label: 'Not full-time employed?',
+                      val: notFullTimeEmployed,
+                      set: setNotFullTimeEmployed,
+                    },
+                    {
+                      id: 'no-govt-emp',
+                      label: 'No govt employee/taxpayer?',
+                      val: noGovtTaxpayer,
+                      set: setNoGovtTaxpayer,
+                    },
+                    {
+                      id: 'first-coach',
+                      label: 'First-time coaching?',
+                      val: firstTimeCoaching,
+                      set: setFirstTimeCoaching,
+                    },
+                  ].map((item) => (
+                    <div key={item.id}>
+                      <label htmlFor={item.id} className="block text-[11px] text-[#FFB29D]">
+                        {item.label}
+                      </label>
+                      <select
+                        id={item.id}
+                        value={item.val}
+                        onChange={(e) => item.set(e.target.value)}
+                        className="mt-1 w-full rounded-xl border border-[#A52E36]/50 bg-[#351016] px-3 py-2 text-xs text-[#FFE5DE]"
+                      >
+                        <option value="">Not answered</option>
+                        <option value="yes">Yes</option>
+                        <option value="no">No</option>
+                      </select>
+                    </div>
                   ))}
-                </select>
+                </div>
               </div>
 
-              <div>
-                <label
-                  htmlFor="elig-focus"
-                  className="block text-xs font-semibold uppercase tracking-wider text-[#FFB29D]"
+              {errorMsg && (
+                <p
+                  role="alert"
+                  className="rounded-xl border border-[#E25454]/60 bg-[#E25454]/15 px-3.5 py-2.5 text-xs text-[#FFE5DE]"
                 >
-                  Primary Support Focus (Optional)
-                </label>
-                <input
-                  id="elig-focus"
-                  type="text"
-                  value={form.householdFocus}
-                  onChange={(e) => setForm({ ...form, householdFocus: e.target.value })}
-                  placeholder="e.g., Higher education scholarship, healthcare card"
-                  className="mt-2 w-full rounded-2xl border border-[#A52E36]/60 bg-[#351016] px-4 py-3 text-sm text-[#FFE5DE] placeholder:text-[#FFB29D]/45 focus:border-[#FF806A] focus:outline-none"
-                />
-              </div>
+                  {errorMsg}
+                </p>
+              )}
 
               <div className="pt-2">
-                <MagneticButton type="submit" variant="primary">
-                  <span>Save &amp; Preview Matching Domains</span>
+                <MagneticButton type="submit" variant="primary" disabled={evaluating} className="w-full">
+                  <span>{evaluating ? 'Evaluating Official Rules...' : 'Evaluate Eligibility'}</span>
                 </MagneticButton>
               </div>
             </form>
           </EditorialCard>
 
-          <EditorialCard surface="light" className="space-y-6 lg:col-span-6">
-            <div className="flex items-center justify-between">
-              <h2 className="font-display text-2xl font-bold text-[#351016]">
-                Suggested Official Domains
-              </h2>
-              {submitted && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-[#351016] px-3 py-1 text-xs font-semibold text-[#FFE5DE]">
-                  <CheckCircle2 className="h-3.5 w-3.5 text-[#FF806A]" />
-                  Saved Locally
-                </span>
-              )}
-            </div>
-
-            <p className="text-sm leading-relaxed text-[#351016]/80">
-              Based on your selected context, inspect the official domains below to verify required
-              documentation and source circulars.
-            </p>
-
-            <div className="space-y-3">
-              {matchingDomains.map((domain) => (
-                <Link
-                  key={domain.slug}
-                  to={`/schemes/${domain.slug}`}
-                  className="group flex items-center justify-between rounded-2xl border border-[#A52E36]/25 bg-[#FFE5DE] p-4 transition-colors hover:border-[#351016]"
-                >
-                  <div>
-                    <p className="font-display text-base font-bold text-[#351016]">
-                      {domain.title}
+          {/* Right Column: Criterion-by-Criterion Evaluation Output */}
+          <div className="space-y-6 lg:col-span-7">
+            {!response ? (
+              <EditorialCard surface="light" className="space-y-4">
+                <h2 className="font-display text-2xl font-bold text-[#351016]">
+                  Transparent Rule Evaluation
+                </h2>
+                <p className="text-sm leading-relaxed text-[#351016]/80">
+                  Fill in the criteria you know on the left and click{' '}
+                  <strong>Evaluate Eligibility</strong>. Every scheme condition (Age, State,
+                  Education, Family Income, and Scheme-Specific rules) will be evaluated
+                  individually against verified records in Supabase PostgreSQL.
+                </p>
+                <p className="text-xs text-[#A52E36]">
+                  Leaving a field blank will explicitly flag that rule as{' '}
+                  <strong>Additional information required</strong> rather than making assumptions.
+                </p>
+              </EditorialCard>
+            ) : !response.supabase_configured || response.total_evaluated === 0 ? (
+              <EditorialCard surface="light" className="space-y-3">
+                <div className="flex items-center gap-2 text-[#A52E36]">
+                  <AlertCircle className="h-5 w-5" />
+                  <h2 className="font-display text-xl font-bold text-[#351016]">
+                    No Published Scheme Rules Found
+                  </h2>
+                </div>
+                <p className="text-sm text-[#351016]/80">
+                  Ensure <code>supabase/migrations/004_phase3_scheme_fields_and_seed.sql</code> has
+                  been applied in Supabase SQL Editor and FastAPI is connected.
+                </p>
+              </EditorialCard>
+            ) : (
+              <>
+                {/* Evaluation Summary Strip */}
+                <div className="grid grid-cols-3 gap-3">
+                  <div className="rounded-2xl border border-[#A52E36]/45 bg-[#351016] p-4 text-center">
+                    <p className="font-display text-2xl font-extrabold text-[#FF806A]">
+                      {response.potentially_eligible_count}
                     </p>
-                    <p className="text-xs text-[#A52E36]">{domain.officialPortalName}</p>
+                    <p className="mt-0.5 text-[11px] font-semibold uppercase tracking-wider text-[#FFE5DE]">
+                      Potentially Eligible
+                    </p>
                   </div>
-                  <ArrowRight className="h-4 w-4 text-[#A52E36] transition-transform group-hover:translate-x-1" />
-                </Link>
-              ))}
-            </div>
-          </EditorialCard>
+                  <div className="rounded-2xl border border-[#A52E36]/45 bg-[#351016] p-4 text-center">
+                    <p className="font-display text-2xl font-extrabold text-[#FFB29D]">
+                      {response.needs_more_info_count}
+                    </p>
+                    <p className="mt-0.5 text-[11px] font-semibold uppercase tracking-wider text-[#FFE5DE]">
+                      Needs More Info
+                    </p>
+                  </div>
+                  <div className="rounded-2xl border border-[#A52E36]/45 bg-[#351016] p-4 text-center">
+                    <p className="font-display text-2xl font-extrabold text-[#E25454]">
+                      {response.not_eligible_count}
+                    </p>
+                    <p className="mt-0.5 text-[11px] font-semibold uppercase tracking-wider text-[#FFE5DE]">
+                      Not Eligible
+                    </p>
+                  </div>
+                </div>
+
+                {/* Scheme Breakdown Cards */}
+                <div className="space-y-5">
+                  {response.results.map((scheme) => {
+                    const isSaved = savedSchemeSlugs.includes(scheme.slug)
+                    const verdictMeta = VERDICT_LABEL[scheme.verdict]
+                    return (
+                      <EditorialCard key={scheme.slug} surface="light" className="space-y-5">
+                        <div className="flex flex-wrap items-start justify-between gap-3">
+                          <div className="space-y-2">
+                            <StatusBadge tone={verdictMeta.tone}>{verdictMeta.title}</StatusBadge>
+                            <h3 className="font-display text-xl font-bold text-[#351016]">
+                              {scheme.title}
+                            </h3>
+                            <p className="text-xs font-medium text-[#A52E36]">
+                              {scheme.ministry_name} · Source:{' '}
+                              <a
+                                href={scheme.official_source_url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="underline hover:text-[#351016]"
+                              >
+                                {scheme.official_source_name}
+                              </a>
+                            </p>
+                          </div>
+
+                          <button
+                            type="button"
+                            onClick={() => void toggleSavedScheme(scheme.slug, scheme.scheme_id)}
+                            aria-label={isSaved ? 'Remove bookmark' : 'Bookmark scheme'}
+                            className="rounded-full border border-[#A52E36]/40 p-2 text-[#A52E36] hover:border-[#351016] cursor-pointer"
+                          >
+                            {isSaved ? (
+                              <BookmarkCheck className="h-4 w-4 text-[#E25454]" />
+                            ) : (
+                              <Bookmark className="h-4 w-4" />
+                            )}
+                          </button>
+                        </div>
+
+                        {/* Individual Criteria Evaluation */}
+                        <div className="space-y-2.5">
+                          {scheme.criteria.map((criterion) => {
+                            const meta = RULE_STATUS_META[criterion.status]
+                            const StatusIcon = meta.Icon
+                            return (
+                              <div
+                                key={criterion.rule_key}
+                                className="rounded-2xl border border-[#A52E36]/20 bg-[#351016]/[0.04] p-3.5 text-xs"
+                              >
+                                <div className="flex flex-wrap items-center justify-between gap-2">
+                                  <span className="font-bold text-[#351016]">
+                                    {criterion.rule_label}{' '}
+                                    <span className="font-normal uppercase text-[#A52E36]">
+                                      ({criterion.criterion_group.replace('_', ' ')})
+                                    </span>
+                                  </span>
+                                  <span
+                                    className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold ${meta.badgeClass}`}
+                                  >
+                                    <StatusIcon className="h-3 w-3" />
+                                    <span>{meta.label}</span>
+                                  </span>
+                                </div>
+                                <p className="mt-1.5 leading-relaxed text-[#351016]/85">
+                                  {criterion.explanation}
+                                </p>
+                              </div>
+                            )
+                          })}
+                        </div>
+
+                        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#A52E36]/20 pt-4 text-xs">
+                          <Link
+                            to={`/schemes/${scheme.slug}`}
+                            className="inline-flex items-center gap-1.5 font-bold uppercase tracking-wider text-[#A52E36] hover:text-[#351016]"
+                          >
+                            <span>View Full Scheme &amp; Checklist</span>
+                            <ArrowRight className="h-3.5 w-3.5" />
+                          </Link>
+
+                          <a
+                            href={scheme.official_page_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 font-semibold text-[#351016] hover:text-[#A52E36]"
+                          >
+                            <span>Official Application Link</span>
+                            <ArrowUpRight className="h-3.5 w-3.5" />
+                          </a>
+                        </div>
+                      </EditorialCard>
+                    )
+                  })}
+                </div>
+              </>
+            )}
+          </div>
         </div>
       </div>
     </PageShell>

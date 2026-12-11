@@ -14,7 +14,7 @@ from app.schemas.models import (
 router = APIRouter(tags=['Schemes'])
 
 
-def _sanitize_search(raw: str | None) -> str:
+def _sanitize_filter_value(raw: str | None) -> str:
     if not raw:
         return ''
     return re.sub(r'[(),*%_\\]', ' ', raw).strip()
@@ -43,6 +43,7 @@ async def list_schemes(
     q: str | None = Query(default=None, max_length=120),
     category: str | None = Query(default=None, max_length=80),
     level: str | None = Query(default=None, pattern='^(central|state|joint)$'),
+    state: str | None = Query(default=None, max_length=80),
     limit: int = Query(default=24, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
     settings: Settings = Depends(get_settings),
@@ -58,7 +59,7 @@ async def list_schemes(
 
     client = SupabaseRestClient(settings)
     params: dict[str, str] = {
-        'select': 'id,slug,title,summary,category,government_level,state_or_ut,ministry_name,official_page_url,last_verified_at',
+        'select': 'id,slug,title,summary,category,government_level,state_or_ut,ministry_name,official_page_url,benefits_summary,application_deadline,last_verified_at',
         'status': 'eq.published',
         'order': 'title.asc',
         'limit': str(limit),
@@ -66,12 +67,16 @@ async def list_schemes(
     }
 
     if category and category.lower() != 'all':
-        params['category'] = f'eq.{category.strip()}'
+        params['category'] = f'eq.{_sanitize_filter_value(category)}'
 
     if level:
         params['government_level'] = f'eq.{level}'
 
-    clean_q = _sanitize_search(q)
+    clean_state = _sanitize_filter_value(state)
+    if clean_state and clean_state.lower() != 'all':
+        params['state_or_ut'] = f'ilike.{clean_state}'
+
+    clean_q = _sanitize_filter_value(q)
     if clean_q:
         params['or'] = (
             f'(title.ilike.*{clean_q}*,summary.ilike.*{clean_q}*,ministry_name.ilike.*{clean_q}*)'
@@ -107,7 +112,7 @@ async def get_scheme_details(
     rows = await client.select(
         'verified_schemes',
         params={
-            'select': 'id,slug,title,summary,category,government_level,state_or_ut,ministry_name,source_id,official_page_url,last_verified_at',
+            'select': 'id,slug,title,summary,category,government_level,state_or_ut,ministry_name,source_id,official_page_url,benefits_summary,application_deadline,last_verified_at',
             'slug': f'eq.{slug.strip()}',
             'status': 'eq.published',
             'limit': '1',
@@ -158,6 +163,8 @@ async def get_scheme_details(
         state_or_ut=scheme.get('state_or_ut'),
         ministry_name=scheme['ministry_name'],
         official_page_url=scheme['official_page_url'],
+        benefits_summary=scheme.get('benefits_summary') or 'Unknown — check official portal',
+        application_deadline=scheme.get('application_deadline') or 'Unknown — check official portal',
         last_verified_at=scheme.get('last_verified_at'),
         official_source=OfficialSourceOut(**sources[0]) if sources else None,
         eligibility_rules=[EligibilityRuleOut(**rule) for rule in rules],

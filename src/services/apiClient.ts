@@ -6,6 +6,8 @@ import type {
   ApplicationProgressStatus,
   CitizenProfile,
   CitizenProfileUpdatePayload,
+  EligibilityEvaluatePayload,
+  EligibilityEvaluateResponse,
   OfficialSourceRecord,
   SavedSchemeRecord,
   SchemeListApiResponse,
@@ -19,7 +21,7 @@ export interface FastApiRequestOptions {
   accessToken?: string
 }
 
-const DEFAULT_LOCAL_API_URL = 'http://localhost:8000/api/v1'
+const DEFAULT_LOCAL_API_URL = 'http://127.0.0.1:8012/api/v1'
 
 function resolveApiBaseUrl(): string {
   return (appEnv.apiBaseUrl || DEFAULT_LOCAL_API_URL).replace(/\/$/, '')
@@ -98,19 +100,31 @@ export function fetchOfficialSources(signal?: AbortSignal) {
 }
 
 export function fetchVerifiedSchemes(
-  params: { q?: string; category?: string; level?: string } = {},
+  params: { q?: string; category?: string; level?: string; state?: string } = {},
   signal?: AbortSignal,
 ) {
   const query = new URLSearchParams()
   if (params.q?.trim()) query.set('q', params.q.trim())
   if (params.category?.trim() && params.category !== 'All') query.set('category', params.category)
   if (params.level?.trim()) query.set('level', params.level)
+  if (params.state?.trim() && params.state !== 'All') query.set('state', params.state.trim())
   const suffix = query.toString() ? `?${query.toString()}` : ''
   return requestFastApi<SchemeListApiResponse>(`/schemes${suffix}`, { signal })
 }
 
 export function fetchVerifiedSchemeDetail(slug: string, signal?: AbortSignal) {
   return requestFastApi<VerifiedSchemeDetail>(`/schemes/${encodeURIComponent(slug)}`, { signal })
+}
+
+export function evaluateEligibility(
+  payload: EligibilityEvaluatePayload,
+  signal?: AbortSignal,
+) {
+  return requestFastApi<EligibilityEvaluateResponse>('/eligibility/evaluate', {
+    method: 'POST',
+    body: payload,
+    signal,
+  })
 }
 
 export function fetchCitizenProfile(accessToken: string, signal?: AbortSignal) {
@@ -160,7 +174,7 @@ export function upsertApplicationProgress(
   payload: {
     scheme_id?: string | null
     status: ApplicationProgressStatus
-    checklist_state?: Record<string, unknown>
+    checklist_state?: Record<string, boolean>
     notes?: string
   },
 ) {
