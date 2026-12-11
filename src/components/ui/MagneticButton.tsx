@@ -1,7 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
 import gsap from 'gsap'
-import { useMotionPreference } from '../../context/MotionContext'
+import { useMotionPreference } from '../../context/contextStore'
 
 interface MagneticBaseProps {
   children: ReactNode

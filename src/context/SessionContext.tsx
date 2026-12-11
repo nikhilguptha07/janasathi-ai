@@ -1,34 +1,12 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { DEFAULT_JOURNEY_MILESTONES } from '../data/officialSources'
 import { supabaseBoundary } from '../services/supabaseClient'
 import type {
-  BackendSyncStatus,
   DocumentInspectionDraft,
   EligibilityProfileDraft,
   JourneyMilestone,
 } from '../types'
-
-interface SessionState {
-  isGuest: boolean
-  citizenName: string
-  citizenEmail: string
-  savedSchemeSlugs: string[]
-  journeyMilestones: JourneyMilestone[]
-  eligibilityDraft: EligibilityProfileDraft
-  documentsDraft: DocumentInspectionDraft[]
-}
-
-interface SessionContextValue extends SessionState {
-  syncStatus: BackendSyncStatus
-  supabaseStatusText: string
-  toggleSavedScheme: (slug: string) => void
-  updateMilestoneStatus: (id: string, status: JourneyMilestone['status']) => void
-  saveEligibilityDraft: (draft: EligibilityProfileDraft) => void
-  addDocumentDraft: (doc: DocumentInspectionDraft) => void
-  removeDocumentDraft: (id: string) => void
-  startLocalGuestSession: (displayName?: string) => void
-  resetLocalSession: () => void
-}
+import { SessionContext, type SessionState } from './contextStore'
 
 const SESSION_STORAGE_KEY = 'janasathi_phase1_session_v1'
 
@@ -48,8 +26,6 @@ const defaultSessionState: SessionState = {
   },
   documentsDraft: [],
 }
-
-const SessionContext = createContext<SessionContextValue | null>(null)
 
 export function SessionProvider({ children }: { children: ReactNode }) {
   const [state, setState] = useState<SessionState>(() => {
@@ -149,12 +125,4 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       {children}
     </SessionContext.Provider>
   )
-}
-
-export function useSession(): SessionContextValue {
-  const ctx = useContext(SessionContext)
-  if (!ctx) {
-    throw new Error('useSession must be used within a SessionProvider')
-  }
-  return ctx
 }

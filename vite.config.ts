@@ -9,10 +9,24 @@ export default defineConfig({
     chunkSizeWarningLimit: 900,
     rollupOptions: {
       output: {
-        manualChunks: {
-          three: ['three', '@react-three/fiber'],
-          animation: ['gsap', 'motion', 'lenis'],
-          router: ['react-router-dom'],
+        manualChunks(id) {
+          if (id.includes('node_modules/three/')) {
+            return 'three-core'
+          }
+          if (id.includes('node_modules/@react-three')) {
+            return 'three-fiber'
+          }
+          if (
+            id.includes('node_modules/gsap') ||
+            id.includes('node_modules/motion') ||
+            id.includes('node_modules/lenis')
+          ) {
+            return 'animation'
+          }
+          if (id.includes('node_modules/react-router')) {
+            return 'router'
+          }
+          return undefined
         },
       },
     },

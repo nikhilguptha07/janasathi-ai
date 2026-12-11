@@ -1,16 +1,9 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
-import { TRANSLATIONS, type TranslationBundle } from '../data/translations'
+import { useEffect, useState, type ReactNode } from 'react'
+import { TRANSLATIONS } from '../data/translations'
 import type { SupportedLanguage } from '../types'
-
-interface LanguageContextValue {
-  language: SupportedLanguage
-  setLanguage: (lang: SupportedLanguage) => void
-  t: TranslationBundle
-}
+import { LanguageContext } from './contextStore'
 
 const STORAGE_KEY = 'janasathi_language'
-
-const LanguageContext = createContext<LanguageContextValue | null>(null)
 
 export function LanguageProvider({ children }: { children: ReactNode }) {
   const [language, setLanguageState] = useState<SupportedLanguage>(() => {
@@ -42,12 +35,4 @@ export function LanguageProvider({ children }: { children: ReactNode }) {
       {children}
     </LanguageContext.Provider>
   )
-}
-
-export function useLanguage(): LanguageContextValue {
-  const ctx = useContext(LanguageContext)
-  if (!ctx) {
-    throw new Error('useLanguage must be used within a LanguageProvider')
-  }
-  return ctx
 }

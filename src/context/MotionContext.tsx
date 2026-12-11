@@ -1,19 +1,8 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
-
-interface MotionContextValue {
-  prefersReducedMotion: boolean
-  userMotionOverride: 'system' | 'reduced' | 'full'
-  setUserMotionOverride: (mode: 'system' | 'reduced' | 'full') => void
-  shouldShowIntro: boolean
-  introDismissed: boolean
-  dismissIntro: () => void
-  replayIntro: () => void
-}
+import { useEffect, useState, type ReactNode } from 'react'
+import { MotionContext } from './contextStore'
 
 const INTRO_SESSION_KEY = 'janasathi_intro_seen_v1'
 const MOTION_PREF_KEY = 'janasathi_motion_pref'
-
-const MotionContext = createContext<MotionContextValue | null>(null)
 
 export function MotionProvider({ children }: { children: ReactNode }) {
   const [systemReduced, setSystemReduced] = useState<boolean>(() => {
@@ -82,12 +71,4 @@ export function MotionProvider({ children }: { children: ReactNode }) {
       {children}
     </MotionContext.Provider>
   )
-}
-
-export function useMotionPreference(): MotionContextValue {
-  const ctx = useContext(MotionContext)
-  if (!ctx) {
-    throw new Error('useMotionPreference must be used within a MotionProvider')
-  }
-  return ctx
 }
