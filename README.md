@@ -3,30 +3,40 @@
 **From Complexity to Clarity.**  
 *Rack It Up 2026 — AI for Everyday India*
 
-JANASATHI AI helps Indian citizens discover government scheme domains, check eligibility context, understand documents, and receive multilingual guidance in English, Telugu, and Hindi.
+## Stack
+- **Frontend:** React + TypeScript + Vite + Tailwind CSS v4 + React Router + GSAP + Motion + Three.js/R3F + Lenis + `@supabase/supabase-js`
+- **Backend:** Python FastAPI (`backend/`)
+- **Database & Auth:** Supabase PostgreSQL (with Row Level Security) + Supabase Auth (`supabase/migrations/`)
 
-## Phase 1 Stack
-- React + TypeScript + Vite
-- Tailwind CSS v4
-- React Router
-- Lucide React
-- GSAP + ScrollTrigger
-- Motion (`motion/react`)
-- Three.js + React Three Fiber
-- Lenis Smooth Scroll
+## Local Setup (Phase 2)
 
-## Quick Start
+### 1. Supply Environment Variables
+- Copy `.env.example` to `.env` and fill in `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`.
+- Copy `backend/.env.example` to `backend/.env` and fill in `SUPABASE_URL` and `SUPABASE_ANON_KEY`.
 
+### 2. Apply Supabase SQL Migrations
+Run the SQL files in `supabase/migrations/` inside your Supabase SQL Editor in order:
+1. `001_initial_schema.sql`
+2. `002_row_level_security.sql`
+3. `003_official_portal_references.sql`
+
+### 3. Run Backend & Frontend
 ```bash
-npm install
+# Terminal 1 — FastAPI Backend
+cd backend
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000
+
+# Terminal 2 — Vite Frontend
 npm run dev
 ```
 
-## Scripts
-- `npm run dev` — Start Vite dev server
-- `npm run build` — Run TypeScript project check (`tsc -b`) and build production assets
-- `npm run lint` — Run Oxlint checks
-- `npm run preview` — Preview production build locally
+## Verification Commands
+```bash
+# Backend unit & user-isolation tests
+.\backend\.venv\Scripts\python.exe -m pytest backend\tests -v
 
-## Architecture & Phase 2 Readiness
-See [`docs/ARCHITECTURE.md`](./docs/ARCHITECTURE.md) and `.env.example` for planned Python FastAPI, Supabase PostgreSQL/Auth, Gemini API, and Adaption AI integration boundaries.
+# Frontend TypeScript, lint & production build
+npx tsc -b
+npm run lint
+npm run build
+```

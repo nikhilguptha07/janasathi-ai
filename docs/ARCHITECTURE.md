@@ -1,22 +1,20 @@
-# JANASATHI AI — Phase 1 Architecture & Phase 2 Integration Blueprint
+# JANASATHI AI — Architecture Blueprint (Phase 2)
 
-## 1. Phase 1 Scope (Current Build)
-Phase 1 establishes the complete frontend foundation, editorial design system, brand & product identity separation, interactive homepage storytelling, modular 6-second cinematic intro, and all 11 application routes (plus informational routes).
+## 1. Current Phase Scope
+- **Phase 1 (Frontend Editorial Foundation):** React 19 + TypeScript + Vite + Tailwind CSS v4 + GSAP + Motion + Lenis + Three.js/R3F.
+- **Phase 2 (Backend, Auth & Database Foundation):** Python FastAPI (`backend/`), Supabase PostgreSQL schema & RLS (`supabase/migrations/`), real Supabase Authentication, protected routes, profile management, and verified scheme listing/details endpoints.
+- **Future Phase (Deferred):** Gemini API multilingual/document intelligence and Adaption AI reasoning are intentionally deferred until after Phase 2 approval.
 
-**Key Phase 1 Guardrails:**
-- Zero fabricated scheme payouts, synthetic beneficiary statistics, or fake eligibility decisions.
-- Zero exposed API keys or secret credentials in browser code.
-- Full guest access to core discovery, eligibility preview, document guidance, journey tracking, and AI assistant preview routes without compulsory registration.
+## 2. Database Tables (`supabase/migrations/001_initial_schema.sql`)
+- `public.official_sources` — Verified Government of India source portals (public read-only)
+- `public.verified_schemes` — Published scheme registry (public read-only when `status = 'published'`)
+- `public.eligibility_rules` — Structured rules per verified scheme (public read-only for published schemes)
+- `public.required_documents` — Document checklist items per scheme (public read-only for published schemes)
+- `public.citizen_profiles` — Citizen profile 1-to-1 with `auth.users` (auto-created on registration, isolated by `auth.uid() = id`)
+- `public.saved_schemes` — Citizen bookmarked schemes (isolated by `auth.uid() = user_id`)
+- `public.application_progress` — Citizen application readiness and checklist state (isolated by `auth.uid() = user_id`)
 
-## 2. Prepared Phase 2 Integration Boundaries
-
-| Future Service | Phase 1 Frontend Module | Phase 2 Responsibility |
-| :--- | :--- | :--- |
-| **Python FastAPI** | `src/services/apiClient.ts` | Authoritative REST/SSE gateway for scheme retrieval, eligibility rules evaluation, document parsing orchestration, and streaming guidance. |
-| **Supabase PostgreSQL** | `src/services/supabaseClient.ts`, `src/types/scheme.ts`, `src/types/citizen.ts` | Persistent verified scheme records (`schemes`, `eligibility_rules`, `citizen_journeys`, `document_checklists`) with Row-Level Security. |
-| **Supabase Auth** | `src/context/SessionContext.tsx`, `src/pages/LoginPage.tsx`, `src/pages/RegisterPage.tsx` | Optional OTP/email authentication for syncing saved journeys and checklists across devices while preserving guest sessions. |
-| **Gemini API** | `src/services/aiOrchestrator.ts` (via FastAPI proxy) | Multilingual translation (`en`, `te`, `hi`, and additional Indian languages) and multimodal document comprehension for citizen-uploaded notices/certificates. |
-| **Adaption AI** | `src/services/aiOrchestrator.ts` (via FastAPI proxy) | Adaptive citizen reasoning, dynamic clarification prompts, and personalized step-by-step civic guidance. |
-
-## 3. Security Boundary
-All calls to **Gemini API**, **Adaption AI**, and privileged **Supabase** operations must terminate inside the Phase 2 Python FastAPI backend. The React client communicates exclusively over HTTPS using `VITE_API_BASE_URL` and the public `VITE_SUPABASE_ANON_KEY`.
+## 3. Row Level Security & Security Boundary
+- RLS is enabled on all 7 tables (`002_row_level_security.sql`).
+- FastAPI (`backend/app/db/supabase_rest.py`) uses `SUPABASE_ANON_KEY` and forwards each citizen's verified Bearer JWT to Supabase PostgREST rather than bypassing RLS with a `service_role` key.
+- Frontend bundles contain only `VITE_API_BASE_URL`, `VITE_SUPABASE_URL`, and `VITE_SUPABASE_ANON_KEY`.
