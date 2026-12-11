@@ -22,7 +22,8 @@ class Settings(BaseSettings):
 
     # Phase 4 AI Providers (server-side only; never exposed to client)
     gemini_api_key: str = ''
-    gemini_model: str = 'gemini-3.5-flash-lite'
+    gemini_model: str = 'gemini-4-hydrogen'
+    gemini_thinking_level: str = 'LOW'
     gemini_timeout_seconds: float = 20.0
     adaption_api_key: str = ''
     adaption_base_url: str = 'https://api.prod.adaptionlabs.ai/api/v1'

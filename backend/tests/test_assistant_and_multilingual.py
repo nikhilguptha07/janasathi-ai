@@ -138,7 +138,8 @@ def _make_client(
         supabase_url='https://gnuxbeornkzxibozjdhz.supabase.co',
         supabase_publishable_key='sb_publishable_test_key',
         gemini_api_key=gemini_key,
-        gemini_model='gemini-3.5-flash-lite',
+        gemini_model='gemini-4-hydrogen',
+        gemini_thinking_level='LOW',
         adaption_api_key=adaption_key,
         adaption_model='qwen3.5-397b',
         ai_rate_limit_requests=rate_limit,
@@ -174,10 +175,11 @@ def test_gemini_grounding_multilingual_and_pii_stripping(monkeypatch: pytest.Mon
                     {
                         'content': {
                             'parts': [
+                                {'thought': True, 'text': 'internal reasoning should be filtered'},
                                 {
                                     'text': 'PM-USP CSSS లో 80th percentile తప్పనిసరి మరియు గడువు 2026-12-31. '
                                     'వివరాలకు https://www.myscheme.gov.in/schemes/pm-usp-csss చూడండి.'
-                                }
+                                },
                             ]
                         }
                     }
@@ -220,8 +222,14 @@ def test_gemini_grounding_multilingual_and_pii_stripping(monkeypatch: pytest.Mon
 
     assert len(captured_requests) == 1
     sent = captured_requests[0]
+    assert '/models/gemini-4-hydrogen:generateContent' in sent['url']
     assert 'key=' not in sent['url']
     assert sent['headers']['x-goog-api-key'] == 'AIzaFakeServerKeyForTest'
+    assert sent['json']['generationConfig']['thinkingConfig'] == {
+        'thinkingLevel': 'LOW',
+        'includeThoughts': False,
+    }
+    assert 'internal reasoning should be filtered' not in body['reply']
     prompt_text = sent['json']['contents'][0]['parts'][0]['text']
     assert '1234 5678 9012' not in prompt_text
     assert '9876543210' not in prompt_text
@@ -414,3 +422,30 @@ def test_rate_limit_enforced_on_assistant_chat(monkeypatch: pytest.MonkeyPatch) 
     assert r2.status_code == 200
     assert r3.status_code == 429
     assert 'Retry-After' in r3.headers
+
+
+def test_hydrogen_503_never_silently_switches_gemini_model(monkeypatch: pytest.MonkeyPatch) -> None:
+    _build_test_store(monkeypatch)
+    called_urls: list[str] = []
+
+    async def fake_503(self: httpx.AsyncClient, url: str, **kwargs: Any) -> httpx.Response:
+        called_urls.append(url)
+        return httpx.Response(
+            503,
+            json={'error': {'code': 503, 'message': 'Model overloaded', 'status': 'UNAVAILABLE'}},
+        )
+
+    monkeypatch.setattr(httpx.AsyncClient, 'post', fake_503)
+    client = _make_client(gemini_key='AIzaFakeKey', adaption_key='')
+    res = client.post(
+        '/api/v1/assistant/chat',
+        json={'message': 'Explain PM-USP CSSS requirements', 'language': 'en'},
+    )
+    assert res.status_code == 200
+    body = res.json()
+    assert len(called_urls) == 1
+    assert '/models/gemini-4-hydrogen:generateContent' in called_urls[0]
+    assert body['engine'] == 'verified-rag-fallback'
+    assert '503' in (body['provider_notice'] or '')
+    assert 'gemini-4-hydrogen' in (body['provider_notice'] or '')
+    assert 'no silent switch' in (body['provider_notice'] or '').lower()

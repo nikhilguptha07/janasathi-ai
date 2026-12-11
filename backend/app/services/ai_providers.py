@@ -23,7 +23,11 @@ def _extract_gemini_text(payload: dict[str, Any]) -> str:
     first = candidates[0] if isinstance(candidates[0], dict) else {}
     content = first.get('content') if isinstance(first.get('content'), dict) else {}
     parts = content.get('parts') if isinstance(content.get('parts'), list) else []
-    chunks = [str(p.get('text') or '') for p in parts if isinstance(p, dict) and p.get('text')]
+    chunks = [
+        str(p.get('text') or '')
+        for p in parts
+        if isinstance(p, dict) and p.get('text') and not p.get('thought')
+    ]
     return '\n'.join(chunks).strip()
 
 
@@ -59,7 +63,7 @@ async def call_gemini_generate(
 ) -> AiProviderOutcome:
     """Calls Google Gemini generateContent REST API strictly server-side."""
     api_key = settings.gemini_api_key.strip()
-    model = settings.gemini_model.strip() or 'gemini-3.5-flash-lite'
+    model = settings.gemini_model.strip() or 'gemini-4-hydrogen'
     if not api_key:
         return AiProviderOutcome(
             ok=False,
@@ -75,6 +79,11 @@ async def call_gemini_generate(
         'temperature': temperature,
         'maxOutputTokens': max_output_tokens or settings.ai_max_output_tokens,
     }
+    if model.startswith('gemini-3') or model.startswith('gemini-4'):
+        generation_config['thinkingConfig'] = {
+            'thinkingLevel': settings.gemini_thinking_level.strip().upper() or 'LOW',
+            'includeThoughts': False,
+        }
     if response_mime_type:
         generation_config['responseMimeType'] = response_mime_type
 
@@ -139,6 +148,18 @@ async def call_gemini_generate(
             model=model,
             error_code='quota_exceeded',
             error_message='Gemini API quota or rate limit exceeded.',
+        )
+    if response.status_code == 503:
+        return AiProviderOutcome(
+            ok=False,
+            text='',
+            provider='gemini',
+            model=model,
+            error_code='service_unavailable',
+            error_message=(
+                f'Gemini model "{model}" returned HTTP 503 (currently unavailable / high demand). '
+                'No silent switch to another Gemini model was performed.'
+            ),
         )
     if response.status_code >= 400:
         return AiProviderOutcome(
