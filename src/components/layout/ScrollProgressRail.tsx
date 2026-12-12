@@ -31,9 +31,9 @@ export function ScrollProgressRail() {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none fixed right-3 top-1/2 z-30 hidden -translate-y-1/2 flex-col items-center gap-3 md:flex lg:right-5"
+      className="pointer-events-none fixed right-3 top-1/2 z-30 hidden -translate-y-1/2 flex-col items-center gap-2.5 md:flex lg:right-5"
     >
-      <span className="font-display text-[10px] font-semibold tracking-widest text-[#FF806A]">
+      <span className="rounded-full border border-[#A52E36]/45 bg-[#351016] px-2 py-0.5 font-display text-[10px] font-bold tracking-widest text-[#FF806A] tabular-nums">
         {String(Math.round(progress * 100)).padStart(2, '0')}
       </span>
       <div className="relative h-36 w-[3px] overflow-hidden rounded-full bg-[#A52E36]/35">

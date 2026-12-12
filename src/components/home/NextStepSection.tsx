@@ -12,32 +12,32 @@ const DIAGONAL_RIBBONS = [
     id: 'ribbon-discover',
     word: 'DISCOVER',
     direction: 1,
-    angleClass: '-rotate-10 sm:-rotate-12',
-    positionClass: 'top-12 -left-20 sm:top-20 sm:-left-12',
+    angleClass: '-rotate-12 sm:-rotate-12',
+    positionClass: 'top-14 -left-[22vw] sm:top-20 sm:-left-[18vw]',
     surfaceClass: 'bg-[#A52E36] text-[#FFE5DE] border-[#FFB29D]/25',
   },
   {
     id: 'ribbon-understand',
     word: 'UNDERSTAND',
     direction: -1,
-    angleClass: 'rotate-10 sm:rotate-12',
-    positionClass: 'top-12 -right-20 sm:top-20 sm:-right-12',
+    angleClass: 'rotate-12 sm:rotate-12',
+    positionClass: 'top-14 -right-[22vw] sm:top-20 sm:-right-[18vw]',
     surfaceClass: 'bg-[#FFE5DE] text-[#351016] border-[#A52E36]/30',
   },
   {
     id: 'ribbon-empower',
     word: 'EMPOWER',
     direction: -1,
-    angleClass: 'rotate-10 sm:rotate-12',
-    positionClass: 'bottom-6 -left-20 sm:bottom-12 sm:-left-12',
+    angleClass: 'rotate-12 sm:rotate-12',
+    positionClass: 'bottom-8 -left-[22vw] sm:bottom-14 sm:-left-[18vw]',
     surfaceClass: 'bg-[#E25454] text-[#FFE5DE] border-[#FFE5DE]/20',
   },
   {
     id: 'ribbon-transform',
     word: 'TRANSFORM',
     direction: 1,
-    angleClass: '-rotate-10 sm:-rotate-12',
-    positionClass: 'bottom-6 -right-20 sm:bottom-12 sm:-right-12',
+    angleClass: '-rotate-12 sm:-rotate-12',
+    positionClass: 'bottom-8 -right-[22vw] sm:bottom-14 sm:-right-[18vw]',
     surfaceClass: 'bg-[#FF806A] text-[#351016] border-[#351016]/20',
   },
 ] as const
@@ -99,10 +99,10 @@ export function NextStepSection() {
           key={ribbon.id}
           id={ribbon.id}
           aria-hidden="true"
-          className={`pointer-events-none absolute z-10 w-[80vw] max-w-[680px] overflow-hidden border py-2.5 sm:w-[54vw] sm:py-3.5 ${ribbon.angleClass} ${ribbon.positionClass} ${ribbon.surfaceClass}`}
+          className={`pointer-events-none absolute z-10 w-[120vw] sm:w-[92vw] max-w-[1100px] overflow-hidden border py-2.5 sm:py-3.5 ${ribbon.angleClass} ${ribbon.positionClass} ${ribbon.surfaceClass}`}
         >
           <div className="ribbon-track flex w-max items-center gap-6 whitespace-nowrap px-4 font-display text-sm font-extrabold tracking-[0.28em] sm:text-lg lg:text-xl">
-            {Array.from({ length: 6 }).map((_, idx) => (
+            {Array.from({ length: 8 }).map((_, idx) => (
               <span key={idx} className="inline-flex items-center gap-6">
                 <span>{ribbon.word}</span>
                 <span className="text-xs opacity-60">◆</span>

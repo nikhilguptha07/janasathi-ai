@@ -27,6 +27,7 @@ import {
 } from 'lucide-react'
 import { PageShell } from '../components/layout/PageShell'
 import { EditorialCard } from '../components/ui/EditorialCard'
+import { FormattedProse } from '../components/ui/FormattedProse'
 import { MagneticButton } from '../components/ui/MagneticButton'
 import { PhaseNotice } from '../components/ui/PhaseNotice'
 import { StatusBadge } from '../components/ui/StatusBadge'
@@ -978,9 +979,10 @@ export function DocumentsPage() {
                             <Sparkles className="h-3.5 w-3.5 text-[#FF806A]" />
                             <span>{t.documentsPage.adaptionPlanHeading}</span>
                           </p>
-                          <p className="whitespace-pre-line leading-relaxed text-[#FFE5DE]/95">
-                            {activeReadiness.adaption_plan}
-                          </p>
+                          <FormattedProse
+                            text={activeReadiness.adaption_plan}
+                            className="text-[#FFE5DE]/95"
+                          />
                         </div>
                       )}
 

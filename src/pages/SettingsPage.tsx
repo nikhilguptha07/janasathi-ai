@@ -16,6 +16,7 @@ export function SettingsPage() {
   const { isAuthenticated, citizenEmail, signOut, resetLocalSession } = useSession()
   const [health, setHealth] = useState<ApiHealthResponse | null>(null)
   const [aiStatus, setAiStatus] = useState<AssistantStatusResponse | null>(null)
+  const [initialChecked, setInitialChecked] = useState(false)
   const [checkingHealth, setCheckingHealth] = useState(false)
 
   const checkBackend = async () => {
@@ -23,6 +24,7 @@ export function SettingsPage() {
     const [healthRes, aiRes] = await Promise.all([fetchApiHealth(), fetchAssistantStatus()])
     setHealth(healthRes.ok && healthRes.data ? healthRes.data : null)
     setAiStatus(aiRes.ok && aiRes.data ? aiRes.data : null)
+    setInitialChecked(true)
     setCheckingHealth(false)
   }
 
@@ -35,6 +37,7 @@ export function SettingsPage() {
       if (!controller.signal.aborted) {
         setHealth(healthRes.ok && healthRes.data ? healthRes.data : null)
         setAiStatus(aiRes.ok && aiRes.data ? aiRes.data : null)
+        setInitialChecked(true)
       }
     })
     return () => controller.abort()
@@ -187,8 +190,14 @@ export function SettingsPage() {
             <div className="flex items-center justify-between border-b border-[#A52E36]/18 pb-2.5">
               <dt className="font-medium text-[#351016]/80">FastAPI Backend</dt>
               <dd>
-                <StatusBadge tone={health ? 'crimson' : 'rose'}>
-                  {health ? `Online (${health.status})` : 'Unreachable'}
+                <StatusBadge
+                  tone={!initialChecked ? 'peach' : health ? 'crimson' : 'rose'}
+                >
+                  {!initialChecked
+                    ? 'Checking...'
+                    : health
+                      ? `Online (${health.status})`
+                      : 'Unreachable'}
                 </StatusBadge>
               </dd>
             </div>

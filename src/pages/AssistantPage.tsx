@@ -12,6 +12,7 @@ import {
 } from 'lucide-react'
 import { PageShell } from '../components/layout/PageShell'
 import { EditorialCard } from '../components/ui/EditorialCard'
+import { FormattedProse } from '../components/ui/FormattedProse'
 import { PhaseNotice } from '../components/ui/PhaseNotice'
 import { StatusBadge } from '../components/ui/StatusBadge'
 import { useLanguage, useMotionPreference, useSession } from '../context/contextStore'
@@ -359,7 +360,7 @@ export function AssistantPage() {
                         </div>
                       )}
 
-                      <p className="whitespace-pre-line">{msg.content}</p>
+                      <FormattedProse text={msg.content} />
 
                       {msg.providerNotice && (
                         <p className="rounded-xl border border-[#A52E36]/25 bg-[#FFE5DE] px-3 py-2 text-xs font-medium text-[#A52E36]">
@@ -372,7 +373,7 @@ export function AssistantPage() {
                           <p className="font-bold uppercase tracking-wider text-[#A52E36]">
                             {t.assistantPage.adaptionBriefHeading}
                           </p>
-                          <p className="whitespace-pre-line leading-relaxed">{msg.adaptionBrief}</p>
+                          <FormattedProse text={msg.adaptionBrief} />
                         </div>
                       )}
 

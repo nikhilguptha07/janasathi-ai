@@ -1,0 +1,45 @@
+services:
+  - type: web
+    name: janasathi-ai-api
+    runtime: python
+    rootDir: backend
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /api/v1/health
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: ALLOWED_ORIGINS
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false
+      - key: SUPABASE_JWT_SECRET
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-4-hydrogen
+      - key: GEMINI_THINKING_LEVEL
+        value: LOW
+      - key: GEMINI_TIMEOUT_SECONDS
+        value: "20"
+      - key: GEMINI_MAX_RETRIES
+        value: "2"
+      - key: GEMINI_RETRY_BASE_SECONDS
+        value: "0.8"
+      - key: ADAPTION_API_KEY
+        sync: false
+      - key: ADAPTION_BASE_URL
+        value: https://api.prod.adaptionlabs.ai/api/v1
+      - key: ADAPTION_MODEL
+        value: qwen3.5-397b
+      - key: ADAPTION_TIMEOUT_SECONDS
+        value: "20"
+      - key: AI_MAX_OUTPUT_TOKENS
+        value: "800"
+      - key: AI_RATE_LIMIT_REQUESTS
+        value: "20"
+      - key: AI_RATE_LIMIT_WINDOW_SECONDS
+        value: "60"

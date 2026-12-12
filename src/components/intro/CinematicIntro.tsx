@@ -267,7 +267,7 @@ export function CinematicIntro({ onComplete }: CinematicIntroProps) {
 
       tl.to('.intro-timeline-bar', { scaleX: 1, duration: 5.95, ease: 'none' }, 0)
 
-      // 1. Scattered red-stamped bureaucracy papers appear (0.05s -> 0.95s)
+      // 1. Scattered red-stamped bureaucracy papers appear promptly & stay visible before spiral
       CHAOTIC_DOCS.forEach((doc, index) => {
         tl.to(
           `#${doc.id}`,
@@ -277,19 +277,19 @@ export function CinematicIntro({ onComplete }: CinematicIntroProps) {
             x: `${doc.startX}vw`,
             y: `${doc.startY}vh`,
             rotation: doc.startRot,
-            duration: 0.55,
+            duration: 0.48,
             ease: 'power2.out',
           },
-          0.05 + index * 0.08,
+          0.02 + index * 0.06,
         )
       })
       tl.to(
         '.intro-doc-mobile',
-        { opacity: 1, y: -100, scale: 1, rotation: -3, duration: 0.55, ease: 'power2.out' },
-        0.1,
+        { opacity: 1, y: -100, scale: 1, rotation: -3, duration: 0.48, ease: 'power2.out' },
+        0.04,
       )
 
-      // 2. Documents spiral into the black hole event horizon (2.05s -> 3.05s)
+      // 2. Documents spiral into the black hole event horizon (1.85s -> 2.95s)
       CHAOTIC_DOCS.forEach((doc, index) => {
         tl.to(
           `#${doc.id}`,
@@ -299,16 +299,16 @@ export function CinematicIntro({ onComplete }: CinematicIntroProps) {
             rotation: doc.startRot + 240,
             scale: 0.06,
             opacity: 0,
-            duration: 0.85,
+            duration: 0.9,
             ease: 'power3.in',
           },
-          2.05 + index * 0.06,
+          1.85 + index * 0.06,
         )
       })
       tl.to(
         '.intro-doc-mobile',
-        { y: 0, rotation: 180, scale: 0.08, opacity: 0, duration: 0.8, ease: 'power3.in' },
-        2.1,
+        { y: 0, rotation: 180, scale: 0.08, opacity: 0, duration: 0.85, ease: 'power3.in' },
+        1.9,
       )
 
       // 3. Transform stamps inside horizon during white-hole inversion
