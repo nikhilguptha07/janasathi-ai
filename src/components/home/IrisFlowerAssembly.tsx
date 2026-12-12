@@ -34,39 +34,39 @@ export function IrisFlowerAssembly({ triggerRef }: IrisFlowerAssemblyProps) {
 
       tl.fromTo(
         '.iris-petal-top',
-        { y: -88, scale: 0.78, opacity: 0.3, transformOrigin: '50% 80%' },
+        { y: -72, scale: 0.8, opacity: 0.3, transformOrigin: '50% 80%' },
         { y: 0, scale: 1, opacity: 1, ease: 'power2.out' },
         0,
       )
         .fromTo(
           '.iris-petal-left',
-          { x: -96, y: -44, rotation: -26, opacity: 0.28, transformOrigin: '80% 70%' },
+          { x: -62, y: -34, rotation: -22, opacity: 0.28, transformOrigin: '80% 70%' },
           { x: 0, y: 0, rotation: 0, opacity: 1, ease: 'power2.out' },
-          0,
+          0.04,
         )
         .fromTo(
           '.iris-petal-right',
-          { x: 96, y: -44, rotation: 26, opacity: 0.28, transformOrigin: '20% 70%' },
+          { x: 62, y: -34, rotation: 22, opacity: 0.28, transformOrigin: '20% 70%' },
           { x: 0, y: 0, rotation: 0, opacity: 1, ease: 'power2.out' },
-          0,
+          0.04,
         )
         .fromTo(
           '.iris-fall-left',
-          { x: -78, y: 68, rotation: 22, opacity: 0.28, transformOrigin: '90% 10%' },
+          { x: -52, y: 52, rotation: 18, opacity: 0.28, transformOrigin: '90% 10%' },
           { x: 0, y: 0, rotation: 0, opacity: 1, ease: 'power2.out' },
-          0,
+          0.08,
         )
         .fromTo(
           '.iris-fall-right',
-          { x: 78, y: 68, rotation: -22, opacity: 0.28, transformOrigin: '10% 10%' },
+          { x: 52, y: 52, rotation: -18, opacity: 0.28, transformOrigin: '10% 10%' },
           { x: 0, y: 0, rotation: 0, opacity: 1, ease: 'power2.out' },
-          0,
+          0.08,
         )
         .fromTo(
           '.iris-fall-center',
-          { y: 84, scale: 0.76, opacity: 0.28, transformOrigin: '50% 15%' },
+          { y: 68, scale: 0.8, opacity: 0.28, transformOrigin: '50% 15%' },
           { y: 0, scale: 1, opacity: 1, ease: 'power2.out' },
-          0,
+          0.1,
         )
         .fromTo(
           '.iris-stem',

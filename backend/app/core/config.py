@@ -17,14 +17,18 @@ class Settings(BaseSettings):
     supabase_publishable_key: str = ''
     supabase_anon_key: str = ''
     supabase_jwt_secret: str = ''
-    allowed_origins: str = 'http://localhost:5173,http://localhost:5179,http://localhost:4173'
+    allowed_origins: str = (
+        'http://localhost:5173,http://localhost:5174,http://localhost:5179,http://localhost:4173'
+    )
     environment: str = 'development'
 
-    # Phase 4 AI Providers (server-side only; never exposed to client)
+    # Phase 4-6 AI Providers (server-side only; never exposed to client)
     gemini_api_key: str = ''
     gemini_model: str = 'gemini-4-hydrogen'
     gemini_thinking_level: str = 'LOW'
     gemini_timeout_seconds: float = 20.0
+    gemini_max_retries: int = 2
+    gemini_retry_base_seconds: float = 0.8
     adaption_api_key: str = ''
     adaption_base_url: str = 'https://api.prod.adaptionlabs.ai/api/v1'
     adaption_model: str = 'qwen3.5-397b'

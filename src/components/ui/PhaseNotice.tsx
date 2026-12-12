@@ -7,7 +7,7 @@ interface PhaseNoticeProps {
 }
 
 export function PhaseNotice({
-  title = 'Phase 1 Frontend Preview',
+  title = 'System Notice',
   description,
   surface = 'dark',
 }: PhaseNoticeProps) {

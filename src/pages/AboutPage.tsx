@@ -33,14 +33,14 @@ export function AboutPage() {
 
         <EditorialCard surface="light" className="space-y-4 lg:col-span-5">
           <h2 className="font-display text-xl font-bold text-[#351016]">
-            Planned Full-Stack Architecture
+            Full-Stack Architecture
           </h2>
           <ul className="space-y-2.5 text-sm text-[#351016]/85">
-            <li>• React + TypeScript + Vite editorial frontend (Phase 1 complete)</li>
-            <li>• Python FastAPI rules &amp; AI orchestration gateway (Phase 2)</li>
-            <li>• Supabase PostgreSQL &amp; Auth with Guest Mode continuity (Phase 2)</li>
-            <li>• Gemini API for multilingual document comprehension (Phase 2)</li>
-            <li>• Adaption AI for personalized citizen guidance (Phase 2)</li>
+            <li>• React + TypeScript + Vite editorial frontend (EN / TE / HI)</li>
+            <li>• Python FastAPI deterministic rules &amp; AI orchestration gateway</li>
+            <li>• Supabase PostgreSQL &amp; Auth with strict Row Level Security &amp; Guest Mode</li>
+            <li>• Google Gemini (`gemini-4-hydrogen`) for grounded RAG &amp; document intelligence</li>
+            <li>• Adaption AI (`qwen3.5-397b`) failover &amp; personalized readiness planning</li>
           </ul>
         </EditorialCard>
       </div>

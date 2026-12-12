@@ -17,8 +17,16 @@ from app.schemas.models import (
     SchemeReadinessResult,
     SupportedLanguage,
 )
-from app.services.document_analyzer import analyze_single_document
+from app.services.document_analyzer import analyze_single_document, get_document_label
 from app.services.readiness_engine import READINESS_DISCLAIMER, compute_scheme_readiness
+
+_GLOBAL_SHORT_CIRCUIT_STATUSES = {
+    'missing_key',
+    'service_unavailable',
+    'quota_exceeded',
+    'auth_error',
+    'model_not_found',
+}
 
 router = APIRouter(prefix='/documents', tags=['Document Intelligence & Readiness'])
 
@@ -142,9 +150,42 @@ async def analyze_documents_and_readiness(
                 language=language,
             )
 
-    batch_outcomes = await asyncio.gather(
-        *(_bounded_analyze(fname, mime_type, raw_bytes) for fname, mime_type, raw_bytes in validated_payloads)
-    )
+    # Probe the first file before fanning out the rest of a multi-file upload:
+    # if Gemini is globally unavailable (missing key, 503 after retries, quota, auth, 404),
+    # short-circuit remaining files cleanly without redundant upstream failures.
+    first_fname, first_mime, first_bytes = validated_payloads[0]
+    first_outcome = await _bounded_analyze(first_fname, first_mime, first_bytes)
+    first_result, first_status, first_notice = first_outcome
+
+    batch_outcomes = [first_outcome]
+    if len(validated_payloads) > 1:
+        if first_status in _GLOBAL_SHORT_CIRCUIT_STATUSES:
+            for fname, mime_type, raw_bytes in validated_payloads[1:]:
+                batch_outcomes.append(
+                    (
+                        ExtractedDocumentResult(
+                            file_name=fname,
+                            mime_type=mime_type,
+                            file_size_bytes=len(raw_bytes),
+                            document_type='unreadable',
+                            document_label=get_document_label('unreadable', language),
+                            confidence='unreadable',
+                            manual_review_needed=True,
+                            uncertainty_reason=first_result.uncertainty_reason,
+                            provider_used=None,
+                        ),
+                        first_status,
+                        first_notice,
+                    )
+                )
+        else:
+            remaining_outcomes = await asyncio.gather(
+                *(
+                    _bounded_analyze(fname, mime_type, raw_bytes)
+                    for fname, mime_type, raw_bytes in validated_payloads[1:]
+                )
+            )
+            batch_outcomes.extend(remaining_outcomes)
 
     analyzed: list[ExtractedDocumentResult] = []
     statuses: list[str] = []

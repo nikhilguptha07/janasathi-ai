@@ -13,7 +13,7 @@ const DIAGONAL_RIBBONS = [
     word: 'DISCOVER',
     direction: 1,
     angleClass: '-rotate-10 sm:-rotate-12',
-    positionClass: 'top-20 -left-16 sm:top-24 sm:-left-12',
+    positionClass: 'top-10 -left-16 sm:top-20 sm:-left-12',
     surfaceClass: 'bg-[#A52E36] text-[#FFE5DE] border-[#FFB29D]/30',
   },
   {
@@ -21,7 +21,7 @@ const DIAGONAL_RIBBONS = [
     word: 'UNDERSTAND',
     direction: -1,
     angleClass: 'rotate-10 sm:rotate-12',
-    positionClass: 'top-20 -right-16 sm:top-24 sm:-right-12',
+    positionClass: 'top-10 -right-16 sm:top-20 sm:-right-12',
     surfaceClass: 'bg-[#FFE5DE] text-[#351016] border-[#A52E36]/40',
   },
   {
@@ -29,7 +29,7 @@ const DIAGONAL_RIBBONS = [
     word: 'EMPOWER',
     direction: -1,
     angleClass: 'rotate-10 sm:rotate-12',
-    positionClass: 'bottom-10 -left-16 sm:bottom-12 sm:-left-12',
+    positionClass: 'bottom-6 -left-16 sm:bottom-12 sm:-left-12',
     surfaceClass: 'bg-[#E25454] text-[#FFE5DE] border-[#FFE5DE]/25',
   },
   {
@@ -37,7 +37,7 @@ const DIAGONAL_RIBBONS = [
     word: 'TRANSFORM',
     direction: 1,
     angleClass: '-rotate-10 sm:-rotate-12',
-    positionClass: 'bottom-10 -right-16 sm:bottom-12 sm:-right-12',
+    positionClass: 'bottom-6 -right-16 sm:bottom-12 sm:-right-12',
     surfaceClass: 'bg-[#FF806A] text-[#351016] border-[#351016]/25',
   },
 ] as const

@@ -304,15 +304,6 @@ export interface EligibilityProfileDraft {
   preferredLanguage: SupportedLanguage
 }
 
-export interface DocumentInspectionDraft {
-  id: string
-  fileName: string
-  fileSizeBytes: number
-  mimeType: string
-  inspectedAt: string
-  phase1Note: string
-}
-
 export interface JourneyMilestone {
   id: string
   stepOrder: number
@@ -320,15 +311,6 @@ export interface JourneyMilestone {
   description: string
   route: string
   status: 'not_started' | 'in_progress' | 'completed'
-}
-
-export interface AssistantPreviewMessage {
-  id: string
-  role: 'citizen' | 'assistant'
-  content: string
-  language: SupportedLanguage
-  timestamp: string
-  isPhase1Preview: boolean
 }
 
 export interface ApiEnvelope<T> {

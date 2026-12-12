@@ -1,4 +1,6 @@
+import asyncio
 from dataclasses import dataclass
+import random
 from typing import Any
 import httpx
 from app.core.config import Settings
@@ -94,18 +96,29 @@ async def call_gemini_generate(
         'generationConfig': generation_config,
     }
 
+    total_attempts = 1 + max(0, settings.gemini_max_retries)
+    base_delay = max(0.01, settings.gemini_retry_base_seconds)
+    response: httpx.Response | None = None
+
     try:
         async with httpx.AsyncClient(
             timeout=timeout_seconds or settings.gemini_timeout_seconds
         ) as client:
-            response = await client.post(
-                url,
-                headers={
-                    'Content-Type': 'application/json',
-                    'x-goog-api-key': api_key,
-                },
-                json=body,
-            )
+            for attempt in range(total_attempts):
+                response = await client.post(
+                    url,
+                    headers={
+                        'Content-Type': 'application/json',
+                        'x-goog-api-key': api_key,
+                    },
+                    json=body,
+                )
+                # Retry strictly transient 503 overload on the same pinned model;
+                # never switch Gemini models or retry 4xx client/quota errors.
+                if response.status_code != 503 or attempt == total_attempts - 1:
+                    break
+                delay_seconds = base_delay * (2 ** attempt) + random.uniform(0.0, 0.15)
+                await asyncio.sleep(delay_seconds)
     except httpx.TimeoutException:
         return AiProviderOutcome(
             ok=False,
@@ -124,6 +137,8 @@ async def call_gemini_generate(
             error_code='network_error',
             error_message=f'Unable to reach Gemini API: {type(exc).__name__}',
         )
+
+    assert response is not None
 
     if response.status_code in {401, 403}:
         return AiProviderOutcome(

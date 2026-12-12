@@ -15,8 +15,7 @@ import { EditorialCard } from '../components/ui/EditorialCard'
 import { PhaseNotice } from '../components/ui/PhaseNotice'
 import { StatusBadge } from '../components/ui/StatusBadge'
 import { useLanguage, useSession } from '../context/contextStore'
-import { requestMultilingualGuidance } from '../services/aiOrchestrator'
-import { fetchAssistantStatus } from '../services/apiClient'
+import { fetchAssistantStatus, sendAssistantMessage } from '../services/apiClient'
 import type {
   AssistantChatResponse,
   AssistantCitation,
@@ -115,7 +114,7 @@ export function AssistantPage() {
     setApiError('')
     setIsLoading(true)
 
-    const envelope = await requestMultilingualGuidance(
+    const envelope = await sendAssistantMessage(
       {
         message: trimmed,
         language,

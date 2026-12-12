@@ -162,6 +162,8 @@ def _make_client(
         gemini_api_key=gemini_key,
         gemini_model='gemini-4-hydrogen',
         gemini_thinking_level='LOW',
+        gemini_max_retries=2,
+        gemini_retry_base_seconds=0.005,
         adaption_api_key=adaption_key,
         adaption_model='qwen3.5-397b',
     )
@@ -466,3 +468,39 @@ def test_generated_synthetic_sample_files_have_valid_signatures() -> None:
     assert (samples_dir / 'synthetic_fee_receipt.pdf').read_bytes().startswith(b'%PDF-')
     assert (samples_dir / 'synthetic_class12_marksheet.png').read_bytes().startswith(b'\x89PNG\r\n\x1a\n')
     assert (samples_dir / 'synthetic_unreadable_blur.png').read_bytes().startswith(b'\x89PNG\r\n\x1a\n')
+
+
+def test_batch_short_circuits_on_persistent_gemini_503(monkeypatch: pytest.MonkeyPatch) -> None:
+    _install_supabase_mock(monkeypatch)
+    gemini_calls = 0
+
+    async def persistent_503(self: httpx.AsyncClient, url: str, **kwargs: Any) -> httpx.Response:
+        nonlocal gemini_calls
+        if 'generativelanguage.googleapis.com' in url:
+            gemini_calls += 1
+        return httpx.Response(503, json={'error': {'code': 503, 'status': 'UNAVAILABLE'}})
+
+    monkeypatch.setattr(httpx.AsyncClient, 'post', persistent_503)
+    client = _make_client(gemini_key='AIzaFakeKey', adaption_key='')
+
+    pdf_a = build_pdf_bytes(['SYNTHETIC INCOME A'])
+    png_b = build_text_png_bytes(['SYNTHETIC MARKSHEET B'])
+    pdf_c = build_pdf_bytes(['SYNTHETIC FEE RECEIPT C'])
+
+    res = client.post(
+        '/api/v1/documents/analyze',
+        data={'ai_consent': 'true', 'scheme_slug': 'ap-post-matric-rtf', 'language': 'en', 'include_adaption_plan': 'false'},
+        files=[
+            ('files', ('income.pdf', pdf_a, 'application/pdf')),
+            ('files', ('marks.png', png_b, 'image/png')),
+            ('files', ('fee.pdf', pdf_c, 'application/pdf')),
+        ],
+    )
+    assert res.status_code == 200
+    body = res.json()
+    # Only file 1 invokes Gemini (1 initial + 2 backoff retries = 3 calls); files 2 & 3 short-circuit cleanly.
+    assert gemini_calls == 3
+    assert body['gemini_status'] == 'service_unavailable'
+    assert len(body['analyzed_documents']) == 3
+    assert all(item['manual_review_needed'] is True for item in body['analyzed_documents'])
+    assert all(item['document_type'] == 'unreadable' for item in body['analyzed_documents'])

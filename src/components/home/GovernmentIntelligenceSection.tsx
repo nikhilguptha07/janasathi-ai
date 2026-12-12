@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { WORD_CLOUD_TERMS } from '../../data/officialSources'
@@ -87,6 +88,7 @@ export function GovernmentIntelligenceSection() {
         y: normY * 14 * depth,
         duration: 0.45,
         ease: 'power2.out',
+        overwrite: 'auto',
       })
     })
   }
@@ -101,6 +103,7 @@ export function GovernmentIntelligenceSection() {
       y: 0,
       duration: 0.6,
       ease: 'power3.out',
+      overwrite: 'auto',
     })
   }
 
@@ -177,6 +180,16 @@ export function GovernmentIntelligenceSection() {
                   </div>
                 )
               })}
+            </div>
+
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-[#A52E36]/25 pt-3 text-xs text-[#FFB29D]/80">
+              <span>Inspect verified pathways for {activeTerm}</span>
+              <Link
+                to="/schemes"
+                className="font-semibold text-[#FF806A] transition-colors hover:text-[#FFE5DE]"
+              >
+                Explore Schemes →
+              </Link>
             </div>
           </div>
         </div>

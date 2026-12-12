@@ -43,9 +43,11 @@ import {
 } from '../services/apiClient'
 import type {
   DocumentAnalyzeResponse,
+  DocumentCategory,
   DocumentsStatusResponse,
   ExtractedDocumentResult,
   SchemeReadinessResult,
+  SupportedLanguage,
   VerifiedSchemeSummary,
 } from '../types'
 
@@ -108,6 +110,72 @@ function confidenceTone(conf: ExtractedDocumentResult['confidence']): 'coral' | 
   if (conf === 'medium') return 'peach'
   return 'rose'
 }
+
+const MANUAL_CATEGORY_LABELS: Record<DocumentCategory, Record<SupportedLanguage, string>> = {
+  income_certificate: {
+    en: 'Income Certificate',
+    te: 'ఆదాయ ధృవీకరణ పత్రం',
+    hi: 'आय प्रमाण-पत्र',
+  },
+  caste_certificate: {
+    en: 'Caste / Community Certificate',
+    te: 'కుల / కమ్యూనిటీ ధృవీకరణ పత్రం',
+    hi: 'जाति / समुदाय प्रमाण-पत्र',
+  },
+  bonafide_certificate: {
+    en: 'Bonafide / Study Certificate',
+    te: 'బోనఫైడ్ / స్టడీ సర్టిఫికేట్',
+    hi: 'बोनाफाइड / अध्ययन प्रमाण-पत्र',
+  },
+  residence_certificate: {
+    en: 'Residence / Domicile Certificate',
+    te: 'నివాస ధృవీకరణ పత్రం',
+    hi: 'निवास / अधिवास प्रमाण-पत्र',
+  },
+  academic_marksheet: {
+    en: 'Academic Marksheet / Score Card',
+    te: 'విద్యా మార్కుల జాబితా',
+    hi: 'शैक्षणिक अंकतालिका',
+  },
+  disability_certificate: {
+    en: 'Disability Certificate (PwD)',
+    te: 'దివ్యాంగ ధృవీకరణ పత్రం (PwD)',
+    hi: 'दिव्यांगता प्रमाण-पत्र (PwD)',
+  },
+  admission_letter: {
+    en: 'Admission Letter / Seat Allotment Order',
+    te: 'ప్రవేశ పత్రం / సీట్ అలాట్‌మెంట్ ఆర్డర్',
+    hi: 'प्रवेश पत्र / सीट आवंटन आदेश',
+  },
+  fee_receipt: {
+    en: 'Tuition / Academic Fee Receipt',
+    te: 'ట్యూషన్ ఫీజు రసీదు',
+    hi: 'शिक्षण शुल्क रसीद',
+  },
+  other_supporting_document: {
+    en: 'Other Supporting Document',
+    te: 'ఇతర సహాయక పత్రం',
+    hi: 'अन्य सहायक दस्तावेज़',
+  },
+  unreadable: {
+    en: 'Unreadable / Manual Review Needed',
+    te: 'చదవలేని / మాన్యువల్ సమీక్ష అవసరం',
+    hi: 'अपठनीय / मैन्युअल समीक्षा आवश्यक',
+  },
+}
+
+const MANUAL_CATEGORY_OPTIONS: readonly DocumentCategory[] = [
+  'unreadable',
+  'income_certificate',
+  'bonafide_certificate',
+  'academic_marksheet',
+  'fee_receipt',
+  'caste_certificate',
+  'residence_certificate',
+  'admission_letter',
+  'disability_certificate',
+  'other_supporting_document',
+]
 
 export function DocumentsPage() {
   const [searchParams] = useSearchParams()
@@ -334,6 +402,44 @@ export function DocumentsPage() {
         language,
         analyzed_documents: docsForCalc,
         manual_confirmations: next,
+        include_adaption_plan: includeAdaptionPlan,
+      },
+      isAuthenticated && accessToken ? accessToken : undefined,
+    )
+    if (res.ok && res.data) {
+      setReadinessOverride(res.data)
+    }
+  }
+
+  const handleManualClassifyDocument = async (
+    fileIndex: number,
+    nextCategory: DocumentCategory,
+  ) => {
+    if (!analysisResult) return
+    setSaveMessage('')
+    const updatedDocs = analysisResult.analyzed_documents.map((item, idx) => {
+      if (idx !== fileIndex) return item
+      const isReset = nextCategory === 'unreadable'
+      return {
+        ...item,
+        document_type: nextCategory,
+        document_label: MANUAL_CATEGORY_LABELS[nextCategory][language],
+        confidence: (isReset ? 'unreadable' : 'medium') as ExtractedDocumentResult['confidence'],
+        manual_review_needed: isReset,
+        uncertainty_reason: isReset
+          ? 'Marked for manual verification.'
+          : 'Classified manually by citizen — not AI extracted.',
+        provider_used: isReset ? null : 'manual-user-confirmed',
+      }
+    })
+    setAnalysisResult({ ...analysisResult, analyzed_documents: updatedDocs })
+
+    const res = await recalculateDocumentReadiness(
+      {
+        scheme_slug: selectedSlug,
+        language,
+        analyzed_documents: updatedDocs,
+        manual_confirmations: activeManualConfirmations,
         include_adaption_plan: includeAdaptionPlan,
       },
       isAuthenticated && accessToken ? accessToken : undefined,
@@ -909,9 +1015,9 @@ export function DocumentsPage() {
                     </div>
 
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                      {analysisResult.analyzed_documents.map((doc) => (
+                      {analysisResult.analyzed_documents.map((doc, docIndex) => (
                         <div
-                          key={`${doc.file_name}-${doc.file_size_bytes}`}
+                          key={`${doc.file_name}-${doc.file_size_bytes}-${docIndex}`}
                           className="space-y-2.5 rounded-2xl border border-[#A52E36]/50 bg-[#351016] p-4 text-xs"
                         >
                           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -919,7 +1025,9 @@ export function DocumentsPage() {
                               {doc.document_label}
                             </StatusBadge>
                             <span className="uppercase tracking-wider text-[10px] text-[#FFB29D]/80">
-                              {doc.confidence} confidence
+                              {doc.provider_used === 'manual-user-confirmed'
+                                ? 'Manual Verification'
+                                : `${doc.confidence} confidence`}
                             </span>
                           </div>
 
@@ -957,6 +1065,36 @@ export function DocumentsPage() {
                               {doc.validity_warning}
                             </p>
                           )}
+
+                          {!doc.sensitive_document_warning &&
+                            (doc.manual_review_needed ||
+                              doc.provider_used === 'manual-user-confirmed') && (
+                              <div className="space-y-1.5 rounded-xl border border-[#FFB29D]/30 bg-[#FFE5DE]/[0.05] p-2.5">
+                                <label
+                                  htmlFor={`manual-doc-select-${docIndex}`}
+                                  className="block text-[10px] font-bold uppercase tracking-wider text-[#FFB29D]"
+                                >
+                                  Manual Confirmation (Not AI Output)
+                                </label>
+                                <select
+                                  id={`manual-doc-select-${docIndex}`}
+                                  value={doc.document_type}
+                                  onChange={(e) =>
+                                    void handleManualClassifyDocument(
+                                      docIndex,
+                                      e.target.value as DocumentCategory,
+                                    )
+                                  }
+                                  className="w-full rounded-lg border border-[#A52E36]/60 bg-[#351016] px-2.5 py-1.5 text-xs text-[#FFE5DE] focus:border-[#FF806A] focus:outline-none"
+                                >
+                                  {MANUAL_CATEGORY_OPTIONS.map((option) => (
+                                    <option key={option} value={option}>
+                                      {MANUAL_CATEGORY_LABELS[option][language]}
+                                    </option>
+                                  ))}
+                                </select>
+                              </div>
+                            )}
                         </div>
                       ))}
                     </div>

@@ -17,7 +17,6 @@ import type {
   BackendSyncStatus,
   CitizenProfile,
   CitizenProfileUpdatePayload,
-  DocumentInspectionDraft,
   EligibilityEvaluatePayload,
   EligibilityEvaluateResponse,
   EligibilityProfileDraft,
@@ -34,7 +33,6 @@ interface GuestLocalDraft {
   journeyMilestones: JourneyMilestone[]
   eligibilityDraft: EligibilityProfileDraft
   eligibilityInput: EligibilityEvaluatePayload
-  documentsDraft: DocumentInspectionDraft[]
 }
 
 const defaultGuestDraft: GuestLocalDraft = {
@@ -50,7 +48,6 @@ const defaultGuestDraft: GuestLocalDraft = {
     preferredLanguage: 'en',
   },
   eligibilityInput: {},
-  documentsDraft: [],
 }
 
 const MILESTONE_TO_PROGRESS_STATUS: Record<
@@ -266,17 +263,6 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setLatestEvaluation(result)
   }
 
-  const addDocumentDraft = (doc: DocumentInspectionDraft) => {
-    setGuestDraft((prev) => ({ ...prev, documentsDraft: [doc, ...prev.documentsDraft] }))
-  }
-
-  const removeDocumentDraft = (id: string) => {
-    setGuestDraft((prev) => ({
-      ...prev,
-      documentsDraft: prev.documentsDraft.filter((doc) => doc.id !== id),
-    }))
-  }
-
   const saveProfile = async (
     payload: CitizenProfileUpdatePayload,
   ): Promise<{ ok: boolean; error?: string }> => {
@@ -344,7 +330,6 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         eligibilityDraft: guestDraft.eligibilityDraft,
         eligibilityInput: guestDraft.eligibilityInput,
         latestEvaluation,
-        documentsDraft: guestDraft.documentsDraft,
         syncStatus,
         supabaseStatusText: supabaseBoundary.getStatusLabel(),
         backendError,
@@ -353,8 +338,6 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         updateSchemeProgress,
         saveEligibilityDraft,
         setEligibilityEvaluation,
-        addDocumentDraft,
-        removeDocumentDraft,
         saveProfile,
         refreshCitizenWorkspace,
         signOut,

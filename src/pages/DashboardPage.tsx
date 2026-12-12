@@ -392,7 +392,16 @@ export function DashboardPage() {
               </Link>
             </div>
 
-            {matchingSchemes.length === 0 ? (
+            {!activeEvaluation ? (
+              <div className="space-y-3" aria-busy="true" aria-label="Loading matching schemes">
+                {[0, 1, 2].map((idx) => (
+                  <div
+                    key={idx}
+                    className="h-16 animate-pulse rounded-2xl border border-[#A52E36]/30 bg-[#FFE5DE]/[0.05]"
+                  />
+                ))}
+              </div>
+            ) : matchingSchemes.length === 0 ? (
               <div className="rounded-2xl border border-dashed border-[#A52E36]/55 p-6 text-sm text-[#FFB29D]/80">
                 Run an eligibility evaluation on the Eligibility page to inspect matching schemes
                 based on your state, education, income, and category.
@@ -496,11 +505,36 @@ export function DashboardPage() {
                       </select>
                     </div>
 
-                    {detail?.required_documents && detail.required_documents.length > 0 ? (
-                      <div className="space-y-2">
-                        <p className="text-[11px] font-bold uppercase tracking-wider text-[#A52E36]">
-                          Personalized Document Checklist
-                        </p>
+                    {!detail ? (
+                      <div className="space-y-2" aria-busy="true">
+                        <div className="h-3 w-1/2 animate-pulse rounded bg-[#351016]/10" />
+                        <div className="h-3 w-3/4 animate-pulse rounded bg-[#351016]/10" />
+                      </div>
+                    ) : detail.required_documents && detail.required_documents.length > 0 ? (
+                      <div className="space-y-2.5">
+                        {(() => {
+                          const totalDocs = detail.required_documents.length
+                          const checkedDocs = detail.required_documents.filter((doc) =>
+                            Boolean(checklistState[doc.document_code ?? doc.id]),
+                          ).length
+                          const pct = Math.round((checkedDocs / totalDocs) * 100)
+                          return (
+                            <div className="space-y-1.5">
+                              <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-[#A52E36]">
+                                <span>Personalized Document Checklist</span>
+                                <span>
+                                  {checkedDocs}/{totalDocs} Ready ({pct}%)
+                                </span>
+                              </div>
+                              <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#351016]/15">
+                                <div
+                                  style={{ width: `${pct}%` }}
+                                  className="h-full rounded-full bg-[#A52E36] transition-all duration-300"
+                                />
+                              </div>
+                            </div>
+                          )
+                        })()}
                         <ul className="space-y-1.5">
                           {detail.required_documents.map((doc) => {
                             const docKey = doc.document_code ?? doc.id
@@ -534,6 +568,13 @@ export function DashboardPage() {
                             )
                           })}
                         </ul>
+                        <Link
+                          to={`/documents?scheme=${slug}`}
+                          className="inline-flex items-center gap-1 pt-1 text-[11px] font-bold text-[#A52E36] hover:text-[#351016]"
+                        >
+                          <span>Analyze Files in Document Intelligence</span>
+                          <ArrowRight className="h-3 w-3" />
+                        </Link>
                       </div>
                     ) : (
                       <p className="text-xs text-[#351016]/70">

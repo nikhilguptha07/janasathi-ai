@@ -30,10 +30,12 @@ export interface FastApiRequestOptions {
   accessToken?: string
 }
 
-const DEFAULT_LOCAL_API_URL = 'http://127.0.0.1:8012/api/v1'
-
 function resolveApiBaseUrl(): string {
-  return (appEnv.apiBaseUrl || DEFAULT_LOCAL_API_URL).replace(/\/$/, '')
+  const configured = appEnv.apiBaseUrl.trim()
+  if (configured) {
+    return configured.replace(/\/$/, '')
+  }
+  return import.meta.env.DEV ? 'http://127.0.0.1:8012/api/v1' : '/api/v1'
 }
 
 /**

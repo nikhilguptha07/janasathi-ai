@@ -140,6 +140,8 @@ def _make_client(
         gemini_api_key=gemini_key,
         gemini_model='gemini-4-hydrogen',
         gemini_thinking_level='LOW',
+        gemini_max_retries=2,
+        gemini_retry_base_seconds=0.005,
         adaption_api_key=adaption_key,
         adaption_model='qwen3.5-397b',
         ai_rate_limit_requests=rate_limit,
@@ -443,9 +445,50 @@ def test_hydrogen_503_never_silently_switches_gemini_model(monkeypatch: pytest.M
     )
     assert res.status_code == 200
     body = res.json()
-    assert len(called_urls) == 1
-    assert '/models/gemini-4-hydrogen:generateContent' in called_urls[0]
+    # Bounded exponential-backoff retries: 1 initial attempt + 2 retries = 3 calls,
+    # strictly hitting gemini-4-hydrogen with zero silent model switch.
+    assert len(called_urls) == 3
+    assert all('/models/gemini-4-hydrogen:generateContent' in url for url in called_urls)
     assert body['engine'] == 'verified-rag-fallback'
     assert '503' in (body['provider_notice'] or '')
     assert 'gemini-4-hydrogen' in (body['provider_notice'] or '')
     assert 'no silent switch' in (body['provider_notice'] or '').lower()
+
+
+def test_transient_503_recovers_with_bounded_backoff_retry(monkeypatch: pytest.MonkeyPatch) -> None:
+    _build_test_store(monkeypatch)
+    attempts = 0
+
+    async def transient_then_ok(self: httpx.AsyncClient, url: str, **kwargs: Any) -> httpx.Response:
+        nonlocal attempts
+        attempts += 1
+        assert '/models/gemini-4-hydrogen:generateContent' in url
+        if attempts < 3:
+            return httpx.Response(503, json={'error': {'code': 503, 'status': 'UNAVAILABLE'}})
+        return httpx.Response(
+            200,
+            json={
+                'candidates': [
+                    {
+                        'content': {
+                            'parts': [
+                                {
+                                    'text': 'PM-USP CSSS uses Class 12 board 80th percentile. Official source: https://www.myscheme.gov.in/schemes/pm-usp-csss'
+                                }
+                            ]
+                        }
+                    }
+                ]
+            },
+        )
+
+    monkeypatch.setattr(httpx.AsyncClient, 'post', transient_then_ok)
+    client = _make_client(gemini_key='AIzaFakeKey', adaption_key='')
+    res = client.post(
+        '/api/v1/assistant/chat',
+        json={'message': 'Explain PM-USP CSSS requirements', 'language': 'en'},
+    )
+    assert res.status_code == 200
+    assert attempts == 3
+    assert res.json()['engine'] == 'gemini-via-fastapi'
+    assert res.json()['model_used'] == 'gemini-4-hydrogen'

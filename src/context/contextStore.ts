@@ -6,7 +6,6 @@ import type {
   BackendSyncStatus,
   CitizenProfile,
   CitizenProfileUpdatePayload,
-  DocumentInspectionDraft,
   EligibilityEvaluatePayload,
   EligibilityEvaluateResponse,
   EligibilityProfileDraft,
@@ -47,7 +46,6 @@ export interface SessionState {
   eligibilityDraft: EligibilityProfileDraft
   eligibilityInput: EligibilityEvaluatePayload
   latestEvaluation: EligibilityEvaluateResponse | null
-  documentsDraft: DocumentInspectionDraft[]
 }
 
 export interface SessionContextValue extends SessionState {
@@ -70,8 +68,6 @@ export interface SessionContextValue extends SessionState {
     input: EligibilityEvaluatePayload,
     result: EligibilityEvaluateResponse | null,
   ) => void
-  addDocumentDraft: (doc: DocumentInspectionDraft) => void
-  removeDocumentDraft: (id: string) => void
   saveProfile: (payload: CitizenProfileUpdatePayload) => Promise<{ ok: boolean; error?: string }>
   refreshCitizenWorkspace: () => Promise<void>
   signOut: () => Promise<void>

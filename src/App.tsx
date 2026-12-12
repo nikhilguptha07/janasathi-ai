@@ -1,3 +1,4 @@
+import { lazy, Suspense } from 'react'
 import { BrowserRouter, Route, Routes } from 'react-router-dom'
 import { LanguageProvider } from './context/LanguageContext'
 import { MotionProvider } from './context/MotionContext'
@@ -5,19 +6,61 @@ import { SessionProvider } from './context/SessionContext'
 import { ProtectedRoute } from './components/auth/ProtectedRoute'
 import { MainLayout } from './components/layout/MainLayout'
 import { HomePage } from './pages/HomePage'
-import { LoginPage } from './pages/LoginPage'
-import { RegisterPage } from './pages/RegisterPage'
-import { DashboardPage } from './pages/DashboardPage'
-import { SchemesPage } from './pages/SchemesPage'
-import { SchemeDetailsPage } from './pages/SchemeDetailsPage'
-import { EligibilityPage } from './pages/EligibilityPage'
-import { DocumentsPage } from './pages/DocumentsPage'
-import { JourneyPage } from './pages/JourneyPage'
-import { AssistantPage } from './pages/AssistantPage'
-import { SettingsPage } from './pages/SettingsPage'
-import { PrivacyPage } from './pages/PrivacyPage'
-import { AboutPage } from './pages/AboutPage'
-import { NotFoundPage } from './pages/NotFoundPage'
+
+const LoginPage = lazy(() =>
+  import('./pages/LoginPage').then((m) => ({ default: m.LoginPage })),
+)
+const RegisterPage = lazy(() =>
+  import('./pages/RegisterPage').then((m) => ({ default: m.RegisterPage })),
+)
+const DashboardPage = lazy(() =>
+  import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage })),
+)
+const SchemesPage = lazy(() =>
+  import('./pages/SchemesPage').then((m) => ({ default: m.SchemesPage })),
+)
+const SchemeDetailsPage = lazy(() =>
+  import('./pages/SchemeDetailsPage').then((m) => ({ default: m.SchemeDetailsPage })),
+)
+const EligibilityPage = lazy(() =>
+  import('./pages/EligibilityPage').then((m) => ({ default: m.EligibilityPage })),
+)
+const DocumentsPage = lazy(() =>
+  import('./pages/DocumentsPage').then((m) => ({ default: m.DocumentsPage })),
+)
+const JourneyPage = lazy(() =>
+  import('./pages/JourneyPage').then((m) => ({ default: m.JourneyPage })),
+)
+const AssistantPage = lazy(() =>
+  import('./pages/AssistantPage').then((m) => ({ default: m.AssistantPage })),
+)
+const SettingsPage = lazy(() =>
+  import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage })),
+)
+const PrivacyPage = lazy(() =>
+  import('./pages/PrivacyPage').then((m) => ({ default: m.PrivacyPage })),
+)
+const AboutPage = lazy(() =>
+  import('./pages/AboutPage').then((m) => ({ default: m.AboutPage })),
+)
+const NotFoundPage = lazy(() =>
+  import('./pages/NotFoundPage').then((m) => ({ default: m.NotFoundPage })),
+)
+
+function RouteLoadingFallback() {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className="flex min-h-[65vh] w-full items-center justify-center bg-[#351016] px-4"
+    >
+      <div className="flex items-center gap-3 rounded-full border border-[#A52E36]/45 bg-[#351016] px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.18em] text-[#FFB29D]">
+        <span className="h-2 w-2 animate-pulse rounded-full bg-[#FF806A]" />
+        <span>Loading workspace...</span>
+      </div>
+    </div>
+  )
+}
 
 export function App() {
   return (
@@ -25,31 +68,33 @@ export function App() {
       <MotionProvider>
         <SessionProvider>
           <BrowserRouter>
-            <Routes>
-              <Route element={<MainLayout />}>
-                <Route path="/" element={<HomePage />} />
-                <Route path="/login" element={<LoginPage />} />
-                <Route path="/register" element={<RegisterPage />} />
-                <Route
-                  path="/dashboard"
-                  element={
-                    <ProtectedRoute>
-                      <DashboardPage />
-                    </ProtectedRoute>
-                  }
-                />
-                <Route path="/schemes" element={<SchemesPage />} />
-                <Route path="/schemes/:slug" element={<SchemeDetailsPage />} />
-                <Route path="/eligibility" element={<EligibilityPage />} />
-                <Route path="/documents" element={<DocumentsPage />} />
-                <Route path="/journey" element={<JourneyPage />} />
-                <Route path="/assistant" element={<AssistantPage />} />
-                <Route path="/settings" element={<SettingsPage />} />
-                <Route path="/privacy" element={<PrivacyPage />} />
-                <Route path="/about" element={<AboutPage />} />
-                <Route path="*" element={<NotFoundPage />} />
-              </Route>
-            </Routes>
+            <Suspense fallback={<RouteLoadingFallback />}>
+              <Routes>
+                <Route element={<MainLayout />}>
+                  <Route path="/" element={<HomePage />} />
+                  <Route path="/login" element={<LoginPage />} />
+                  <Route path="/register" element={<RegisterPage />} />
+                  <Route
+                    path="/dashboard"
+                    element={
+                      <ProtectedRoute>
+                        <DashboardPage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route path="/schemes" element={<SchemesPage />} />
+                  <Route path="/schemes/:slug" element={<SchemeDetailsPage />} />
+                  <Route path="/eligibility" element={<EligibilityPage />} />
+                  <Route path="/documents" element={<DocumentsPage />} />
+                  <Route path="/journey" element={<JourneyPage />} />
+                  <Route path="/assistant" element={<AssistantPage />} />
+                  <Route path="/settings" element={<SettingsPage />} />
+                  <Route path="/privacy" element={<PrivacyPage />} />
+                  <Route path="/about" element={<AboutPage />} />
+                  <Route path="*" element={<NotFoundPage />} />
+                </Route>
+              </Routes>
+            </Suspense>
           </BrowserRouter>
         </SessionProvider>
       </MotionProvider>

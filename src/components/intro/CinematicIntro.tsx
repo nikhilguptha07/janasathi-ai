@@ -14,10 +14,10 @@ const CHAOTIC_DOCS = [
     title: 'Scholarship Fee Circular',
     beforeStamp: 'PENDING',
     afterStamp: 'ACTION READY',
-    startX: -32,
-    startY: -24,
-    startRot: -14,
-    endX: -33,
+    startX: -27,
+    startY: -22,
+    startRot: -12,
+    endX: -29,
     endY: 0,
   },
   {
@@ -26,10 +26,10 @@ const CHAOTIC_DOCS = [
     title: 'Household Income Annexure',
     beforeStamp: 'REJECTED',
     afterStamp: 'REASON FOUND',
-    startX: 30,
-    startY: -22,
-    startRot: 12,
-    endX: -11,
+    startX: 26,
+    startY: -20,
+    startRot: 11,
+    endX: -10,
     endY: 0,
   },
   {
@@ -38,10 +38,10 @@ const CHAOTIC_DOCS = [
     title: 'State Domicile Verification',
     beforeStamp: 'INCOMPLETE',
     afterStamp: 'CHECKLIST READY',
-    startX: -30,
-    startY: 22,
-    startRot: 11,
-    endX: 11,
+    startX: -26,
+    startY: 20,
+    startRot: 10,
+    endX: 10,
     endY: 0,
   },
   {
@@ -50,10 +50,10 @@ const CHAOTIC_DOCS = [
     title: 'Citizen Welfare Submission',
     beforeStamp: 'UNSOLVED',
     afterStamp: 'UNDERSTOOD',
-    startX: 32,
-    startY: 24,
-    startRot: -12,
-    endX: 33,
+    startX: 27,
+    startY: 22,
+    startRot: -11,
+    endX: 29,
     endY: 0,
   },
 ] as const
@@ -103,11 +103,15 @@ export function CinematicIntro({ onComplete }: CinematicIntroProps) {
 
       // Initial state
       gsap.set('.intro-doc', { opacity: 0, scale: 0.72 })
+      gsap.set('.intro-doc-mobile', { opacity: 0, y: -120, scale: 0.86, rotation: -6 })
       gsap.set('.intro-after-badge', { opacity: 0, scale: 0.85 })
       gsap.set('.intro-core', { opacity: 0, scale: 0.2 })
       gsap.set('.intro-blackhole', { opacity: 0, scale: 0.1 })
       gsap.set('.intro-whitehole', { opacity: 0, scale: 0.1 })
       gsap.set('.intro-brand', { opacity: 0, y: 18, scale: 0.92 })
+      gsap.set('.intro-timeline-bar', { scaleX: 0, transformOrigin: 'left center' })
+
+      tl.to('.intro-timeline-bar', { scaleX: 1, duration: 5.9, ease: 'none' }, 0)
 
       // 1-2. Scattered documents with red stamps appear (0.0s -> 1.1s)
       CHAOTIC_DOCS.forEach((doc, index) => {
@@ -125,6 +129,11 @@ export function CinematicIntro({ onComplete }: CinematicIntroProps) {
           index * 0.1,
         )
       })
+      tl.to(
+        '.intro-doc-mobile',
+        { opacity: 1, y: -110, scale: 1, rotation: -4, duration: 0.6, ease: 'power2.out' },
+        0.1,
+      )
 
       // 3. JANASATHI AI core emerges in center (1.1s -> 1.8s)
       tl.to(
@@ -157,6 +166,11 @@ export function CinematicIntro({ onComplete }: CinematicIntroProps) {
           2.2 + index * 0.07,
         )
       })
+      tl.to(
+        '.intro-doc-mobile',
+        { y: 0, rotation: 180, scale: 0.08, opacity: 0, duration: 0.85, ease: 'power3.in' },
+        2.25,
+      )
 
       // 6. Black hole transforms into white hole expansion (3.15s -> 3.75s)
       tl.to('.intro-blackhole', { scale: 0.15, opacity: 0, duration: 0.35 }, 3.15)
@@ -187,6 +201,11 @@ export function CinematicIntro({ onComplete }: CinematicIntroProps) {
           3.55 + index * 0.08,
         )
       })
+      tl.to(
+        '.intro-doc-mobile',
+        { y: '14vh', rotation: 0, scale: 0.96, opacity: 1, duration: 0.7, ease: 'power3.out' },
+        3.6,
+      )
 
       // 9. Iris brand & JANASATHI AI headline reveal above organized documents (4.4s -> 5.45s)
       tl.to(
@@ -214,6 +233,9 @@ export function CinematicIntro({ onComplete }: CinematicIntroProps) {
       aria-label="JANASATHI AI Introduction"
       className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden bg-[#351016] text-[#FFE5DE]"
     >
+      {/* Timeline Progress Bar (6s) */}
+      <div className="intro-timeline-bar pointer-events-none fixed inset-x-0 top-0 z-[60] h-1 bg-[#FF806A]" />
+
       {/* Skip button always accessible */}
       <button
         type="button"
@@ -237,7 +259,7 @@ export function CinematicIntro({ onComplete }: CinematicIntroProps) {
 
         {/* Black Hole Transformation */}
         <div className="intro-blackhole pointer-events-none absolute flex h-40 w-40 items-center justify-center">
-          <div className="absolute inset-0 rounded-full border-2 border-[#A52E36] bg-[#351016] shadow-[inset_0_0_24px_rgba(165,46,54,0.85)]" />
+          <div className="absolute inset-0 rounded-full border-2 border-[#A52E36] bg-[#351016]" />
           <div className="absolute inset-4 rounded-full border border-[#FF806A]/70" />
           <div className="h-16 w-16 rounded-full bg-[#351016] ring-2 ring-[#E25454]/80" />
         </div>
@@ -250,7 +272,7 @@ export function CinematicIntro({ onComplete }: CinematicIntroProps) {
           <div
             key={doc.id}
             id={doc.id}
-            className="intro-doc pointer-events-none absolute hidden w-32 rounded-2xl border border-[#A52E36]/60 bg-[#FFE5DE] p-3 text-[#351016] shadow-xl sm:block md:w-44 md:p-3.5 lg:w-52"
+            className="intro-doc pointer-events-none absolute hidden w-32 rounded-2xl border border-[#A52E36]/60 bg-[#FFE5DE] p-3 text-[#351016] shadow-lg sm:block md:w-44 md:p-3.5 lg:w-52"
           >
             <div className="flex items-center justify-between text-[9px] font-bold tracking-widest text-[#A52E36]">
               <span>{doc.code}</span>
@@ -276,7 +298,7 @@ export function CinematicIntro({ onComplete }: CinematicIntroProps) {
         ))}
 
         {/* Mobile compact document representation */}
-        <div className="intro-doc pointer-events-none absolute flex flex-col items-center gap-2 sm:hidden">
+        <div className="intro-doc-mobile pointer-events-none absolute flex flex-col items-center gap-2 sm:hidden">
           <div className="w-56 rounded-2xl border border-[#A52E36] bg-[#FFE5DE] p-4 text-[#351016]">
             <p className="text-[10px] font-bold uppercase tracking-widest text-[#A52E36]">
               Public Circulars
