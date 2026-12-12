@@ -13,6 +13,8 @@ import {
   ArrowRight,
   ArrowUpRight,
   CheckCircle2,
+  ChevronDown,
+  ChevronUp,
   Cpu,
   FileCheck2,
   FileText,
@@ -186,7 +188,7 @@ function ReadinessCircularGauge({ percentage }: { percentage: number }) {
   const strokeOffset = circumference - (Math.max(0, Math.min(100, percentage)) / 100) * circumference
 
   return (
-    <div className="relative flex h-32 w-32 shrink-0 items-center justify-center">
+    <div className="relative flex h-36 w-36 shrink-0 items-center justify-center">
       <svg viewBox="0 0 108 108" className="h-full w-full -rotate-90" aria-hidden="true">
         <circle
           cx="54"
@@ -194,7 +196,7 @@ function ReadinessCircularGauge({ percentage }: { percentage: number }) {
           r={radius}
           fill="none"
           stroke="rgba(11, 21, 40, 0.14)"
-          strokeWidth="8.5"
+          strokeWidth="9"
         />
         <circle
           cx="54"
@@ -202,7 +204,7 @@ function ReadinessCircularGauge({ percentage }: { percentage: number }) {
           r={radius}
           fill="none"
           stroke="#047857"
-          strokeWidth="8.5"
+          strokeWidth="9"
           strokeLinecap="round"
           strokeDasharray={circumference}
           strokeDashoffset={strokeOffset}
@@ -210,10 +212,10 @@ function ReadinessCircularGauge({ percentage }: { percentage: number }) {
         />
       </svg>
       <div className="absolute text-center">
-        <span className="block font-display text-2xl font-extrabold text-[#0B1528] tabular-nums">
+        <span className="block font-display text-3xl font-extrabold text-[#0B1528] tabular-nums">
           {percentage}%
         </span>
-        <span className="block text-xs font-semibold uppercase tracking-wider text-[#0B1528]/60">
+        <span className="block text-xs font-semibold text-[#0B1528]/65">
           Ready
         </span>
       </div>
@@ -255,6 +257,7 @@ export function DocumentsPage() {
   const [analysisResult, setAnalysisResult] = useState<DocumentAnalyzeResponse | null>(null)
   const [readinessOverride, setReadinessOverride] = useState<SchemeReadinessResult | null>(null)
   const [manualConfirmations, setManualConfirmations] = useState<string[]>([])
+  const [infoOpen, setInfoOpen] = useState(false)
 
   useEffect(() => {
     stagedRef.current = stagedFiles
@@ -544,39 +547,62 @@ export function DocumentsPage() {
           : 'Document Intelligence · Privacy First'
       }
     >
-      <div className="space-y-8">
-        <PhaseNotice
-          surface="porcelain"
-          title={t.documentsPage.privacyTitle}
-          description={t.documentsPage.privacyBody}
-        />
-
-        {docStatus && (
-          <div className="flex flex-wrap items-center gap-2.5 text-xs">
-            <StatusBadge tone={docStatus.gemini_configured ? 'emerald' : 'dashed'}>
-              <Cpu className="h-3.5 w-3.5" />
-              <span>
-                Gemini Multimodal:{' '}
-                {docStatus.gemini_configured ? docStatus.gemini_model : 'Key Pending'}
-              </span>
-            </StatusBadge>
-            <StatusBadge tone={docStatus.adaption_configured ? 'navy' : 'outline'}>
-              <Sparkles className="h-3.5 w-3.5" />
-              <span>
-                Adaption Planner:{' '}
-                {docStatus.adaption_configured ? docStatus.adaption_model : 'Unavailable'}
-              </span>
-            </StatusBadge>
-            <StatusBadge tone="outline">
-              <ShieldCheck className="h-3.5 w-3.5" />
-              <span>Max 10 MB/file · {docStatus.supported_formats.join(' / ')}</span>
-            </StatusBadge>
+      <div className="space-y-6">
+        {/* Compact Expandable Privacy Disclosure & Technical Model Diagnostics */}
+        <div className="rounded-xl border border-[#0B1528]/12 bg-[#0B1528]/[0.025] px-4 py-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center gap-2 text-xs text-[#0B1528]/75">
+              <ShieldCheck className="h-4 w-4 text-[#047857]" aria-hidden="true" />
+              <span className="font-semibold text-[#0B1528]">Zero-retention in-memory inspection</span>
+              <span>· PDF, JPG, PNG up to 10 MB/file</span>
+            </div>
+            <button
+              type="button"
+              onClick={() => setInfoOpen((prev) => !prev)}
+              aria-expanded={infoOpen}
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#047857] hover:text-[#0B1528] cursor-pointer"
+            >
+              <span>Privacy & Model Info</span>
+              {infoOpen ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
+            </button>
           </div>
-        )}
+
+          {infoOpen && (
+            <div className="mt-3 space-y-3 border-t border-[#0B1528]/10 pt-3">
+              <PhaseNotice
+                surface="porcelain"
+                title={t.documentsPage.privacyTitle}
+                description={t.documentsPage.privacyBody}
+              />
+              {docStatus && (
+                <div className="flex flex-wrap items-center gap-2.5 text-xs">
+                  <StatusBadge tone={docStatus.gemini_configured ? 'emerald' : 'dashed'}>
+                    <Cpu className="h-3.5 w-3.5" />
+                    <span>
+                      Gemini Multimodal:{' '}
+                      {docStatus.gemini_configured ? docStatus.gemini_model : 'Key Pending'}
+                    </span>
+                  </StatusBadge>
+                  <StatusBadge tone={docStatus.adaption_configured ? 'navy' : 'outline'}>
+                    <Sparkles className="h-3.5 w-3.5" />
+                    <span>
+                      Adaption Planner:{' '}
+                      {docStatus.adaption_configured ? docStatus.adaption_model : 'Unavailable'}
+                    </span>
+                  </StatusBadge>
+                  <StatusBadge tone="outline">
+                    <ShieldCheck className="h-3.5 w-3.5" />
+                    <span>Max 10 MB/file · {docStatus.supported_formats.join(' / ')}</span>
+                  </StatusBadge>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
 
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
           {/* Left Column: Large Midnight Navy Document Scanning Environment */}
-          <EditorialCard surface="navy" className="h-fit space-y-5 lg:col-span-5">
+          <EditorialCard surface="navy" className="h-fit space-y-5 lg:col-span-6">
             <div className="space-y-2">
               <label
                 htmlFor="doc-scheme-select"
@@ -849,7 +875,7 @@ export function DocumentsPage() {
           </EditorialCard>
 
           {/* Right Column: Side-by-Side Readiness Visualization, Adaption Plan & Metadata */}
-          <div className="space-y-6 lg:col-span-7">
+          <div className="space-y-6 lg:col-span-6">
             {!activeReadiness && !analysisResult ? (
               <EditorialCard surface="porcelain" className="space-y-4">
                 <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#047857]">

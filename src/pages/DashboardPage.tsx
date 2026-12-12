@@ -362,19 +362,19 @@ export function DashboardPage() {
       {/* Compact Workspace Header Bar */}
       <header className="flex flex-col justify-between gap-4 border-b border-[#0B1528]/10 pb-6 lg:flex-row lg:items-end">
         <div>
-          <div className="flex flex-wrap items-center gap-2.5">
-            <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-[#047857]">
-              <span className="h-1.5 w-1.5 rounded-full bg-[#047857]" aria-hidden="true" />
-              Citizen Intelligence Workspace
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="inline-flex items-center gap-2 text-sm font-semibold text-[#047857]">
+              <span className="h-2 w-2 rounded-full bg-[#047857]" aria-hidden="true" />
+              Citizen workspace
             </span>
             <StatusBadge tone={syncStatus === 'connected' ? 'emerald' : 'dashed'}>
               {syncBadgeText}
             </StatusBadge>
           </div>
-          <h1 className="mt-2 font-editorial text-3xl font-bold tracking-tight text-[#0B1528] sm:text-4xl lg:text-[44px]">
+          <h1 className="mt-2 font-editorial text-3xl font-bold tracking-tight text-[#0B1528] sm:text-4xl lg:text-[46px]">
             Welcome back, {displayName}.
           </h1>
-          <p className="mt-1.5 max-w-2xl text-sm leading-relaxed text-[#0B1528]/75 sm:text-base">
+          <p className="mt-2 max-w-2xl text-base leading-relaxed text-[#0B1528]/75">
             Track verified scholarship matches, certificate readiness, and preparation stages directly from live Supabase records.
           </p>
         </div>
@@ -418,8 +418,8 @@ export function DashboardPage() {
       )}
 
       {/* Center Main Workspace + Right Collapsible AI Copilot */}
-      <div className="mt-6 grid gap-6 xl:grid-cols-12 xl:items-start">
-        <div className={`space-y-6 ${copilotOpen ? 'xl:col-span-8' : 'xl:col-span-12'}`}>
+      <div className="mt-7 grid gap-8 xl:grid-cols-12 xl:items-start">
+        <div className={`space-y-8 ${copilotOpen ? 'xl:col-span-8' : 'xl:col-span-12'}`}>
           {/* Large Navy Application Readiness Anchor Panel */}
           <EditorialCard surface="navy" className="relative overflow-hidden">
             <img
@@ -467,79 +467,79 @@ export function DashboardPage() {
                 />
               </div>
 
-              <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#F8FAFC]/15 pt-4">
+              <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#F8FAFC]/15 pt-5">
                 <div>
-                  <p className="text-xs uppercase tracking-wider text-[#F8FAFC]/60">Recommended Next Step</p>
-                  <p className="mt-0.5 text-sm font-semibold text-[#F8FAFC]">{nextActionLabel}</p>
+                  <p className="text-xs font-medium text-[#F8FAFC]/65">Recommended next step</p>
+                  <p className="mt-0.5 text-base font-semibold text-[#F8FAFC]">{nextActionLabel}</p>
                 </div>
-                <MagneticButton to={nextActionRoute} variant="primary" className="gap-2 text-xs">
+                <MagneticButton to={nextActionRoute} variant="primary" className="gap-2 px-5 py-2.5 text-sm">
                   <span>Continue</span>
-                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </MagneticButton>
               </div>
             </div>
           </EditorialCard>
 
-          {/* Genuine 4-Metric Bento Grid */}
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {/* Genuine 4-Metric Hairline Strip */}
+          <div className="grid divide-y divide-[#0B1528]/10 rounded-2xl bg-[#0B1528]/[0.025] sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4">
             <Link
               to="/eligibility"
-              className="flex flex-col justify-between rounded-2xl border border-[#0B1528]/12 bg-[#F8FAFC] p-4 transition-colors hover:border-[#047857]"
+              className="flex flex-col justify-between p-5 transition-colors hover:bg-[#047857]/[0.04]"
             >
-              <div className="flex items-center justify-between text-xs font-semibold text-[#0B1528]/65">
+              <div className="flex items-center justify-between text-sm font-semibold text-[#0B1528]/75">
                 <span>Matching Schemes</span>
                 <Scale className="h-4 w-4 text-[#047857]" aria-hidden="true" />
               </div>
-              <p className="mt-2 font-display text-2xl font-bold text-[#0B1528] tabular-nums">
+              <p className="mt-3 font-display text-3xl font-bold text-[#0B1528] tabular-nums">
                 {activeEvaluation ? matchingSchemes.length : '—'}
               </p>
-              <span className="mt-1 text-xs font-medium text-[#047857]">
+              <span className="mt-1.5 text-sm font-medium text-[#047857]">
                 {hasExplicitEvaluation ? 'From rule evaluation →' : 'Evaluate profile →'}
               </span>
             </Link>
 
             <Link
               to="/schemes"
-              className="flex flex-col justify-between rounded-2xl border border-[#0B1528]/12 bg-[#F8FAFC] p-4 transition-colors hover:border-[#047857]"
+              className="flex flex-col justify-between p-5 transition-colors hover:bg-[#047857]/[0.04]"
             >
-              <div className="flex items-center justify-between text-xs font-semibold text-[#0B1528]/65">
+              <div className="flex items-center justify-between text-sm font-semibold text-[#0B1528]/75">
                 <span>Saved Schemes</span>
                 <Bookmark className="h-4 w-4 text-[#047857]" aria-hidden="true" />
               </div>
-              <p className="mt-2 font-display text-2xl font-bold text-[#0B1528] tabular-nums">
+              <p className="mt-3 font-display text-3xl font-bold text-[#0B1528] tabular-nums">
                 {savedSchemeSlugs.length}
               </p>
-              <span className="mt-1 text-xs font-medium text-[#047857]">
+              <span className="mt-1.5 text-sm font-medium text-[#047857]">
                 Confirmed deadlines: {upcomingDeadlinesCount}
               </span>
             </Link>
 
             <Link
               to="/documents"
-              className="flex flex-col justify-between rounded-2xl border border-[#0B1528]/12 bg-[#F8FAFC] p-4 transition-colors hover:border-[#047857]"
+              className="flex flex-col justify-between p-5 transition-colors hover:bg-[#047857]/[0.04]"
             >
-              <div className="flex items-center justify-between text-xs font-semibold text-[#0B1528]/65">
+              <div className="flex items-center justify-between text-sm font-semibold text-[#0B1528]/75">
                 <span>Documents Ready</span>
                 <FileCheck2 className="h-4 w-4 text-[#047857]" aria-hidden="true" />
               </div>
-              <p className="mt-2 font-display text-2xl font-bold text-[#0B1528] tabular-nums">
+              <p className="mt-3 font-display text-3xl font-bold text-[#0B1528] tabular-nums">
                 {docStats.totalDocs > 0 ? `${docStats.completedDocs}/${docStats.totalDocs}` : '0'}
               </p>
-              <span className="mt-1 text-xs font-medium text-[#047857]">Verify files →</span>
+              <span className="mt-1.5 text-sm font-medium text-[#047857]">Verify files →</span>
             </Link>
 
             <Link
               to="/journey"
-              className="flex flex-col justify-between rounded-2xl border border-[#0B1528]/12 bg-[#F8FAFC] p-4 transition-colors hover:border-[#047857]"
+              className="flex flex-col justify-between p-5 transition-colors hover:bg-[#047857]/[0.04]"
             >
-              <div className="flex items-center justify-between text-xs font-semibold text-[#0B1528]/65">
+              <div className="flex items-center justify-between text-sm font-semibold text-[#0B1528]/75">
                 <span>Journey Progress</span>
                 <Calendar className="h-4 w-4 text-[#047857]" aria-hidden="true" />
               </div>
-              <p className="mt-2 font-display text-2xl font-bold text-[#0B1528] tabular-nums">
+              <p className="mt-3 font-display text-3xl font-bold text-[#0B1528] tabular-nums">
                 {completedMilestones}/{totalMilestones}
               </p>
-              <span className="mt-1 text-xs font-medium text-[#047857]">View timeline →</span>
+              <span className="mt-1.5 text-sm font-medium text-[#047857]">View timeline →</span>
             </Link>
           </div>
 
@@ -566,23 +566,23 @@ export function DashboardPage() {
           )}
 
           {/* Real Next Actions */}
-          <section aria-label="Next actions" className="space-y-3">
-            <h2 className="font-display text-lg font-bold text-[#0B1528]">Next Actions</h2>
-            <div className="grid gap-3 sm:grid-cols-3">
+          <section aria-label="Next actions" className="space-y-4">
+            <h2 className="font-display text-xl font-bold text-[#0B1528]">Next Actions</h2>
+            <div className="grid gap-4 sm:grid-cols-3">
               <button
                 type="button"
                 onClick={() => setProfileExpanded(true)}
-                className="flex flex-col justify-between rounded-2xl border border-[#0B1528]/12 bg-[#F8FAFC] p-4 text-left hover:border-[#047857] cursor-pointer"
+                className="flex flex-col justify-between rounded-2xl bg-[#0B1528]/[0.03] p-5 text-left transition-colors hover:bg-[#047857]/[0.06] cursor-pointer"
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold uppercase text-[#047857]">01 · Profile</span>
+                  <span className="text-sm font-semibold text-[#047857]">Profile</span>
                   {profileMissingFields.length === 0 ? (
                     <CheckCircle2 className="h-4 w-4 text-[#047857]" aria-hidden="true" />
                   ) : (
                     <AlertCircle className="h-4 w-4 text-[#0B1528]/65" aria-hidden="true" />
                   )}
                 </div>
-                <p className="mt-2 text-sm font-semibold text-[#0B1528]">
+                <p className="mt-2.5 text-base font-semibold text-[#0B1528]">
                   {profileMissingFields.length > 0
                     ? `Complete ${profileMissingFields[0]}`
                     : 'Profile complete'}
@@ -591,26 +591,26 @@ export function DashboardPage() {
 
               <Link
                 to="/eligibility"
-                className="flex flex-col justify-between rounded-2xl border border-[#0B1528]/12 bg-[#F8FAFC] p-4 hover:border-[#047857]"
+                className="flex flex-col justify-between rounded-2xl bg-[#0B1528]/[0.03] p-5 transition-colors hover:bg-[#047857]/[0.06]"
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold uppercase text-[#047857]">02 · Rules</span>
+                  <span className="text-sm font-semibold text-[#047857]">Eligibility rules</span>
                   <Scale className="h-4 w-4 text-[#0B1528]/65" aria-hidden="true" />
                 </div>
-                <p className="mt-2 text-sm font-semibold text-[#0B1528]">
+                <p className="mt-2.5 text-base font-semibold text-[#0B1528]">
                   {hasExplicitEvaluation ? 'Review rule breakdown →' : 'Run Eligibility Wizard →'}
                 </p>
               </Link>
 
               <Link
                 to="/documents"
-                className="flex flex-col justify-between rounded-2xl border border-[#0B1528]/12 bg-[#F8FAFC] p-4 hover:border-[#047857]"
+                className="flex flex-col justify-between rounded-2xl bg-[#0B1528]/[0.03] p-5 transition-colors hover:bg-[#047857]/[0.06]"
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold uppercase text-[#047857]">03 · Files</span>
+                  <span className="text-sm font-semibold text-[#047857]">Documents</span>
                   <FileCheck2 className="h-4 w-4 text-[#0B1528]/65" aria-hidden="true" />
                 </div>
-                <p className="mt-2 text-sm font-semibold text-[#0B1528]">
+                <p className="mt-2.5 text-base font-semibold text-[#0B1528]">
                   Inspect required certificates →
                 </p>
               </Link>

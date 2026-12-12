@@ -23,7 +23,7 @@ export function GovernmentIntelligenceSection() {
   const { language, t } = useLanguage()
   const { prefersReducedMotion } = useMotionPreference()
   const sectionRef = useRef<HTMLElement | null>(null)
-  const coreCardRef = useRef<HTMLDivElement | null>(null)
+  const coreWrapRef = useRef<HTMLDivElement | null>(null)
   const [hoveredTerm, setHoveredTerm] = useState<string>('Scholarships')
   const [cursorTilt, setCursorTilt] = useState({ x: 0, y: 0 })
 
@@ -37,12 +37,12 @@ export function GovernmentIntelligenceSection() {
     const ctx = gsap.context(() => {
       gsap.fromTo(
         '.civic-term-node',
-        { opacity: 0, y: 16 },
+        { opacity: 0, y: 14 },
         {
           opacity: 1,
           y: 0,
-          duration: 0.5,
-          stagger: 0.055,
+          duration: 0.45,
+          stagger: 0.05,
           ease: 'power3.out',
           scrollTrigger: {
             trigger: section,
@@ -52,10 +52,10 @@ export function GovernmentIntelligenceSection() {
         },
       )
 
-      if (coreCardRef.current) {
+      if (coreWrapRef.current) {
         gsap.fromTo(
-          coreCardRef.current,
-          { scale: 0.94, opacity: 0.85 },
+          coreWrapRef.current,
+          { scale: 0.92, opacity: 0.85 },
           {
             scale: 1,
             opacity: 1,
@@ -75,8 +75,8 @@ export function GovernmentIntelligenceSection() {
   }, [prefersReducedMotion])
 
   const handleCorePointer = (e: React.PointerEvent<HTMLDivElement>) => {
-    if (prefersReducedMotion || !coreCardRef.current) return
-    const rect = coreCardRef.current.getBoundingClientRect()
+    if (prefersReducedMotion || !coreWrapRef.current) return
+    const rect = coreWrapRef.current.getBoundingClientRect()
     const x = ((e.clientX - rect.left) / rect.width - 0.5) * 2
     const y = ((e.clientY - rect.top) / rect.height - 0.5) * 2
     setCursorTilt({ x, y })
@@ -88,32 +88,32 @@ export function GovernmentIntelligenceSection() {
     <section
       ref={sectionRef}
       aria-label="Civic Intelligence Architecture"
-      className="relative overflow-hidden border-t border-[#0B1528]/10 bg-[#F8FAFC] py-20 text-[#0B1528] sm:py-28"
+      className="relative overflow-hidden border-t border-[#0B1528]/10 bg-[#F8FAFC] py-16 text-[#0B1528] sm:py-22"
     >
       <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10">
-        <div className="grid items-center gap-12 lg:grid-cols-12 lg:gap-16">
-          {/* Left: Porcelain Editorial Serif + Interactive Constellation */}
+        <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
+          {/* Left: Porcelain Editorial Typographic Constellation */}
           <div className="space-y-6 lg:col-span-6">
             <div>
-              <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-[#047857]">
+              <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-[#047857]">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#047857]" aria-hidden="true" />
-                {t.intelligence.eyebrow}
+                {t.intelligence.eyebrow.replace(/^\d+\s*\/\s*/, '')}
               </p>
               <h2
                 className={`mt-3 font-bold tracking-tight text-[#0B1528] ${
                   isIndic
                     ? 'font-display text-3xl sm:text-4xl'
-                    : 'font-editorial text-4xl sm:text-5xl lg:text-[54px] lg:leading-[1.04]'
+                    : 'font-editorial text-4xl sm:text-5xl lg:text-[56px] lg:leading-[1.04]'
                 }`}
               >
                 {t.intelligence.heading}
               </h2>
-              <p className="mt-4 max-w-xl text-base leading-relaxed text-[#0B1528]/75 sm:text-[17px]">
+              <p className="mt-4 max-w-xl text-base leading-relaxed text-[#0B1528]/75 sm:text-lg">
                 {t.intelligence.description}
               </p>
             </div>
 
-            <div className="rounded-2xl border border-[#0B1528]/12 bg-[#F8FAFC] p-5 shadow-xs sm:p-6">
+            <div className="space-y-4 border-t border-[#0B1528]/10 pt-5">
               <div className="flex flex-wrap gap-2.5 sm:gap-3">
                 {WORD_CLOUD_TERMS.map((item) => {
                   const isActive = hoveredTerm === item.label
@@ -124,12 +124,10 @@ export function GovernmentIntelligenceSection() {
                       to={dest?.route ?? '/schemes'}
                       onMouseEnter={() => setHoveredTerm(item.label)}
                       onFocus={() => setHoveredTerm(item.label)}
-                      className={`civic-term-node inline-flex items-center rounded-xl border px-3.5 py-2.5 text-sm font-semibold transition-all duration-200 ${
+                      className={`civic-term-node inline-flex items-center rounded-xl border px-4 py-2.5 text-sm font-semibold transition-all duration-200 ${
                         isActive
                           ? 'border-[#047857] bg-[#047857] text-[#F8FAFC] shadow-sm'
-                          : item.emphasis === 'emerald'
-                            ? 'border-[#047857]/35 bg-[#047857]/[0.06] text-[#0B1528] hover:border-[#047857]'
-                            : 'border-[#0B1528]/15 bg-[#F8FAFC] text-[#0B1528] hover:border-[#0B1528]/40'
+                          : 'border-[#0B1528]/15 bg-[#F8FAFC] text-[#0B1528] hover:border-[#047857]'
                       }`}
                     >
                       {item.label}
@@ -138,13 +136,11 @@ export function GovernmentIntelligenceSection() {
                 })}
               </div>
 
-              <div className="mt-5 flex flex-col items-start justify-between gap-3 border-t border-[#0B1528]/10 pt-4 sm:flex-row sm:items-center">
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#047857]">
-                    {hoveredTerm}
-                  </p>
-                  <p className="mt-0.5 text-sm text-[#0B1528]/80">{activeInfo.note}</p>
-                </div>
+              <div className="flex flex-col items-start justify-between gap-2 pt-2 sm:flex-row sm:items-center">
+                <p className="text-sm text-[#0B1528]/80">
+                  <strong className="font-semibold text-[#047857]">{hoveredTerm}: </strong>
+                  {activeInfo.note}
+                </p>
                 <Link
                   to={activeInfo.route}
                   className="inline-flex shrink-0 items-center gap-1.5 text-xs font-semibold text-[#0B1528] hover:text-[#047857]"
@@ -156,47 +152,37 @@ export function GovernmentIntelligenceSection() {
             </div>
           </div>
 
-          {/* Right: Architectural 3D AI Intelligence Core Visual + Interactive Ring */}
+          {/* Right: Enlarged Frameless Circular Sculptural Intelligence Sphere */}
           <div className="lg:col-span-6">
             <div
-              ref={coreCardRef}
+              ref={coreWrapRef}
               onPointerMove={handleCorePointer}
               onPointerLeave={() => setCursorTilt({ x: 0, y: 0 })}
-              className="relative aspect-square max-h-[500px] w-full overflow-hidden rounded-3xl border border-[#0B1528] bg-[#0B1528] shadow-2xl mx-auto"
+              className="relative mx-auto aspect-square w-full max-w-[540px]"
               style={{
                 transform: prefersReducedMotion
                   ? undefined
-                  : `perspective(1000px) rotateY(${cursorTilt.x * 3.5}deg) rotateX(${-cursorTilt.y * 3.5}deg)`,
+                  : `perspective(1000px) rotateY(${cursorTilt.x * 4}deg) rotateX(${-cursorTilt.y * 4}deg)`,
                 transition: 'transform 180ms ease-out',
               }}
             >
               <img
                 src="/assets/visuals/ai-intelligence-core.webp"
-                alt="3D translucent crystalline geodesic AI core with emerald light filaments"
-                className="h-full w-full object-cover object-center"
+                alt="Enlarged 3D crystalline geodesic AI intelligence core"
+                className="h-full w-full rounded-full object-cover object-center shadow-2xl"
                 style={{
-                  transform: prefersReducedMotion
-                    ? undefined
-                    : `scale(1.04) translate(${cursorTilt.x * -10}px, ${cursorTilt.y * -10}px)`,
-                  transition: 'transform 220ms ease-out',
+                  WebkitMaskImage:
+                    'radial-gradient(circle, black 56%, rgba(0,0,0,0.9) 70%, transparent 98%)',
+                  maskImage:
+                    'radial-gradient(circle, black 56%, rgba(0,0,0,0.9) 70%, transparent 98%)',
                 }}
               />
-
-              {/* Subtle Interactive Ring Overlay */}
               <div
                 aria-hidden="true"
-                className={`pointer-events-none absolute inset-10 rounded-full border border-[#047857]/35 ${
-                  prefersReducedMotion ? '' : 'animate-[spin_40s_linear_infinite]'
+                className={`pointer-events-none absolute inset-4 rounded-full border border-[#047857]/35 ${
+                  prefersReducedMotion ? '' : 'animate-[spin_42s_linear_infinite]'
                 }`}
               />
-
-              <div className="pointer-events-none absolute bottom-4 left-5 right-5 flex items-center justify-between text-xs text-[#F8FAFC]/80">
-                <span className="inline-flex items-center gap-2">
-                  <span className="h-2 w-2 rounded-full bg-[#047857]" aria-hidden="true" />
-                  <span>Verified Civic Knowledge Core</span>
-                </span>
-                <span className="font-mono text-xs text-[#F8FAFC]/65">{hoveredTerm}</span>
-              </div>
             </div>
           </div>
         </div>

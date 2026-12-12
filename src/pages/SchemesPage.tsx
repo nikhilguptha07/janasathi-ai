@@ -319,7 +319,7 @@ export function SchemesPage() {
                         type="button"
                         onClick={() => void toggleSavedScheme(scheme.slug, scheme.id)}
                         aria-label={isSaved ? `Remove ${scheme.title} from saved schemes` : `Save ${scheme.title}`}
-                        className={`inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border transition-colors cursor-pointer ${
+                        className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border transition-colors cursor-pointer ${
                           isSaved
                             ? 'border-[#047857] bg-[#047857] text-[#F8FAFC]'
                             : 'border-[#0B1528]/15 text-[#0B1528]/70 hover:border-[#047857] hover:text-[#047857]'
@@ -330,35 +330,42 @@ export function SchemesPage() {
                     </div>
 
                     <div>
-                      <p className="text-xs font-medium text-[#0B1528]/65">{scheme.ministry_name}</p>
-                      <h2 className="mt-1 font-display text-lg font-bold leading-snug text-[#0B1528]">
+                      <p className="text-xs font-medium text-[#0B1528]/60 line-clamp-1">
+                        {scheme.ministry_name}
+                      </p>
+                      <h2 className="mt-1.5 font-display text-lg font-bold leading-snug text-[#0B1528] sm:text-xl">
                         <Link to={`/schemes/${scheme.slug}`} className="hover:text-[#047857]">
                           {scheme.title}
                         </Link>
                       </h2>
                     </div>
 
-                    <p className="text-sm leading-relaxed text-[#0B1528]/75 line-clamp-3">
+                    <p className="text-sm leading-relaxed text-[#0B1528]/75 line-clamp-2">
                       {tx(scheme.summary)}
                     </p>
 
-                    <div className="rounded-xl border border-[#047857]/25 bg-[#047857]/[0.05] p-3.5">
-                      <p className="text-xs font-semibold uppercase tracking-wider text-[#047857]">
+                    <div className="rounded-xl bg-[#047857]/[0.06] p-4">
+                      <p className="text-xs font-semibold text-[#047857]">
                         {t.schemesPage.benefitsLabel}
                       </p>
-                      <p className="mt-1 text-xs font-semibold leading-relaxed text-[#0B1528] line-clamp-2">
+                      <p className="mt-1 text-sm font-bold leading-snug text-[#0B1528] line-clamp-2">
                         {tx(scheme.benefits_summary)}
                       </p>
                     </div>
                   </div>
 
-                  <div className="mt-5 space-y-3 border-t border-[#0B1528]/10 pt-4">
-                    <div className="flex items-center justify-between gap-2 text-xs text-[#0B1528]/75">
-                      <span className="inline-flex items-center gap-1.5">
-                        <Calendar className="h-3.5 w-3.5 text-[#047857]" aria-hidden="true" />
+                  <div className="mt-6 space-y-3.5 border-t border-[#0B1528]/10 pt-4">
+                    <div className="flex items-start justify-between gap-3 text-xs text-[#0B1528]/75">
+                      <span className="inline-flex shrink-0 items-center gap-1.5 font-medium">
+                        <Calendar className="h-4 w-4 text-[#047857]" aria-hidden="true" />
                         <span>{t.schemesPage.deadlineLabel}</span>
                       </span>
-                      <span className={deadlineInfo.isConfirmed ? 'font-semibold text-[#0B1528]' : 'text-[#0B1528]/65'}>
+                      <span
+                        title={deadlineInfo.text}
+                        className={`line-clamp-2 text-right ${
+                          deadlineInfo.isConfirmed ? 'font-semibold text-[#0B1528]' : 'text-[#0B1528]/65'
+                        }`}
+                      >
                         {deadlineInfo.text}
                       </span>
                     </div>
@@ -366,19 +373,19 @@ export function SchemesPage() {
                     <div className="flex items-center justify-between gap-3 pt-1">
                       <Link
                         to={`/schemes/${scheme.slug}`}
-                        className="inline-flex items-center gap-1.5 rounded-lg bg-[#047857] px-3.5 py-2 text-xs font-semibold text-[#F8FAFC] transition-colors hover:bg-[#047857]/90"
+                        className="inline-flex items-center gap-2 rounded-xl bg-[#047857] px-4 py-2.5 text-sm font-semibold text-[#F8FAFC] transition-colors hover:bg-[#0B1528]"
                       >
                         <span>{t.schemesPage.viewDetails}</span>
-                        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                        <ArrowRight className="h-4 w-4" aria-hidden="true" />
                       </Link>
                       <a
                         href={scheme.official_page_url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-xs font-semibold text-[#0B1528] hover:text-[#047857]"
+                        className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#0B1528] hover:text-[#047857]"
                       >
                         <span>{t.schemesPage.officialPortal}</span>
-                        <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                        <ExternalLink className="h-4 w-4" aria-hidden="true" />
                       </a>
                     </div>
                   </div>
@@ -406,7 +413,7 @@ export function SchemesPage() {
 
         {/* Compact Official Portals Reference */}
         <section aria-label="Verified government source directories" className="border-t border-[#0B1528]/10 pt-6">
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#0B1528]/65">
+          <p className="text-sm font-semibold text-[#0B1528]/70">
             Official Government Portals Referenced
           </p>
           <div className="mt-3 flex flex-wrap gap-3">

@@ -9,8 +9,8 @@ gsap.registerPlugin(ScrollTrigger)
 
 const RIBBONS = [
   { word: 'DISCOVER', direction: -1, position: 'top-3 sm:top-4 -rotate-2', variant: 'navy' as const },
-  { word: 'UNDERSTAND', direction: 1, position: 'top-16 sm:top-[4.5rem] -rotate-2', variant: 'emerald' as const },
-  { word: 'EMPOWER', direction: -1, position: 'bottom-16 sm:bottom-[4.5rem] rotate-2', variant: 'emerald' as const },
+  { word: 'UNDERSTAND', direction: 1, position: 'top-18 sm:top-[5.25rem] -rotate-2', variant: 'emerald' as const },
+  { word: 'EMPOWER', direction: -1, position: 'bottom-18 sm:bottom-[5.25rem] rotate-2', variant: 'emerald' as const },
   { word: 'TRANSFORM', direction: 1, position: 'bottom-3 sm:bottom-4 rotate-2', variant: 'navy' as const },
 ]
 
@@ -62,13 +62,13 @@ export function NextStepSection() {
           <div
             key={ribbon.word}
             aria-hidden="true"
-            className={`diagonal-ribbon-${idx} pointer-events-none absolute -left-[12%] -right-[12%] select-none overflow-hidden py-2 sm:py-2.5 ${ribbon.position} ${
+            className={`diagonal-ribbon-${idx} pointer-events-none absolute -left-[12%] -right-[12%] select-none overflow-hidden py-3 sm:py-3.5 ${ribbon.position} ${
               ribbon.variant === 'emerald'
-                ? 'border-y border-[#047857]/60 bg-[#047857]/20 text-[#F8FAFC]/80'
-                : 'border-y border-[#F8FAFC]/15 bg-[#F8FAFC]/5 text-[#F8FAFC]/55'
+                ? 'border-y border-[#047857]/70 bg-[#047857]/25 text-[#F8FAFC]/90'
+                : 'border-y border-[#F8FAFC]/20 bg-[#F8FAFC]/[0.07] text-[#F8FAFC]/70'
             }`}
           >
-            <p className="whitespace-nowrap font-display text-xs font-bold uppercase tracking-[0.26em] sm:text-sm">
+            <p className="whitespace-nowrap font-display text-base font-extrabold uppercase tracking-[0.22em] sm:text-xl lg:text-2xl">
               {repeatedText}
             </p>
           </div>

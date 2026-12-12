@@ -50,8 +50,8 @@ export function PurposeSection() {
           {/* Left Narrative */}
           <div className="space-y-6 lg:col-span-6">
             <div>
-              <span className="inline-flex items-center gap-2 rounded-full border border-[#047857]/60 bg-[#047857]/20 px-3 py-1 text-xs font-semibold uppercase tracking-[0.12em] text-[#F8FAFC]">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#047857]" aria-hidden="true" />
+              <span className="inline-flex items-center gap-2 text-sm font-semibold" style={{ color: 'color-mix(in srgb, #047857 52%, #F8FAFC 48%)' }}>
+                <span className="h-2 w-2 rounded-full bg-[#047857]" aria-hidden="true" />
                 {cleanEyebrow}
               </span>
 
@@ -59,26 +59,26 @@ export function PurposeSection() {
                 className={`mt-4 font-bold tracking-tight text-[#F8FAFC] ${
                   isIndic
                     ? 'font-display text-3xl sm:text-4xl'
-                    : 'font-editorial text-4xl sm:text-5xl lg:text-[54px] lg:leading-[1.06]'
+                    : 'font-editorial text-4xl sm:text-5xl lg:text-[56px] lg:leading-[1.06]'
                 }`}
               >
                 {t.purpose.heading}
               </h2>
 
-              <p className="mt-4 text-lg leading-relaxed text-[#F8FAFC]/90">
+              <p className="mt-5 text-lg leading-relaxed text-[#F8FAFC]/90 sm:text-xl">
                 {t.purpose.lead}
               </p>
 
-              <p className="mt-3 text-base leading-relaxed text-[#F8FAFC]/75">
+              <p className="mt-3 text-base leading-relaxed text-[#F8FAFC]/75 sm:text-lg">
                 {t.purpose.body}
               </p>
             </div>
 
-            <div className="grid gap-4 border-t border-[#F8FAFC]/15 pt-6 sm:grid-cols-3">
+            <div className="grid gap-5 border-t border-[#F8FAFC]/15 pt-7 sm:grid-cols-3">
               {t.purpose.pillars.map((pillar) => (
-                <div key={pillar.title} className="border-l-2 border-[#047857] pl-3.5">
-                  <h3 className="text-sm font-semibold text-[#F8FAFC]">{pillar.title}</h3>
-                  <p className="mt-1.5 text-xs leading-relaxed text-[#F8FAFC]/75">
+                <div key={pillar.title} className="border-l-2 border-[#047857] pl-4">
+                  <h3 className="text-base font-semibold text-[#F8FAFC]">{pillar.title}</h3>
+                  <p className="mt-1.5 text-sm leading-relaxed text-[#F8FAFC]/75">
                     {pillar.detail}
                   </p>
                 </div>

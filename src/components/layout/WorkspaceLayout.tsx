@@ -36,6 +36,8 @@ export function WorkspaceLayout() {
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false)
   const lenisRef = useRef<Lenis | null>(null)
 
+  const isDedicatedChatRoute = location.pathname === '/assistant'
+
   const workspaceLinks = [
     { to: '/dashboard', label: t.nav.dashboard, icon: LayoutDashboard },
     { to: '/schemes', label: t.nav.schemes, icon: Compass },
@@ -51,7 +53,7 @@ export function WorkspaceLayout() {
   }, [location.pathname])
 
   useEffect(() => {
-    if (prefersReducedMotion) return
+    if (prefersReducedMotion || isDedicatedChatRoute) return
     const lenis = new Lenis({ duration: 0.95, smoothWheel: true, touchMultiplier: 1.1 })
     lenisRef.current = lenis
     let rafId = 0
@@ -65,7 +67,7 @@ export function WorkspaceLayout() {
       lenis.destroy()
       lenisRef.current = null
     }
-  }, [prefersReducedMotion])
+  }, [prefersReducedMotion, isDedicatedChatRoute])
 
   useEffect(() => {
     if (lenisRef.current) {
@@ -93,22 +95,20 @@ export function WorkspaceLayout() {
 
   const renderSidebarContent = () => (
     <div className="flex h-full flex-col justify-between">
-      {/* Brand + Nav Links */}
+      {/* Brand + Enlarged Primary Navigation */}
       <div className="space-y-6 p-5">
-        <div className="flex items-center justify-between gap-2">
-          <Link to="/" className="group flex items-center gap-2.5 text-[#F8FAFC]">
-            <IrisLogo size={32} surface="navy" className="shrink-0" />
-            <div>
-              <span className="block font-display text-sm font-bold tracking-[0.06em] text-[#F8FAFC]">
-                {t.brandName}
-              </span>
-              <span className="block text-xs text-[#F8FAFC]/55">Citizen Workspace</span>
-            </div>
-          </Link>
-        </div>
+        <Link to="/" className="group flex items-center gap-3 text-[#F8FAFC]">
+          <IrisLogo size={34} surface="navy" className="shrink-0" />
+          <div>
+            <span className="block font-display text-[15px] font-bold tracking-[0.06em] text-[#F8FAFC]">
+              {t.brandName}
+            </span>
+            <span className="block text-xs text-[#F8FAFC]/60">Citizen Workspace</span>
+          </div>
+        </Link>
 
         <nav aria-label="Workspace Navigation">
-          <ul className="space-y-1">
+          <ul className="space-y-1.5">
             {workspaceLinks.map((item) => {
               const Icon = item.icon
               return (
@@ -116,14 +116,14 @@ export function WorkspaceLayout() {
                   <NavLink
                     to={item.to}
                     className={({ isActive }) =>
-                      `flex min-h-[42px] items-center gap-3 rounded-xl px-3.5 py-2 text-sm font-medium transition-colors ${
+                      `flex min-h-[44px] items-center gap-3.5 rounded-xl px-4 py-2.5 text-[15px] font-medium transition-colors ${
                         isActive
                           ? 'bg-[#047857] font-semibold text-[#F8FAFC] shadow-xs'
-                          : 'text-[#F8FAFC]/75 hover:bg-[#F8FAFC]/[0.08] hover:text-[#F8FAFC]'
+                          : 'text-[#F8FAFC]/80 hover:bg-[#F8FAFC]/[0.08] hover:text-[#F8FAFC]'
                       }`
                     }
                   >
-                    <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <Icon className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
                     <span className="truncate">{item.label}</span>
                   </NavLink>
                 </li>
@@ -133,7 +133,7 @@ export function WorkspaceLayout() {
         </nav>
       </div>
 
-      {/* Lower Sculptural Iris Ambiance + Language + Auth Dock */}
+      {/* Lower Sculptural Iris Artwork + Language + Auth Dock */}
       <div className="relative flex flex-col justify-end overflow-hidden border-t border-[#F8FAFC]/10 px-5 pb-5 pt-4">
         <div
           aria-hidden="true"
@@ -142,18 +142,17 @@ export function WorkspaceLayout() {
           <img
             src="/assets/visuals/sculptural-iris.webp"
             alt=""
-            className="h-full w-full object-cover opacity-85 mix-blend-lighten"
+            className="h-full w-full object-cover opacity-90 mix-blend-lighten"
           />
         </div>
 
-        {/* Language Segmented Pill */}
         <div className="space-y-2">
-          <div className="flex items-center justify-between text-xs text-[#F8FAFC]/60">
+          <div className="flex items-center justify-between text-xs text-[#F8FAFC]/65">
             <span className="inline-flex items-center gap-1.5">
               <Globe className="h-3.5 w-3.5 text-[#047857]" aria-hidden="true" />
               <span>Language</span>
             </span>
-            <Link to="/" className="inline-flex items-center gap-1 text-[#F8FAFC]/70 hover:text-[#F8FAFC]">
+            <Link to="/" className="inline-flex items-center gap-1 text-[#F8FAFC]/75 hover:text-[#F8FAFC]">
               <span>Home</span>
               <ExternalLink className="h-3 w-3" aria-hidden="true" />
             </Link>
@@ -178,12 +177,11 @@ export function WorkspaceLayout() {
           </div>
         </div>
 
-        {/* Session Footer */}
         <div className="mt-3.5 flex items-center justify-between gap-2 border-t border-[#F8FAFC]/10 pt-3">
           <div className="min-w-0">
             <p className="truncate text-xs font-semibold text-[#F8FAFC]">{citizenLabel}</p>
-            <p className="text-xs text-[#F8FAFC]/55">
-              {isAuthenticated ? 'Authenticated RLS' : 'Public Guest Mode'}
+            <p className="text-xs text-[#F8FAFC]/60">
+              {isAuthenticated ? 'Signed in' : 'Guest mode'}
             </p>
           </div>
 
@@ -199,7 +197,7 @@ export function WorkspaceLayout() {
           ) : (
             <Link
               to="/login"
-              className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-[#047857] px-3 text-xs font-semibold text-[#F8FAFC] transition-colors hover:bg-[#047857]/90"
+              className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-[#047857] px-3.5 text-xs font-semibold text-[#F8FAFC] transition-colors hover:bg-[#047857]/90"
             >
               <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{t.nav.login}</span>
@@ -219,7 +217,7 @@ export function WorkspaceLayout() {
         Skip to workspace content
       </a>
 
-      {/* Desktop Midnight Navy Navigation Sidebar */}
+      {/* Desktop Midnight Navy Sidebar */}
       <aside
         aria-label="Application Sidebar"
         className="sticky top-0 hidden h-screen w-[256px] shrink-0 overflow-y-auto border-r border-[#F8FAFC]/10 bg-[#0B1528] text-[#F8FAFC] lg:block xl:w-[272px]"
@@ -227,8 +225,8 @@ export function WorkspaceLayout() {
         {renderSidebarContent()}
       </aside>
 
-      {/* Mobile & Tablet Top Header Bar */}
-      <header className="sticky top-0 z-40 flex h-16 items-center justify-between border-b border-[#F8FAFC]/10 bg-[#0B1528] px-4 text-[#F8FAFC] lg:hidden">
+      {/* Mobile Top Header */}
+      <header className="sticky top-0 z-40 flex h-16 shrink-0 items-center justify-between border-b border-[#F8FAFC]/10 bg-[#0B1528] px-4 text-[#F8FAFC] lg:hidden">
         <Link to="/" className="flex items-center gap-2.5 text-[#F8FAFC]">
           <IrisLogo size={28} surface="navy" />
           <span className="font-display text-sm font-bold tracking-[0.06em]">{t.brandName}</span>
@@ -263,7 +261,7 @@ export function WorkspaceLayout() {
         </div>
       </header>
 
-      {/* Mobile Slide-Over Midnight Navy Navigation Drawer */}
+      {/* Mobile Slide-Over Navigation Drawer */}
       <AnimatePresence>
         {mobileDrawerOpen && (
           <div className="fixed inset-0 z-50 flex lg:hidden">
@@ -287,35 +285,38 @@ export function WorkspaceLayout() {
         )}
       </AnimatePresence>
 
-      {/* Main Spacious Porcelain Content Canvas */}
+      {/* Main Content Area */}
       <div className="flex min-w-0 flex-1 flex-col bg-[#F8FAFC]">
         <main id="main-content" className="flex-1">
           <motion.div
             key={location.pathname}
             initial={prefersReducedMotion ? false : { opacity: 0 }}
             animate={{ opacity: 1 }}
-            transition={{ duration: prefersReducedMotion ? 0 : 0.22, ease: 'easeOut' }}
+            transition={{ duration: prefersReducedMotion ? 0 : 0.2, ease: 'easeOut' }}
+            className={isDedicatedChatRoute ? 'h-full' : undefined}
           >
             <Outlet />
           </motion.div>
         </main>
 
-        <footer className="border-t border-[#0B1528]/10 bg-[#F8FAFC] px-6 py-4 text-xs text-[#0B1528]/65 lg:px-10">
-          <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3">
-            <span>{t.footer.disclaimer}</span>
-            <div className="flex flex-wrap items-center gap-4">
-              <Link to="/about" className="font-medium hover:text-[#047857]">
-                {t.footer.about}
-              </Link>
-              <Link to="/privacy" className="font-medium hover:text-[#047857]">
-                {t.footer.privacy}
-              </Link>
-              <Link to="/" className="font-medium hover:text-[#047857]">
-                Public Home
-              </Link>
+        {!isDedicatedChatRoute && (
+          <footer className="border-t border-[#0B1528]/10 bg-[#F8FAFC] px-6 py-4 text-xs text-[#0B1528]/65 lg:px-10">
+            <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3">
+              <span>{t.footer.disclaimer}</span>
+              <div className="flex flex-wrap items-center gap-4">
+                <Link to="/about" className="font-medium hover:text-[#047857]">
+                  {t.footer.about}
+                </Link>
+                <Link to="/privacy" className="font-medium hover:text-[#047857]">
+                  {t.footer.privacy}
+                </Link>
+                <Link to="/" className="font-medium hover:text-[#047857]">
+                  Public Home
+                </Link>
+              </div>
             </div>
-          </div>
-        </footer>
+          </footer>
+        )}
       </div>
     </div>
   )

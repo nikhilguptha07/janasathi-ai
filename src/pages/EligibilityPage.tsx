@@ -109,7 +109,7 @@ const VERDICT_TONE: Record<SchemeVerdict, 'emerald' | 'dashed' | 'navy'> = {
 }
 
 const CREAM_INPUT_CLASS =
-  'mt-1.5 w-full rounded-xl border border-[#0B1528]/20 bg-[#F8FAFC] px-3.5 py-2.5 text-sm text-[#0B1528] placeholder:text-[#0B1528]/45 focus:border-[#047857] focus:outline-none'
+  'mt-2 w-full min-h-[48px] rounded-xl border border-[#0B1528]/20 bg-[#F8FAFC] px-4 py-3 text-base text-[#0B1528] placeholder:text-[#0B1528]/45 focus:border-[#047857] focus:outline-none'
 
 function parseOptionalNumber(raw: string): number | null {
   const trimmed = raw.trim()
@@ -134,9 +134,9 @@ function TriStateToggle({
   onChange: (next: string) => void
 }) {
   return (
-    <div className="flex flex-col justify-between gap-2 rounded-xl border border-[#0B1528]/20 bg-[#F8FAFC] p-3">
-      <span className="text-xs font-semibold leading-snug text-[#0B1528]">{label}</span>
-      <div className="grid grid-cols-3 gap-1.5" role="group" aria-label={label}>
+    <div className="flex flex-col justify-between gap-2.5 rounded-xl border border-[#0B1528]/18 bg-[#F8FAFC] p-4">
+      <span className="text-sm font-semibold leading-snug text-[#0B1528]">{label}</span>
+      <div className="grid grid-cols-3 gap-2" role="group" aria-label={label}>
         {(
           [
             { id: 'yes', text: 'Yes' },
@@ -151,7 +151,7 @@ function TriStateToggle({
               type="button"
               onClick={() => onChange(opt.id)}
               aria-pressed={active}
-              className={`rounded-lg border px-2 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
+              className={`min-h-[40px] rounded-lg border px-3 py-2 text-sm font-semibold transition-colors cursor-pointer ${
                 active
                   ? opt.id === 'yes'
                     ? 'border-[#047857] bg-[#047857] text-[#F8FAFC]'
@@ -445,16 +445,16 @@ export function EligibilityPage() {
             </div>
 
             {/* Connected Four-Step Progress Track */}
-            <div className="space-y-3">
+            <div className="space-y-4">
               <div className="relative flex items-center justify-between px-2">
                 <div
                   aria-hidden="true"
-                  className="absolute left-5 right-5 top-4 h-0.5 bg-[#0B1528]/15"
+                  className="absolute left-6 right-6 top-5 h-1 rounded-full bg-[#0B1528]/12"
                 />
                 <div
                   aria-hidden="true"
-                  style={{ width: `calc(${((currentStep) / (WIZARD_STEPS.length - 1)) * 100}% - 1.25rem)` }}
-                  className="absolute left-5 top-4 h-0.5 bg-[#047857] transition-all duration-300"
+                  style={{ width: `calc(${((currentStep) / (WIZARD_STEPS.length - 1)) * 100}% - 1.5rem)` }}
+                  className="absolute left-6 top-5 h-1 rounded-full bg-[#047857] transition-all duration-300"
                 />
                 {WIZARD_STEPS.map((st) => {
                   const active = currentStep === st.id
@@ -469,7 +469,7 @@ export function EligibilityPage() {
                       className="relative z-10 flex flex-col items-center gap-1.5 cursor-pointer"
                     >
                       <span
-                        className={`flex h-8 w-8 items-center justify-center rounded-full border-2 text-xs font-bold transition-colors ${
+                        className={`flex h-10 w-10 items-center justify-center rounded-full border-2 text-sm font-bold transition-colors ${
                           active
                             ? 'border-[#047857] bg-[#047857] text-[#F8FAFC]'
                             : done
@@ -484,17 +484,17 @@ export function EligibilityPage() {
                 })}
               </div>
 
-              <div className="flex items-center justify-between rounded-xl border border-[#0B1528]/10 bg-[#0B1528]/[0.03] px-3.5 py-2 text-xs">
-                <span className="font-semibold text-[#0B1528]">
+              <div className="flex items-center justify-between rounded-xl bg-[#047857]/[0.06] px-4 py-3">
+                <span className="font-display text-base font-bold text-[#0B1528]">
                   Step {WIZARD_STEPS[currentStep]?.code}: {WIZARD_STEPS[currentStep]?.label}
                 </span>
-                <span className="font-mono text-xs text-[#047857]">
+                <span className="font-mono text-sm font-bold text-[#047857]">
                   {Math.round(stepProgressPct)}%
                 </span>
               </div>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-5">
+            <form onSubmit={handleSubmit} className="space-y-6">
               <AnimatePresence mode="wait">
                 {currentStep === 0 && (
                   <motion.div
@@ -503,13 +503,16 @@ export function EligibilityPage() {
                     animate={{ opacity: 1, x: 0 }}
                     exit={prefersReducedMotion ? undefined : { opacity: 0, x: -10 }}
                     transition={{ duration: prefersReducedMotion ? 0 : 0.18 }}
-                    className="space-y-4"
+                    className="space-y-5"
                   >
+                    <p className="text-base font-medium leading-relaxed text-[#0B1528]/80">
+                      Where do you reside, and which demographic details apply to your application?
+                    </p>
                     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                       <div>
                         <label
                           htmlFor="elig-age"
-                          className="block text-xs font-bold uppercase tracking-wider text-[#047857]"
+                          className="block text-sm font-semibold text-[#0B1528]"
                         >
                           Age (Years)
                         </label>
@@ -528,7 +531,7 @@ export function EligibilityPage() {
                       <div>
                         <label
                           htmlFor="elig-state"
-                          className="block text-xs font-bold uppercase tracking-wider text-[#047857]"
+                          className="block text-sm font-semibold text-[#0B1528]"
                         >
                           State / UT Domicile
                         </label>
@@ -552,7 +555,7 @@ export function EligibilityPage() {
                       <div>
                         <label
                           htmlFor="elig-category"
-                          className="block text-xs font-bold uppercase tracking-wider text-[#047857]"
+                          className="block text-sm font-semibold text-[#0B1528]"
                         >
                           Social Category
                         </label>
@@ -574,7 +577,7 @@ export function EligibilityPage() {
                       <div>
                         <label
                           htmlFor="elig-gender"
-                          className="block text-xs font-bold uppercase tracking-wider text-[#047857]"
+                          className="block text-sm font-semibold text-[#0B1528]"
                         >
                           Gender
                         </label>
@@ -595,7 +598,7 @@ export function EligibilityPage() {
                     <div>
                       <label
                         htmlFor="elig-disability"
-                        className="block text-xs font-bold uppercase tracking-wider text-[#047857]"
+                        className="block text-sm font-semibold text-[#0B1528]"
                       >
                         Disability % (if applicable, Saksham &gt;=40%)
                       </label>
@@ -620,12 +623,15 @@ export function EligibilityPage() {
                     animate={{ opacity: 1, x: 0 }}
                     exit={prefersReducedMotion ? undefined : { opacity: 0, x: -10 }}
                     transition={{ duration: prefersReducedMotion ? 0 : 0.18 }}
-                    className="space-y-4"
+                    className="space-y-5"
                   >
+                    <p className="text-base font-medium leading-relaxed text-[#0B1528]/80">
+                      What course level, entry track, and verified marks or attendance apply to you?
+                    </p>
                     <div>
                       <label
                         htmlFor="elig-edu"
-                        className="block text-xs font-bold uppercase tracking-wider text-[#047857]"
+                        className="block text-sm font-semibold text-[#0B1528]"
                       >
                         Academic / Education Level
                       </label>
@@ -647,7 +653,7 @@ export function EligibilityPage() {
                     <div>
                       <label
                         htmlFor="elig-app-type"
-                        className="block text-xs font-bold uppercase tracking-wider text-[#047857]"
+                        className="block text-sm font-semibold text-[#0B1528]"
                       >
                         Application Type (PM-USP CSSS)
                       </label>
@@ -665,11 +671,11 @@ export function EligibilityPage() {
                       </select>
                     </div>
 
-                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                       <div>
                         <label
                           htmlFor="elig-c12"
-                          className="block text-xs font-bold uppercase tracking-wider text-[#047857]"
+                          className="block text-sm font-semibold text-[#0B1528]"
                         >
                           Class 12 %ile
                         </label>
@@ -688,7 +694,7 @@ export function EligibilityPage() {
                       <div>
                         <label
                           htmlFor="elig-prev"
-                          className="block text-xs font-bold uppercase tracking-wider text-[#047857]"
+                          className="block text-sm font-semibold text-[#0B1528]"
                         >
                           Prev Exam %
                         </label>
@@ -707,7 +713,7 @@ export function EligibilityPage() {
                       <div>
                         <label
                           htmlFor="elig-att"
-                          className="block text-xs font-bold uppercase tracking-wider text-[#047857]"
+                          className="block text-sm font-semibold text-[#0B1528]"
                         >
                           Attendance %
                         </label>
@@ -734,12 +740,15 @@ export function EligibilityPage() {
                     animate={{ opacity: 1, x: 0 }}
                     exit={prefersReducedMotion ? undefined : { opacity: 0, x: -10 }}
                     transition={{ duration: prefersReducedMotion ? 0 : 0.18 }}
-                    className="space-y-4"
+                    className="space-y-5"
                   >
+                    <p className="text-base font-medium leading-relaxed text-[#0B1528]/80">
+                      What is your verified annual family income and institutional declaration status?
+                    </p>
                     <div>
                       <label
                         htmlFor="elig-income"
-                        className="block text-xs font-bold uppercase tracking-wider text-[#047857]"
+                        className="block text-sm font-semibold text-[#0B1528]"
                       >
                         Annual Family Income (INR)
                       </label>
@@ -851,9 +860,9 @@ export function EligibilityPage() {
                     type="button"
                     disabled={currentStep === 0}
                     onClick={() => setCurrentStep((prev) => Math.max(0, prev - 1))}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-[#0B1528]/40 px-4 py-2 text-xs font-bold text-[#0B1528] disabled:opacity-40 cursor-pointer"
+                    className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#0B1528]/35 px-5 py-2.5 text-sm font-semibold text-[#0B1528] disabled:opacity-40 cursor-pointer"
                   >
-                    <ArrowLeft className="h-3.5 w-3.5" />
+                    <ArrowLeft className="h-4 w-4" />
                     <span>Previous</span>
                   </button>
 
@@ -863,13 +872,13 @@ export function EligibilityPage() {
                       onClick={() =>
                         setCurrentStep((prev) => Math.min(WIZARD_STEPS.length - 1, prev + 1))
                       }
-                      className="inline-flex items-center gap-1.5 rounded-full bg-[#047857] px-5 py-2 text-xs font-bold text-[#F8FAFC] hover:bg-[#0B1528] cursor-pointer"
+                      className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#047857] px-6 py-2.5 text-sm font-semibold text-[#F8FAFC] hover:bg-[#0B1528] cursor-pointer"
                     >
                       <span>Next Step</span>
-                      <ArrowRight className="h-3.5 w-3.5" />
+                      <ArrowRight className="h-4 w-4" />
                     </button>
                   ) : (
-                    <span className="text-xs font-bold text-[#047857]">Ready to Evaluate</span>
+                    <span className="text-sm font-semibold text-[#047857]">Ready to Evaluate</span>
                   )}
                 </div>
 

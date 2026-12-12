@@ -43,16 +43,20 @@ export function HowItWorksSection() {
       className="border-t border-[#0B1528]/10 bg-[#F8FAFC] py-20 text-[#0B1528] sm:py-28"
     >
       <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10">
-        {/* Top Architectural Illustration & Editorial Heading */}
-        <div className="grid items-center gap-10 border-b border-[#0B1528]/12 pb-12 lg:grid-cols-12">
+        {/* Top Frameless Architectural Illustration & Editorial Heading */}
+        <div className="grid items-center gap-10 border-b border-[#0B1528]/12 pb-10 lg:grid-cols-12">
           <div className="lg:col-span-6">
-            <div className="overflow-hidden rounded-3xl border border-[#0B1528]/10 bg-[#F8FAFC] shadow-sm">
-              <img
-                src="/assets/visuals/journey-pathway.webp"
-                alt="Architectural illustration of four rising Porcelain steps with translucent Emerald glass archways"
-                className="aspect-[16/10] w-full object-cover"
-              />
-            </div>
+            <img
+              src="/assets/visuals/journey-pathway.webp"
+              alt="Architectural illustration of four rising Porcelain steps with translucent Emerald glass archways"
+              className="aspect-[16/10] w-full object-cover mix-blend-multiply brightness-[1.03]"
+              style={{
+                WebkitMaskImage:
+                  'radial-gradient(ellipse 68% 66% at 50% 50%, black 42%, transparent 95%)',
+                maskImage:
+                  'radial-gradient(ellipse 68% 66% at 50% 50%, black 42%, transparent 95%)',
+              }}
+            />
           </div>
 
           <div className="space-y-4 lg:col-span-6">

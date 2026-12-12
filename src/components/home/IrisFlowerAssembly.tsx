@@ -11,11 +11,9 @@ interface PetalDef {
 }
 
 const IRIS_PETALS: readonly PetalDef[] = [
-  // Three upright inner standards (alternating 120 deg)
   { angle: Math.PI / 6, isOuter: false, startOffset: [-2.2, 1.8, -0.8], startRotation: [0.5, -0.4, 0.8] },
   { angle: (5 * Math.PI) / 6, isOuter: false, startOffset: [2.3, 1.6, -0.7], startRotation: [-0.4, 0.5, -0.7] },
   { angle: (3 * Math.PI) / 2, isOuter: false, startOffset: [0.1, 2.2, 1.4], startRotation: [0.7, 0.2, 0.4] },
-  // Three sweeping outer falls
   { angle: Math.PI / 2, isOuter: true, startOffset: [0.0, -2.1, -1.3], startRotation: [-0.6, 0.3, -0.8] },
   { angle: (7 * Math.PI) / 6, isOuter: true, startOffset: [-2.4, -1.6, 1.2], startRotation: [0.4, -0.6, 0.6] },
   { angle: (11 * Math.PI) / 6, isOuter: true, startOffset: [2.4, -1.5, 1.1], startRotation: [-0.5, 0.4, -0.5] },
@@ -65,7 +63,7 @@ function IrisFlowerGroup({
     const assembled = reducedMotion ? 1 : THREE.MathUtils.clamp(progress, 0, 1)
 
     if (rootRef.current && !reducedMotion) {
-      rootRef.current.rotation.y = Math.sin(t * 0.28) * 0.2 + assembled * 0.25
+      rootRef.current.rotation.y = Math.sin(t * 0.28) * 0.22 + assembled * 0.25
     }
 
     IRIS_PETALS.forEach((petal, idx) => {
@@ -90,7 +88,7 @@ function IrisFlowerGroup({
   })
 
   return (
-    <group ref={rootRef} position={[0, -0.45, 0]} scale={1.06}>
+    <group ref={rootRef} position={[0, -0.5, 0]} scale={1.26}>
       {IRIS_PETALS.map((petal, idx) => (
         <group
           key={idx}
@@ -101,13 +99,12 @@ function IrisFlowerGroup({
           <mesh geometry={petal.isOuter ? outerGeom : innerGeom} castShadow receiveShadow>
             <meshStandardMaterial
               color={petal.isOuter ? '#047857' : '#F8FAFC'}
-              roughness={0.32}
-              metalness={0.18}
+              roughness={0.3}
+              metalness={0.2}
               emissive="#047857"
-              emissiveIntensity={petal.isOuter ? 0.22 : 0.08}
+              emissiveIntensity={petal.isOuter ? 0.26 : 0.08}
             />
           </mesh>
-          {/* Crisp porcelain/emerald center vein */}
           <mesh position={[0, petal.isOuter ? 0.95 : 0.78, 0.08]}>
             <boxGeometry args={[0.045, petal.isOuter ? 1.15 : 0.9, 0.03]} />
             <meshStandardMaterial
@@ -119,7 +116,6 @@ function IrisFlowerGroup({
         </group>
       ))}
 
-      {/* Central core emblem */}
       <mesh position={[0, 0.3, 0]}>
         <sphereGeometry args={[0.16, 24, 24]} />
         <meshStandardMaterial
@@ -163,12 +159,10 @@ export function IrisFlowerAssembly({ progress }: { progress: number }) {
     return () => observer.disconnect()
   }, [])
 
-  const pct = Math.round(THREE.MathUtils.clamp(prefersReducedMotion ? 1 : progress, 0, 1) * 100)
-
   return (
     <div
       ref={wrapperRef}
-      className="relative h-[360px] w-full overflow-hidden rounded-3xl border border-[#F8FAFC]/15 bg-[#0B1528] shadow-2xl sm:h-[440px]"
+      className="relative h-[430px] w-full sm:h-[520px] lg:h-[560px]"
       aria-label="Interactive 3D Emerald Iris flower assembly"
     >
       <div
@@ -176,36 +170,32 @@ export function IrisFlowerAssembly({ progress }: { progress: number }) {
         className="pointer-events-none absolute inset-0"
         style={{
           background:
-            'radial-gradient(circle at 50% 48%, rgba(4, 120, 87, 0.24) 0%, rgba(11, 21, 40, 0) 68%)',
+            'radial-gradient(circle at 50% 48%, rgba(4, 120, 87, 0.24) 0%, rgba(11, 21, 40, 0) 64%)',
         }}
       />
 
       {webglReady ? (
         <Canvas
           shadows
-          camera={{ position: [0, 1.55, 5.25], fov: 40 }}
+          camera={{ position: [0, 1.65, 5.2], fov: 40 }}
           dpr={[1, 1.5]}
           frameloop={inView && !prefersReducedMotion ? 'always' : 'demand'}
           gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
         >
-          <ambientLight intensity={0.6} color="#F8FAFC" />
-          <directionalLight position={[4, 6, 4]} intensity={1.7} color="#F8FAFC" castShadow />
-          <pointLight position={[-3.5, 2, -2]} intensity={0.9} color="#047857" />
+          <ambientLight intensity={0.65} color="#F8FAFC" />
+          <directionalLight position={[4, 6, 4]} intensity={1.8} color="#F8FAFC" castShadow />
+          <pointLight position={[-3.5, 2, -2]} intensity={1} color="#047857" />
           <IrisFlowerGroup progress={progress} reducedMotion={prefersReducedMotion} />
         </Canvas>
       ) : (
         <div className="flex h-full items-center justify-center">
-          <div className="h-40 w-40 rounded-full border-2 border-[#047857] bg-[#F8FAFC]/10" />
+          <img
+            src="/assets/visuals/sculptural-iris.webp"
+            alt="Sculptural translucent emerald iris bloom"
+            className="h-80 w-80 rounded-full object-cover"
+          />
         </div>
       )}
-
-      <div className="pointer-events-none absolute bottom-4 left-5 right-5 flex items-center justify-between text-xs text-[#F8FAFC]/75">
-        <span className="inline-flex items-center gap-2">
-          <span className="h-2 w-2 rounded-full bg-[#047857]" aria-hidden="true" />
-          <span>Scroll-driven Iris Convergence</span>
-        </span>
-        <span className="font-mono text-xs tabular-nums text-[#F8FAFC]">{pct}%</span>
-      </div>
     </div>
   )
 }
