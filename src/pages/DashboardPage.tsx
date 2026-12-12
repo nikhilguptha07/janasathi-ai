@@ -2,7 +2,9 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   ArrowRight,
+  ArrowUpRight,
   Bookmark,
+  Calendar,
   CheckCircle2,
   Compass,
   FileCheck2,
@@ -32,6 +34,9 @@ const PROGRESS_STATUS_OPTIONS: readonly { value: ApplicationProgressStatus; labe
   { value: 'ready_to_apply', label: 'Ready to Apply' },
   { value: 'submitted_externally', label: 'Submitted on Official Portal' },
 ] as const
+
+const INPUT_CLASS =
+  'mt-1.5 w-full rounded-xl border border-[#A52E36]/30 bg-[#FFE5DE] px-3.5 py-2.5 text-sm text-[#351016] placeholder:text-[#351016]/40 focus:border-[#351016] focus:outline-none'
 
 function CitizenProfileForm({
   initialProfile,
@@ -81,7 +86,7 @@ function CitizenProfileForm({
         <div>
           <label
             htmlFor="dash-name"
-            className="block text-xs font-semibold uppercase tracking-wider text-[#FFB29D]"
+            className="block text-[11px] font-bold uppercase tracking-wider text-[#A52E36]"
           >
             Full Name
           </label>
@@ -90,13 +95,13 @@ function CitizenProfileForm({
             type="text"
             value={fullName}
             onChange={(e) => setFullName(e.target.value)}
-            className="mt-1.5 w-full rounded-xl border border-[#A52E36]/60 bg-[#351016] px-3.5 py-2.5 text-sm text-[#FFE5DE] focus:border-[#FF806A] focus:outline-none"
+            className={INPUT_CLASS}
           />
         </div>
         <div>
           <label
             htmlFor="dash-lang"
-            className="block text-xs font-semibold uppercase tracking-wider text-[#FFB29D]"
+            className="block text-[11px] font-bold uppercase tracking-wider text-[#A52E36]"
           >
             Preferred Language
           </label>
@@ -104,19 +109,19 @@ function CitizenProfileForm({
             id="dash-lang"
             value={prefLang}
             onChange={(e) => setPrefLang(e.target.value as SupportedLanguage)}
-            className="mt-1.5 w-full rounded-xl border border-[#A52E36]/60 bg-[#351016] px-3.5 py-2.5 text-sm text-[#FFE5DE] focus:border-[#FF806A] focus:outline-none"
+            className={INPUT_CLASS}
           >
             <option value="en">English</option>
-            <option value="te">Telugu (తెలుగు)</option>
-            <option value="hi">Hindi (हिन्दी)</option>
+            <option value="te">తెలుగు (Telugu)</option>
+            <option value="hi">हिन्दी (Hindi)</option>
           </select>
         </div>
         <div>
           <label
             htmlFor="dash-state"
-            className="block text-xs font-semibold uppercase tracking-wider text-[#FFB29D]"
+            className="block text-[11px] font-bold uppercase tracking-wider text-[#A52E36]"
           >
-            State / UT
+            State / Union Territory
           </label>
           <input
             id="dash-state"
@@ -124,13 +129,13 @@ function CitizenProfileForm({
             value={stateOrUt}
             onChange={(e) => setStateOrUt(e.target.value)}
             placeholder="e.g., Andhra Pradesh"
-            className="mt-1.5 w-full rounded-xl border border-[#A52E36]/60 bg-[#351016] px-3.5 py-2.5 text-sm text-[#FFE5DE] focus:border-[#FF806A] focus:outline-none"
+            className={INPUT_CLASS}
           />
         </div>
         <div>
           <label
             htmlFor="dash-district"
-            className="block text-xs font-semibold uppercase tracking-wider text-[#FFB29D]"
+            className="block text-[11px] font-bold uppercase tracking-wider text-[#A52E36]"
           >
             District
           </label>
@@ -139,13 +144,13 @@ function CitizenProfileForm({
             type="text"
             value={district}
             onChange={(e) => setDistrict(e.target.value)}
-            className="mt-1.5 w-full rounded-xl border border-[#A52E36]/60 bg-[#351016] px-3.5 py-2.5 text-sm text-[#FFE5DE] focus:border-[#FF806A] focus:outline-none"
+            className={INPUT_CLASS}
           />
         </div>
         <div>
           <label
             htmlFor="dash-age"
-            className="block text-xs font-semibold uppercase tracking-wider text-[#FFB29D]"
+            className="block text-[11px] font-bold uppercase tracking-wider text-[#A52E36]"
           >
             Age Band
           </label>
@@ -155,13 +160,13 @@ function CitizenProfileForm({
             value={ageBand}
             onChange={(e) => setAgeBand(e.target.value)}
             placeholder="e.g., 18 - 25"
-            className="mt-1.5 w-full rounded-xl border border-[#A52E36]/60 bg-[#351016] px-3.5 py-2.5 text-sm text-[#FFE5DE] focus:border-[#FF806A] focus:outline-none"
+            className={INPUT_CLASS}
           />
         </div>
         <div>
           <label
             htmlFor="dash-occ"
-            className="block text-xs font-semibold uppercase tracking-wider text-[#FFB29D]"
+            className="block text-[11px] font-bold uppercase tracking-wider text-[#A52E36]"
           >
             Occupation / Study Stage
           </label>
@@ -171,7 +176,7 @@ function CitizenProfileForm({
             value={occupation}
             onChange={(e) => setOccupation(e.target.value)}
             placeholder="e.g., B.Tech Student"
-            className="mt-1.5 w-full rounded-xl border border-[#A52E36]/60 bg-[#351016] px-3.5 py-2.5 text-sm text-[#FFE5DE] focus:border-[#FF806A] focus:outline-none"
+            className={INPUT_CLASS}
           />
         </div>
       </div>
@@ -179,14 +184,14 @@ function CitizenProfileForm({
       {saveMessage && (
         <p
           role="status"
-          className="rounded-xl border border-[#FF806A]/45 bg-[#A52E36]/25 px-3.5 py-2.5 text-xs text-[#FFE5DE]"
+          className="rounded-xl border border-[#A52E36]/30 bg-[#FFB29D]/30 px-3.5 py-2.5 text-xs font-medium text-[#351016]"
         >
           {saveMessage}
         </p>
       )}
 
-      <MagneticButton type="submit" variant="primary" disabled={saving}>
-        <Save className="h-4 w-4" />
+      <MagneticButton type="submit" variant="dark" disabled={saving}>
+        <Save className="h-4 w-4 text-[#FF806A]" />
         <span>{saving ? 'Saving Profile...' : 'Save Citizen Profile'}</span>
       </MagneticButton>
     </form>
@@ -216,7 +221,6 @@ export function DashboardPage() {
   )
   const [savedSchemeDetails, setSavedSchemeDetails] = useState<Record<string, VerifiedSchemeDetail>>({})
 
-  // Evaluate schemes using latest explicit inputs or persisted citizen state_or_ut
   useEffect(() => {
     if (latestEvaluation) return
     const controller = new AbortController()
@@ -232,7 +236,6 @@ export function DashboardPage() {
     return () => controller.abort()
   }, [eligibilityInput, latestEvaluation, profile?.state_or_ut])
 
-  // Load real required_documents for each saved scheme to generate personalized checklists
   const savedSlugsKey = savedSchemeSlugs.join(',')
   useEffect(() => {
     if (savedSchemeSlugs.length === 0) return
@@ -263,13 +266,34 @@ export function DashboardPage() {
   )
   const potentiallyEligibleCount = activeEvaluation?.potentially_eligible_count ?? 0
 
+  // Real aggregated document checklist counts strictly from tracked saved schemes (0 fabricated values)
+  const trackedChecklistTotals = savedSchemeSlugs.reduce(
+    (acc, slug) => {
+      const detail = savedSchemeDetails[slug]
+      const progress = progressRemote.find((p) => p.scheme_slug === slug)
+      const docs = detail?.required_documents ?? []
+      const checklistState = progress?.checklist_state ?? {}
+      const completed = docs.filter((doc) => Boolean(checklistState[doc.document_code ?? doc.id])).length
+      return {
+        checked: acc.checked + completed,
+        total: acc.total + docs.length,
+      }
+    },
+    { checked: 0, total: 0 },
+  )
+  const overallChecklistPct =
+    trackedChecklistTotals.total > 0
+      ? Math.round((trackedChecklistTotals.checked / trackedChecklistTotals.total) * 100)
+      : 0
+
   const profileFormKey = `${profile?.id ?? 'loading'}:${profile?.updated_at ?? ''}`
 
   return (
     <PageShell
+      surface="cream"
       eyebrow="Protected Citizen Workspace"
       title={`Welcome, ${citizenName}.`}
-      subtitle={`Authenticated as ${citizenEmail}. Manage your persistent profile, matching schemes, preparation status, and personalized document checklists.`}
+      subtitle={`Signed in as ${citizenEmail}. Track verified matching schemes, upcoming portal deadlines, persistent profile details, and real document checklists.`}
       badge={
         syncStatus === 'connected'
           ? 'SYNC: ONLINE'
@@ -279,15 +303,20 @@ export function DashboardPage() {
       }
     >
       <div className="space-y-8">
-        <div className="flex flex-wrap items-center justify-between gap-4">
-          <StatusBadge tone="coral">
-            <CheckCircle2 className="h-3.5 w-3.5" />
-            <span>Authenticated Session</span>
-          </StatusBadge>
+        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#A52E36]/20 pb-5">
+          <div className="flex flex-wrap items-center gap-2.5">
+            <StatusBadge tone="coral">
+              <CheckCircle2 className="h-3.5 w-3.5" />
+              <span>Supabase RLS Active</span>
+            </StatusBadge>
+            {profile?.state_or_ut && (
+              <StatusBadge tone="peach">{profile.state_or_ut}</StatusBadge>
+            )}
+          </div>
           <button
             type="button"
             onClick={() => void handleLogout()}
-            className="inline-flex items-center gap-2 rounded-full border border-[#A52E36]/60 px-4 py-2 text-xs font-semibold uppercase tracking-wider text-[#FFE5DE] hover:border-[#FF806A] cursor-pointer"
+            className="inline-flex items-center gap-2 rounded-full border border-[#A52E36]/40 px-4 py-2 text-xs font-bold uppercase tracking-wider text-[#351016] transition-colors hover:bg-[#351016] hover:text-[#FFE5DE] cursor-pointer"
           >
             <LogOut className="h-3.5 w-3.5" />
             <span>Sign Out</span>
@@ -296,81 +325,140 @@ export function DashboardPage() {
 
         {backendError && <PhaseNotice title="Backend Sync Notice" description={backendError} />}
 
-        {/* Real Workspace Counts (Zero Fabricated Statistics) */}
-        <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-          <EditorialCard surface="light" className="space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold uppercase tracking-widest text-[#A52E36]">
-                Saved Schemes
-              </span>
-              <Bookmark className="h-4 w-4 text-[#A52E36]" aria-hidden="true" />
+        {/* Asymmetric Top Bento Band: 7 cols Overview Anchor + 5 cols Deadlines & Next Actions */}
+        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
+          <EditorialCard surface="dark" className="flex flex-col justify-between space-y-8 lg:col-span-7">
+            <div className="space-y-4">
+              <div className="flex items-center justify-between gap-3">
+                <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#FF806A]">
+                  Workspace Overview
+                </p>
+                <Compass className="h-4 w-4 text-[#FF806A]" aria-hidden="true" />
+              </div>
+
+              <div className="grid grid-cols-1 gap-6 border-y border-[#A52E36]/40 py-6 sm:grid-cols-3">
+                <div>
+                  <p className="font-display text-4xl font-extrabold text-[#FFE5DE] tabular-nums">
+                    {activeEvaluation ? potentiallyEligibleCount : '--'}
+                  </p>
+                  <p className="mt-1.5 text-xs font-medium text-[#FFB29D]/85">
+                    Potentially Eligible Schemes
+                  </p>
+                </div>
+                <div>
+                  <p className="font-display text-4xl font-extrabold text-[#FF806A] tabular-nums">
+                    {savedSchemeSlugs.length}
+                  </p>
+                  <p className="mt-1.5 text-xs font-medium text-[#FFB29D]/85">
+                    Saved Scholarships
+                  </p>
+                </div>
+                <div>
+                  <p className="font-display text-4xl font-extrabold text-[#FFE5DE] tabular-nums">
+                    {trackedChecklistTotals.total > 0 ? `${overallChecklistPct}%` : '0%'}
+                  </p>
+                  <p className="mt-1.5 text-xs font-medium text-[#FFB29D]/85">
+                    Checklist Items ({trackedChecklistTotals.checked}/{trackedChecklistTotals.total})
+                  </p>
+                </div>
+              </div>
             </div>
-            <p className="font-display text-4xl font-extrabold text-[#351016]">
-              {savedSchemeSlugs.length}
-            </p>
-            <p className="text-xs leading-relaxed text-[#351016]/75">
-              Bookmarked schemes synced in Supabase PostgreSQL.
-            </p>
+
+            <div className="flex flex-wrap items-center gap-3">
+              <MagneticButton to="/eligibility" variant="primary">
+                <span>Run Eligibility Check</span>
+                <ArrowRight className="h-4 w-4" />
+              </MagneticButton>
+              <MagneticButton to="/documents" variant="ghost">
+                <FileCheck2 className="h-4 w-4" />
+                <span>Document Intelligence</span>
+              </MagneticButton>
+              <Link
+                to="/assistant"
+                className="inline-flex items-center gap-1.5 px-3 py-2 text-xs font-bold uppercase tracking-wider text-[#FFB29D] hover:text-[#FF806A]"
+              >
+                <Sparkles className="h-3.5 w-3.5" />
+                <span>Ask Assistant</span>
+              </Link>
+            </div>
+          </EditorialCard>
+
+          <EditorialCard surface="peach" className="flex flex-col justify-between space-y-5 lg:col-span-5">
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#A52E36]">
+                  Verified Deadlines &amp; Next Actions
+                </p>
+                <Calendar className="h-4 w-4 text-[#A52E36]" aria-hidden="true" />
+              </div>
+
+              {savedSchemeSlugs.length === 0 ? (
+                <div className="space-y-2 rounded-xl border border-dashed border-[#A52E36]/35 p-4 text-xs leading-relaxed text-[#351016]/85">
+                  <p className="font-semibold text-[#351016]">No bookmarked deadlines tracked yet.</p>
+                  <p>
+                    Bookmark any verified Andhra Pradesh or Central scholarship in Scheme Explorer to
+                    monitor official submission deadlines and missing documents here.
+                  </p>
+                </div>
+              ) : (
+                <ul className="space-y-3">
+                  {savedSchemeSlugs.slice(0, 3).map((slug) => {
+                    const detail = savedSchemeDetails[slug]
+                    return (
+                      <li
+                        key={slug}
+                        className="rounded-xl border border-[#A52E36]/20 bg-[#FFE5DE] p-3.5 text-xs"
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <Link
+                            to={`/schemes/${slug}`}
+                            className="font-display text-sm font-bold text-[#351016] hover:text-[#A52E36]"
+                          >
+                            {detail?.title ?? slug}
+                          </Link>
+                          {detail?.official_page_url && (
+                            <a
+                              href={detail.official_page_url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              aria-label={`Open official portal for ${detail.title}`}
+                              className="shrink-0 text-[#A52E36] hover:text-[#351016]"
+                            >
+                              <ArrowUpRight className="h-4 w-4" />
+                            </a>
+                          )}
+                        </div>
+                        <p className="mt-1 text-[#A52E36]">
+                          Deadline: {detail?.application_deadline ?? 'Loading verified record...'}
+                        </p>
+                      </li>
+                    )
+                  })}
+                </ul>
+              )}
+            </div>
+
             <Link
               to="/schemes"
-              className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#A52E36] hover:text-[#351016]"
+              className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#351016] hover:text-[#A52E36]"
             >
-              <span>Explore Schemes</span>
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          </EditorialCard>
-
-          <EditorialCard surface="dark" className="space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold uppercase tracking-widest text-[#FF806A]">
-                Matching Pathways
-              </span>
-              <Sparkles className="h-4 w-4 text-[#FF806A]" aria-hidden="true" />
-            </div>
-            <p className="font-display text-4xl font-extrabold text-[#FFE5DE]">
-              {potentiallyEligibleCount} / {activeEvaluation?.total_evaluated ?? 0}
-            </p>
-            <p className="text-xs leading-relaxed text-[#FFB29D]/80">
-              Verified schemes meeting all evaluated inputs so far.
-            </p>
-            <Link
-              to="/eligibility"
-              className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#FF806A] hover:text-[#FFE5DE]"
-            >
-              <span>Run Full Eligibility Check</span>
-              <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          </EditorialCard>
-
-          <EditorialCard surface="crimson" className="space-y-3">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-bold uppercase tracking-widest text-[#FFB29D]">
-                Tracked Applications
-              </span>
-              <Compass className="h-4 w-4 text-[#FFE5DE]" aria-hidden="true" />
-            </div>
-            <p className="font-display text-4xl font-extrabold text-[#FFE5DE]">
-              {progressRemote.length}
-            </p>
-            <p className="text-xs leading-relaxed text-[#FFE5DE]/80">
-              Application readiness records persisted with RLS.
-            </p>
-            <Link
-              to="/journey"
-              className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#FFE5DE] hover:text-[#FF806A]"
-            >
-              <span>View Journey</span>
-              <ArrowRight className="h-3.5 w-3.5" />
+              <Bookmark className="h-3.5 w-3.5" />
+              <span>Manage Bookmarks in Scheme Explorer</span>
             </Link>
           </EditorialCard>
         </div>
 
-        {/* Profile Form & Matching Schemes */}
+        {/* Middle Asymmetric Bento Band: 5 cols Profile + 7 cols Matching Schemes */}
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          <EditorialCard surface="dark" className="space-y-5 lg:col-span-6">
-            <h2 className="font-display text-xl font-bold text-[#FFE5DE]">
-              Citizen Profile (Persisted in Supabase)
-            </h2>
+          <EditorialCard surface="cream" className="space-y-5 lg:col-span-5">
+            <div className="border-b border-[#A52E36]/20 pb-3">
+              <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#A52E36]">
+                Citizen Record
+              </p>
+              <h2 className="mt-1 font-display text-xl font-bold text-[#351016]">
+                Profile &amp; Preferences
+              </h2>
+            </div>
             <CitizenProfileForm
               key={profileFormKey}
               initialProfile={profile}
@@ -379,16 +467,22 @@ export function DashboardPage() {
             />
           </EditorialCard>
 
-          <EditorialCard surface="dark" className="space-y-5 lg:col-span-6">
-            <div className="flex items-center justify-between">
-              <h2 className="font-display text-xl font-bold text-[#FFE5DE]">
-                Matching &amp; Candidate Schemes
-              </h2>
+          <EditorialCard surface="cream" className="space-y-5 lg:col-span-7">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#A52E36]/20 pb-3">
+              <div>
+                <p className="text-[11px] font-bold uppercase tracking-[0.2em] text-[#A52E36]">
+                  Eligibility Engine Matches
+                </p>
+                <h2 className="mt-1 font-display text-xl font-bold text-[#351016]">
+                  Matching &amp; Candidate Schemes
+                </h2>
+              </div>
               <Link
                 to="/eligibility"
-                className="text-xs font-semibold uppercase tracking-wider text-[#FF806A] hover:underline"
+                className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wider text-[#A52E36] hover:text-[#351016]"
               >
-                Refine Criteria
+                <span>Refine Criteria</span>
+                <ArrowRight className="h-3.5 w-3.5" />
               </Link>
             </div>
 
@@ -397,39 +491,46 @@ export function DashboardPage() {
                 {[0, 1, 2].map((idx) => (
                   <div
                     key={idx}
-                    className="h-16 animate-pulse rounded-2xl border border-[#A52E36]/30 bg-[#FFE5DE]/[0.05]"
+                    className="h-16 animate-pulse rounded-xl border border-[#A52E36]/20 bg-[#FFB29D]/15"
                   />
                 ))}
               </div>
             ) : matchingSchemes.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-[#A52E36]/55 p-6 text-sm text-[#FFB29D]/80">
+              <div className="rounded-xl border border-dashed border-[#A52E36]/35 p-6 text-sm text-[#351016]/80">
                 Run an eligibility evaluation on the Eligibility page to inspect matching schemes
                 based on your state, education, income, and category.
               </div>
             ) : (
-              <ul className="space-y-3">
-                {matchingSchemes.slice(0, 5).map((scheme) => (
+              <ul className="divide-y divide-[#A52E36]/15">
+                {matchingSchemes.slice(0, 6).map((scheme) => (
                   <li
                     key={scheme.slug}
-                    className="flex flex-col justify-between gap-2 rounded-2xl border border-[#A52E36]/45 p-4 sm:flex-row sm:items-center"
+                    className="flex flex-col justify-between gap-3 py-3.5 first:pt-0 last:pb-0 sm:flex-row sm:items-center"
                   >
-                    <div>
-                      <p className="font-display text-sm font-bold text-[#FFE5DE]">
+                    <div className="space-y-1">
+                      <p className="font-display text-sm font-bold text-[#351016]">
                         {scheme.title}
                       </p>
-                      <p className="text-xs text-[#FFB29D]/80">
+                      <p className="text-xs text-[#351016]/75">
                         {scheme.verdict === 'potentially_eligible'
-                          ? `All ${scheme.satisfied_count} criteria satisfied`
-                          : `${scheme.satisfied_count} satisfied · ${scheme.missing_info_count} info needed`}
+                          ? `All ${scheme.satisfied_count} checked criteria satisfied`
+                          : `${scheme.satisfied_count} satisfied · ${scheme.missing_info_count} additional info needed`}
                       </p>
                     </div>
-                    <Link
-                      to={`/schemes/${scheme.slug}`}
-                      className="inline-flex shrink-0 items-center gap-1 text-xs font-semibold text-[#FF806A] hover:text-[#FFE5DE]"
-                    >
-                      <span>Inspect</span>
-                      <ArrowRight className="h-3.5 w-3.5" />
-                    </Link>
+                    <div className="flex shrink-0 items-center gap-3">
+                      <StatusBadge
+                        tone={scheme.verdict === 'potentially_eligible' ? 'crimson' : 'peach'}
+                      >
+                        {scheme.verdict === 'potentially_eligible' ? 'Candidate' : 'More Info'}
+                      </StatusBadge>
+                      <Link
+                        to={`/schemes/${scheme.slug}`}
+                        className="inline-flex items-center gap-1 text-xs font-bold uppercase tracking-wider text-[#A52E36] hover:text-[#351016]"
+                      >
+                        <span>Inspect</span>
+                        <ArrowRight className="h-3.5 w-3.5" />
+                      </Link>
+                    </div>
                   </li>
                 ))}
               </ul>
@@ -437,13 +538,13 @@ export function DashboardPage() {
           </EditorialCard>
         </div>
 
-        {/* Saved Schemes, Preparation Tracking & Personalized Document Checklists */}
-        <EditorialCard surface="light" className="space-y-6">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+        {/* Full-Width Saved Schemes & Interactive Document Readiness Bento Band */}
+        <EditorialCard surface="cream" className="space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#A52E36]/20 pb-4">
             <div className="flex items-center gap-2.5">
               <FileCheck2 className="h-5 w-5 text-[#A52E36]" aria-hidden="true" />
               <h2 className="font-display text-2xl font-bold text-[#351016]">
-                Saved Schemes &amp; Personalized Document Checklists
+                Saved Scholarships &amp; Personalized Checklists
               </h2>
             </div>
             <Link
@@ -455,7 +556,7 @@ export function DashboardPage() {
           </div>
 
           {savedSchemeSlugs.length === 0 ? (
-            <p className="rounded-2xl border border-dashed border-[#A52E36]/35 p-6 text-sm text-[#351016]/75">
+            <p className="rounded-xl border border-dashed border-[#A52E36]/30 p-6 text-sm text-[#351016]/75">
               Bookmark schemes in Scheme Explorer or the Eligibility Checker to generate
               personalized document checklists and track application readiness here.
             </p>
@@ -470,10 +571,10 @@ export function DashboardPage() {
                 return (
                   <div
                     key={slug}
-                    className="space-y-4 rounded-2xl border border-[#A52E36]/30 bg-[#351016]/[0.03] p-5"
+                    className="flex flex-col justify-between space-y-5 rounded-2xl border border-[#A52E36]/25 bg-[#FFB29D]/14 p-5"
                   >
-                    <div className="flex flex-wrap items-start justify-between gap-2">
-                      <div>
+                    <div className="flex flex-wrap items-start justify-between gap-3">
+                      <div className="space-y-0.5">
                         <Link
                           to={`/schemes/${slug}`}
                           className="font-display text-base font-bold text-[#351016] hover:text-[#A52E36]"
@@ -481,7 +582,7 @@ export function DashboardPage() {
                           {detail?.title ?? slug}
                         </Link>
                         {detail && (
-                          <p className="text-xs text-[#A52E36]">{detail.ministry_name}</p>
+                          <p className="text-xs font-medium text-[#A52E36]">{detail.ministry_name}</p>
                         )}
                       </div>
 
@@ -495,7 +596,7 @@ export function DashboardPage() {
                             checklist_state: checklistState,
                           })
                         }
-                        className="rounded-full border border-[#A52E36]/45 bg-[#351016] px-3 py-1 text-xs font-semibold text-[#FFE5DE]"
+                        className="rounded-full border border-[#351016] bg-[#351016] px-3 py-1 text-xs font-semibold text-[#FFE5DE]"
                       >
                         {PROGRESS_STATUS_OPTIONS.map((opt) => (
                           <option key={opt.value} value={opt.value}>
@@ -511,7 +612,7 @@ export function DashboardPage() {
                         <div className="h-3 w-3/4 animate-pulse rounded bg-[#351016]/10" />
                       </div>
                     ) : detail.required_documents && detail.required_documents.length > 0 ? (
-                      <div className="space-y-2.5">
+                      <div className="space-y-3">
                         {(() => {
                           const totalDocs = detail.required_documents.length
                           const checkedDocs = detail.required_documents.filter((doc) =>
@@ -521,8 +622,8 @@ export function DashboardPage() {
                           return (
                             <div className="space-y-1.5">
                               <div className="flex items-center justify-between text-[11px] font-bold uppercase tracking-wider text-[#A52E36]">
-                                <span>Personalized Document Checklist</span>
-                                <span>
+                                <span>Document Readiness</span>
+                                <span className="tabular-nums">
                                   {checkedDocs}/{totalDocs} Ready ({pct}%)
                                 </span>
                               </div>
@@ -535,7 +636,8 @@ export function DashboardPage() {
                             </div>
                           )
                         })()}
-                        <ul className="space-y-1.5">
+
+                        <ul className="space-y-2">
                           {detail.required_documents.map((doc) => {
                             const docKey = doc.document_code ?? doc.id
                             const checked = Boolean(checklistState[docKey])
@@ -560,7 +662,7 @@ export function DashboardPage() {
                                     }
                                     className="mt-0.5 h-3.5 w-3.5 accent-[#A52E36]"
                                   />
-                                  <span className={checked ? 'line-through opacity-65' : ''}>
+                                  <span className={checked ? 'line-through opacity-60' : ''}>
                                     {doc.document_name}
                                   </span>
                                 </label>
@@ -568,16 +670,19 @@ export function DashboardPage() {
                             )
                           })}
                         </ul>
-                        <Link
-                          to={`/documents?scheme=${slug}`}
-                          className="inline-flex items-center gap-1 pt-1 text-[11px] font-bold text-[#A52E36] hover:text-[#351016]"
-                        >
-                          <span>Analyze Files in Document Intelligence</span>
-                          <ArrowRight className="h-3 w-3" />
-                        </Link>
+
+                        <div className="border-t border-[#A52E36]/15 pt-3">
+                          <Link
+                            to={`/documents?scheme=${slug}`}
+                            className="inline-flex items-center gap-1 text-xs font-bold text-[#A52E36] hover:text-[#351016]"
+                          >
+                            <span>Scan / Verify Files in Document Intelligence</span>
+                            <ArrowRight className="h-3.5 w-3.5" />
+                          </Link>
+                        </div>
                       </div>
                     ) : (
-                      <p className="text-xs text-[#351016]/70">
+                      <p className="text-xs text-[#351016]/75">
                         Open scheme details to verify portal checklist requirements.
                       </p>
                     )}

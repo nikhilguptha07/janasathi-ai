@@ -32,8 +32,7 @@ export const OFFICIAL_GOVERNMENT_PORTALS: readonly OfficialPortalLink[] = [
 ] as const
 
 /**
- * Phase 1 structural scheme domain blueprints (no fabricated scheme amounts or approval odds).
- * Live verified scheme criteria and updates will stream from Supabase PostgreSQL via FastAPI in Phase 2.
+ * Structural scheme domain references (no fabricated amounts or approval odds).
  */
 export const SCHEME_CATEGORY_BLUEPRINTS: readonly SchemeCategory[] = [
   {
@@ -46,7 +45,6 @@ export const SCHEME_CATEGORY_BLUEPRINTS: readonly SchemeCategory[] = [
     sampleDocuments: ['Aadhaar Card', 'Institution Bonafide Certificate', 'Previous Academic Marksheet', 'Income Certificate'],
     officialPortalName: 'National Scholarship Portal',
     officialPortalUrl: 'https://scholarships.gov.in/',
-    phase2Status: 'Official criteria registry scheduled for Phase 2 Supabase sync',
   },
   {
     slug: 'agriculture-rural',
@@ -58,7 +56,6 @@ export const SCHEME_CATEGORY_BLUEPRINTS: readonly SchemeCategory[] = [
     sampleDocuments: ['Land Record / RoR Extract', 'Aadhaar-linked Bank Passbook', 'Sowing Declaration (where applicable)'],
     officialPortalName: 'myScheme Agriculture Directory',
     officialPortalUrl: 'https://www.myscheme.gov.in/',
-    phase2Status: 'State-wise circular mapping scheduled for Phase 2 FastAPI sync',
   },
   {
     slug: 'healthcare-protection',
@@ -70,7 +67,6 @@ export const SCHEME_CATEGORY_BLUEPRINTS: readonly SchemeCategory[] = [
     sampleDocuments: ['Ration Card / Family ID', 'Aadhaar Card', 'State Residence Proof'],
     officialPortalName: 'National Portal of India — Health',
     officialPortalUrl: 'https://www.india.gov.in/',
-    phase2Status: 'Multilingual circular translation via Gemini API in Phase 2',
   },
   {
     slug: 'employment-skills',
@@ -82,7 +78,6 @@ export const SCHEME_CATEGORY_BLUEPRINTS: readonly SchemeCategory[] = [
     sampleDocuments: ['Aadhaar Card', 'Skill / Trade Certificate (if any)', 'Bank Account Details'],
     officialPortalName: 'myScheme Employment & Training',
     officialPortalUrl: 'https://www.myscheme.gov.in/',
-    phase2Status: 'Adaptive guidance powered by Adaption AI in Phase 2',
   },
   {
     slug: 'accessibility-social-security',
@@ -94,7 +89,6 @@ export const SCHEME_CATEGORY_BLUEPRINTS: readonly SchemeCategory[] = [
     sampleDocuments: ['UDID / Medical Assessment Certificate', 'Age Proof', 'Residence & Bank Verification'],
     officialPortalName: 'National Portal of India — Social Welfare',
     officialPortalUrl: 'https://www.india.gov.in/',
-    phase2Status: 'Voice & regional script accessibility expansion in Phase 2',
   },
   {
     slug: 'women-child-empowerment',
@@ -106,7 +100,6 @@ export const SCHEME_CATEGORY_BLUEPRINTS: readonly SchemeCategory[] = [
     sampleDocuments: ['Birth Certificate (for child programs)', 'Guardian Identity Proof', 'Bank / Post Office Passbook'],
     officialPortalName: 'myScheme Women & Child',
     officialPortalUrl: 'https://www.myscheme.gov.in/',
-    phase2Status: 'Live eligibility verification pending Phase 2 backend',
   },
 ] as const
 

@@ -105,7 +105,9 @@ function isAcceptedFile(file: File): string | null {
   return null
 }
 
-function confidenceTone(conf: ExtractedDocumentResult['confidence']): 'coral' | 'peach' | 'rose' {
+function confidenceTone(
+  conf: ExtractedDocumentResult['confidence'],
+): 'coral' | 'peach' | 'rose' {
   if (conf === 'high') return 'coral'
   if (conf === 'medium') return 'peach'
   return 'rose'
@@ -177,6 +179,42 @@ const MANUAL_CATEGORY_OPTIONS: readonly DocumentCategory[] = [
   'other_supporting_document',
 ]
 
+function ReadinessCircularGauge({ percentage }: { percentage: number }) {
+  const radius = 34
+  const circumference = 2 * Math.PI * radius
+  const strokeOffset = circumference - (Math.max(0, Math.min(100, percentage)) / 100) * circumference
+
+  return (
+    <div className="relative flex h-24 w-24 shrink-0 items-center justify-center">
+      <svg viewBox="0 0 84 84" className="h-full w-full -rotate-90" aria-hidden="true">
+        <circle
+          cx="42"
+          cy="42"
+          r={radius}
+          fill="none"
+          stroke="rgba(165, 46, 54, 0.2)"
+          strokeWidth="7"
+        />
+        <circle
+          cx="42"
+          cy="42"
+          r={radius}
+          fill="none"
+          stroke="#A52E36"
+          strokeWidth="7"
+          strokeLinecap="round"
+          strokeDasharray={circumference}
+          strokeDashoffset={strokeOffset}
+          className="transition-all duration-500"
+        />
+      </svg>
+      <span className="absolute font-display text-xl font-extrabold text-[#351016] tabular-nums">
+        {percentage}%
+      </span>
+    </div>
+  )
+}
+
 export function DocumentsPage() {
   const [searchParams] = useSearchParams()
   const queryScheme = searchParams.get('scheme')
@@ -242,7 +280,6 @@ export function DocumentsPage() {
     return () => controller.abort()
   }, [selectedSlug])
 
-  // Seed initial manual confirmations from persisted Supabase application_progress for active scheme
   const persistedChecklistForScheme = useMemo(() => {
     const rec = progressRemote.find((p) => p.scheme_slug === selectedSlug)
     if (!rec?.checklist_state) return []
@@ -490,50 +527,53 @@ export function DocumentsPage() {
 
   return (
     <PageShell
+      surface="cream"
       eyebrow={t.documentsPage.eyebrow}
       title={t.documentsPage.title}
       subtitle={t.documentsPage.subtitle}
       badge={
         docStatus
-          ? `Gemini: ${docStatus.gemini_model} · Non-Persistent`
+          ? `Gemini: ${docStatus.gemini_model} · Zero Disk Storage`
           : 'Document Intelligence · Privacy First'
       }
     >
       <div className="space-y-8">
         <PhaseNotice
+          surface="cream"
           title={t.documentsPage.privacyTitle}
           description={t.documentsPage.privacyBody}
         />
 
-        {/* Server AI Capabilities Strip */}
         {docStatus && (
           <div className="flex flex-wrap items-center gap-2.5 text-xs">
-            <StatusBadge tone={docStatus.gemini_configured ? 'coral' : 'peach'}>
+            <StatusBadge tone={docStatus.gemini_configured ? 'coral' : 'rose'}>
               <Cpu className="h-3.5 w-3.5" />
               <span>
-                Gemini Multimodal: {docStatus.gemini_configured ? docStatus.gemini_model : 'Key Pending'}
+                Gemini Multimodal:{' '}
+                {docStatus.gemini_configured ? docStatus.gemini_model : 'Key Pending'}
               </span>
             </StatusBadge>
-            <StatusBadge tone={docStatus.adaption_configured ? 'coral' : 'crimson'}>
+            <StatusBadge tone={docStatus.adaption_configured ? 'crimson' : 'peach'}>
               <Sparkles className="h-3.5 w-3.5" />
               <span>
-                Adaption Planner: {docStatus.adaption_configured ? docStatus.adaption_model : 'Unavailable'}
+                Adaption Planner:{' '}
+                {docStatus.adaption_configured ? docStatus.adaption_model : 'Unavailable'}
               </span>
             </StatusBadge>
-            <StatusBadge tone="coral">
+            <StatusBadge tone="peach">
               <ShieldCheck className="h-3.5 w-3.5" />
-              <span>Zero Disk Storage · Max 10 MB/file ({docStatus.supported_formats.join('/')})</span>
+              <span>Max 10 MB/file · {docStatus.supported_formats.join(' / ')}</span>
             </StatusBadge>
           </div>
         )}
 
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-          {/* Left Column: Upload, Consent, Previews & Controls */}
-          <EditorialCard surface="dark" className="h-fit space-y-6 lg:col-span-5">
+          {/* Left Column: Upload Dropzone, Animated Scan Previews & Consent */}
+          <EditorialCard surface="peach" className="h-fit space-y-6 lg:col-span-5">
             <div className="space-y-2">
               <label
                 htmlFor="doc-scheme-select"
-                className="block text-xs font-semibold uppercase tracking-wider text-[#FFB29D]"
+                className="block text-[11px] font-bold uppercase tracking-wider text-[#A52E36]"
               >
                 {t.documentsPage.schemeLabel}
               </label>
@@ -545,7 +585,7 @@ export function DocumentsPage() {
                   setReadinessOverride(null)
                   setSaveMessage('')
                 }}
-                className="w-full rounded-xl border border-[#A52E36]/60 bg-[#351016] px-3.5 py-2.5 text-sm text-[#FFE5DE] focus:border-[#FF806A] focus:outline-none"
+                className="w-full rounded-xl border border-[#A52E36]/30 bg-[#FFE5DE] px-3.5 py-2.5 text-sm font-medium text-[#351016] focus:border-[#351016] focus:outline-none"
               >
                 {schemes.length === 0 ? (
                   <option value={selectedSlug}>{selectedSlug}</option>
@@ -567,17 +607,17 @@ export function DocumentsPage() {
               }}
               onDragLeave={() => setIsDragging(false)}
               onDrop={handleDrop}
-              className={`flex flex-col items-center justify-center rounded-3xl border-2 border-dashed px-5 py-9 text-center transition-colors ${
+              className={`flex flex-col items-center justify-center rounded-2xl border-2 border-dashed px-5 py-9 text-center transition-colors ${
                 isDragging
-                  ? 'border-[#FF806A] bg-[#A52E36]/25'
-                  : 'border-[#A52E36]/65 bg-[#351016]'
+                  ? 'border-[#351016] bg-[#FFB29D]/45'
+                  : 'border-[#A52E36]/45 bg-[#FFE5DE]'
               }`}
             >
-              <UploadCloud className="h-10 w-10 text-[#FF806A]" aria-hidden="true" />
-              <p className="mt-3 font-display text-base font-bold text-[#FFE5DE]">
+              <UploadCloud className="h-10 w-10 text-[#A52E36]" aria-hidden="true" />
+              <p className="mt-3 font-display text-base font-extrabold text-[#351016]">
                 {t.documentsPage.dropTitle}
               </p>
-              <p className="mt-1.5 max-w-sm text-xs text-[#FFB29D]/80">
+              <p className="mt-1.5 max-w-sm text-xs leading-relaxed text-[#351016]/75">
                 {t.documentsPage.dropHint}
               </p>
 
@@ -594,7 +634,7 @@ export function DocumentsPage() {
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="rounded-full bg-[#FF806A] px-5 py-2 text-xs font-semibold uppercase tracking-wider text-[#351016] transition-colors hover:bg-[#FFE5DE] cursor-pointer"
+                  className="rounded-full bg-[#351016] px-5 py-2 text-xs font-bold uppercase tracking-wider text-[#FFE5DE] transition-colors hover:bg-[#A52E36] cursor-pointer"
                 >
                   {t.documentsPage.chooseFiles}
                 </button>
@@ -602,51 +642,62 @@ export function DocumentsPage() {
                   type="button"
                   disabled={loadingSamples}
                   onClick={() => void loadSyntheticSamples()}
-                  className="rounded-full border border-[#FFB29D]/55 px-4 py-2 text-xs font-semibold text-[#FFE5DE] transition-colors hover:border-[#FF806A] hover:text-[#FF806A] disabled:opacity-50 cursor-pointer"
+                  className="rounded-full border border-[#A52E36]/45 bg-[#FFE5DE] px-4 py-2 text-xs font-bold text-[#351016] transition-colors hover:border-[#351016] disabled:opacity-50 cursor-pointer"
                 >
                   {loadingSamples ? 'Loading...' : t.documentsPage.loadSamplesBtn}
                 </button>
               </div>
             </div>
 
-            {/* Staged Document Previews */}
+            {/* Staged Previews with Live Scanning Sweep During Actual Processing */}
             {stagedFiles.length > 0 && (
               <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-xs font-semibold uppercase tracking-wider text-[#FFB29D]">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-[#A52E36]">
                     Staged Batch ({stagedFiles.length}/{MAX_FILES})
                   </h3>
                   <button
                     type="button"
                     onClick={clearAll}
-                    className="text-xs font-semibold text-[#E25454] hover:underline cursor-pointer"
+                    className="text-xs font-bold text-[#A52E36] hover:text-[#351016] cursor-pointer"
                   >
                     {t.documentsPage.clearResultsBtn}
                   </button>
                 </div>
-                <div className="space-y-2.5 max-h-64 overflow-y-auto pr-1">
+                <div className="max-h-72 space-y-2.5 overflow-y-auto pr-1">
                   {stagedFiles.map((item) => (
                     <div
                       key={item.id}
-                      className="flex items-center justify-between gap-3 rounded-2xl border border-[#A52E36]/45 bg-[#351016] p-3"
+                      className="relative flex items-center justify-between gap-3 overflow-hidden rounded-xl border border-[#A52E36]/30 bg-[#FFE5DE] p-3"
                     >
-                      <div className="flex min-w-0 items-center gap-3">
+                      {/* Authentic Scanning Beam Sweeping During Actual Processing */}
+                      {analyzing && !prefersReducedMotion && (
+                        <motion.div
+                          aria-hidden="true"
+                          initial={{ y: '-100%' }}
+                          animate={{ y: '450%' }}
+                          transition={{ duration: 1.4, repeat: Infinity, ease: 'linear' }}
+                          className="pointer-events-none absolute inset-x-0 top-0 h-3 bg-[#FF806A]/35"
+                        />
+                      )}
+
+                      <div className="relative z-10 flex min-w-0 items-center gap-3">
                         {item.isImage && item.previewUrl ? (
                           <img
                             src={item.previewUrl}
                             alt={`Preview of ${item.file.name}`}
-                            className="h-11 w-11 shrink-0 rounded-lg border border-[#A52E36]/45 object-cover"
+                            className="h-11 w-11 shrink-0 rounded-lg border border-[#A52E36]/35 object-cover"
                           />
                         ) : (
-                          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-[#A52E36]/45 bg-[#A52E36]/20 text-[#FF806A]">
+                          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-[#A52E36]/35 bg-[#351016] text-[#FF806A]">
                             <FileText className="h-5 w-5" />
                           </div>
                         )}
                         <div className="min-w-0">
-                          <p className="truncate font-display text-xs font-bold text-[#FFE5DE]">
+                          <p className="truncate font-display text-xs font-bold text-[#351016]">
                             {item.file.name}
                           </p>
-                          <p className="text-[11px] text-[#FFB29D]/75">
+                          <p className="text-[11px] font-medium text-[#A52E36]">
                             {(item.file.size / 1024).toFixed(1)} KB · {item.file.type || 'document'}
                           </p>
                         </div>
@@ -655,7 +706,7 @@ export function DocumentsPage() {
                         type="button"
                         onClick={() => removeStagedFile(item.id)}
                         aria-label={`Remove ${item.file.name}`}
-                        className="rounded-lg p-1.5 text-[#FFB29D] hover:bg-[#A52E36]/30 hover:text-[#FFE5DE] cursor-pointer"
+                        className="relative z-10 rounded-lg p-1.5 text-[#A52E36] hover:bg-[#351016]/10 hover:text-[#351016] cursor-pointer"
                       >
                         <Trash2 className="h-4 w-4" />
                       </button>
@@ -665,27 +716,28 @@ export function DocumentsPage() {
               </div>
             )}
 
-            {/* Explicit Consent & Options */}
-            <div className="space-y-3 rounded-2xl border border-[#A52E36]/45 bg-[#351016] p-4">
-              <label className="flex items-start gap-2.5 text-xs leading-relaxed text-[#FFE5DE] cursor-pointer">
+            {/* Consent & Adaption Switches */}
+            <div className="space-y-3 rounded-xl border border-[#A52E36]/25 bg-[#FFE5DE] p-4 text-xs text-[#351016]">
+              <label className="flex items-start gap-2.5 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={aiConsent}
                   onChange={(e) => setAiConsent(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 shrink-0 accent-[#FF806A]"
+                  className="mt-0.5 h-4 w-4 accent-[#A52E36]"
                 />
-                <span>{t.documentsPage.consentLabel}</span>
+                <span className="font-medium leading-relaxed">{t.documentsPage.consentLabel}</span>
               </label>
 
-              <label className="flex items-start gap-2.5 text-xs text-[#FFB29D] cursor-pointer">
+              <label className="flex items-start gap-2.5 border-t border-[#A52E36]/15 pt-2.5 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={includeAdaptionPlan}
                   onChange={(e) => setIncludeAdaptionPlan(e.target.checked)}
-                  className="mt-0.5 h-4 w-4 shrink-0 accent-[#FF806A]"
+                  className="mt-0.5 h-4 w-4 accent-[#A52E36]"
                 />
-                <span>
-                  Include Adaption AI Preparation Plan (sends anonymized checklist gaps only—never files)
+                <span className="leading-relaxed">
+                  Generate personalized preparation plan via Adaption AI (metadata only, zero PII or
+                  raw files sent)
                 </span>
               </label>
             </div>
@@ -693,7 +745,7 @@ export function DocumentsPage() {
             {fileError && (
               <p
                 role="alert"
-                className="rounded-xl border border-[#E25454]/60 bg-[#E25454]/15 px-3.5 py-2.5 text-xs text-[#FFE5DE]"
+                className="rounded-xl border border-[#E25454] bg-[#E25454]/14 px-3.5 py-2.5 text-xs font-semibold text-[#A52E36]"
               >
                 {fileError}
               </p>
@@ -702,102 +754,84 @@ export function DocumentsPage() {
             <div className="space-y-2.5">
               <MagneticButton
                 type="button"
-                variant="primary"
-                disabled={analyzing}
+                variant="dark"
+                disabled={analyzing || stagedFiles.length === 0}
                 onClick={() => void handleAnalyze()}
                 className="w-full"
               >
-                {analyzing && <Loader2 className="h-4 w-4 animate-spin" />}
-                <span>{analyzing ? t.documentsPage.analyzingBtn : t.documentsPage.analyzeBtn}</span>
+                {analyzing && <Loader2 className="h-4 w-4 animate-spin text-[#FF806A]" />}
+                <span>
+                  {analyzing ? t.documentsPage.analyzingBtn : t.documentsPage.analyzeBtn}
+                </span>
               </MagneticButton>
 
               <button
                 type="button"
                 onClick={() => void handleCheckEmptyReadiness()}
-                className="w-full rounded-full border border-[#A52E36]/60 px-4 py-2 text-xs font-semibold text-[#FFB29D] transition-colors hover:border-[#FF806A] hover:text-[#FFE5DE] cursor-pointer"
+                className="w-full rounded-full border border-[#A52E36]/40 px-4 py-2 text-xs font-bold text-[#351016] transition-colors hover:border-[#351016] cursor-pointer"
               >
-                Inspect Target Scheme Checklist Without Uploading
+                Inspect Checklist Without Uploading Files
               </button>
             </div>
-
-            {/* Analysis Progress Animation */}
-            {analyzing && (
-              <div className="space-y-2 rounded-2xl border border-[#FF806A]/45 bg-[#A52E36]/20 p-4">
-                <p className="text-xs font-semibold text-[#FFE5DE]">
-                  Validating magic-byte signatures, stripping PII, and checking Supabase requirements...
-                </p>
-                <div className="h-2 w-full overflow-hidden rounded-full bg-[#351016]">
-                  <motion.div
-                    initial={{ x: '-60%' }}
-                    animate={prefersReducedMotion ? { x: '0%' } : { x: ['-60%', '100%'] }}
-                    transition={
-                      prefersReducedMotion
-                        ? { duration: 0.2 }
-                        : { repeat: Infinity, duration: 1.4, ease: 'easeInOut' }
-                    }
-                    className="h-full w-1/2 rounded-full bg-[#FF806A]"
-                  />
-                </div>
-              </div>
-            )}
           </EditorialCard>
 
-          {/* Right Column: Classification Cards, Readiness Meter & Preparation Plan */}
+          {/* Right Column: Side-by-Side Readiness Visualization, Adaption Plan & Metadata */}
           <div className="space-y-6 lg:col-span-7">
-            {!analysisResult && !activeReadiness ? (
-              <EditorialCard surface="light" className="space-y-4">
-                <h2 className="font-display text-2xl font-bold text-[#351016]">
-                  {t.documentsPage.readinessTitle}
+            {!activeReadiness && !analysisResult ? (
+              <EditorialCard surface="cream" className="space-y-4">
+                <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#A52E36]">
+                  Readiness Workbench
+                </p>
+                <h2 className="font-display text-2xl font-extrabold text-[#351016]">
+                  Stage documents or inspect checklist requirements.
                 </h2>
                 <p className="text-sm leading-relaxed text-[#351016]/80">
-                  Select a target scholarship on the left, attach your PDF/JPG/PNG documents (or click{' '}
-                  <strong>{t.documentsPage.loadSamplesBtn}</strong> to evaluate non-sensitive synthetic samples), grant consent, and inspect document readiness cleanly.
+                  Selected scheme:{' '}
+                  <strong className="text-[#351016]">
+                    {selectedSchemeObj?.title ?? selectedSlug}
+                  </strong>
+                  . Attach redacted certificates on the left (or click{' '}
+                  <strong>{t.documentsPage.loadSamplesBtn}</strong>), confirm AI consent, and
+                  evaluate readiness deterministically.
                 </p>
-                <p className="text-xs text-[#A52E36]">{t.documentsPage.readinessDisclaimer}</p>
-                {selectedSchemeObj && (
-                  <Link
-                    to={`/schemes/${selectedSchemeObj.slug}`}
-                    className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#A52E36] hover:text-[#351016]"
-                  >
-                    <span>View {selectedSchemeObj.title} Requirements</span>
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </Link>
-                )}
+                <Link
+                  to={`/schemes/${selectedSlug}`}
+                  className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#A52E36] hover:text-[#351016]"
+                >
+                  <span>Inspect Official Scheme Document List</span>
+                  <ArrowRight className="h-3.5 w-3.5" />
+                </Link>
               </EditorialCard>
             ) : (
               <>
-                {/* Provider Honesty / Degraded Notice */}
                 {analysisResult?.provider_notice && (
                   <PhaseNotice
-                    surface="dark"
+                    surface="cream"
                     title={`Gemini Status (${analysisResult.gemini_status} · ${analysisResult.gemini_model})`}
                     description={analysisResult.provider_notice}
                   />
                 )}
 
-                {/* Readiness Progress Summary Card */}
                 {activeReadiness && (
-                  <EditorialCard surface="light" className="space-y-5">
-                    <div className="flex flex-wrap items-start justify-between gap-4">
-                      <div className="space-y-1">
+                  <EditorialCard surface="cream" className="space-y-6">
+                    <div className="flex flex-wrap items-center justify-between gap-5 border-b border-[#A52E36]/20 pb-5">
+                      <div className="space-y-1.5">
                         <p className="text-[11px] font-bold uppercase tracking-widest text-[#A52E36]">
                           {t.documentsPage.readinessTitle}
                         </p>
-                        <h2 className="font-display text-2xl font-bold text-[#351016]">
+                        <h2 className="font-display text-2xl font-extrabold text-[#351016]">
                           {activeReadiness.scheme_title}
                         </h2>
-                        <p className="text-xs text-[#351016]/75">
-                          Deadline: {activeReadiness.application_deadline}
+                        <p className="text-xs font-medium text-[#351016]/75">
+                          Deadline: {activeReadiness.application_deadline} ·{' '}
+                          <strong className="text-[#A52E36]">
+                            {activeReadiness.mandatory_satisfied}/{activeReadiness.mandatory_total}{' '}
+                            Mandatory Ready
+                          </strong>
                         </p>
                       </div>
-                      <div className="rounded-2xl bg-[#351016] px-5 py-3 text-center">
-                        <p className="font-display text-3xl font-extrabold text-[#FF806A]">
-                          {activeReadiness.readiness_percentage}%
-                        </p>
-                        <p className="text-[10px] font-semibold uppercase tracking-wider text-[#FFE5DE]">
-                          {activeReadiness.mandatory_satisfied}/{activeReadiness.mandatory_total} Mandatory
-                        </p>
-                      </div>
+
+                      <ReadinessCircularGauge percentage={activeReadiness.readiness_percentage} />
                     </div>
 
                     <div
@@ -805,7 +839,7 @@ export function DocumentsPage() {
                       aria-valuenow={activeReadiness.readiness_percentage}
                       aria-valuemin={0}
                       aria-valuemax={100}
-                      className="h-3 w-full overflow-hidden rounded-full bg-[#351016]/15"
+                      className="h-2.5 w-full overflow-hidden rounded-full bg-[#351016]/12"
                     >
                       <div
                         style={{ width: `${activeReadiness.readiness_percentage}%` }}
@@ -813,13 +847,12 @@ export function DocumentsPage() {
                       />
                     </div>
 
-                    <p className="rounded-xl border border-[#A52E36]/25 bg-[#351016]/[0.04] px-3.5 py-2.5 text-xs text-[#351016]/85">
+                    <p className="rounded-xl border border-[#A52E36]/20 bg-[#FFB29D]/20 px-4 py-3 text-xs leading-relaxed text-[#351016]">
                       {t.documentsPage.readinessDisclaimer}
                     </p>
 
-                    {/* Validity Issues Alert */}
                     {activeReadiness.validity_issues.length > 0 && (
-                      <div className="space-y-1.5 rounded-2xl border border-[#E25454]/45 bg-[#E25454]/10 p-4 text-xs text-[#351016]">
+                      <div className="space-y-1.5 rounded-xl border border-[#E25454] bg-[#E25454]/12 p-4 text-xs text-[#351016]">
                         <p className="flex items-center gap-1.5 font-bold text-[#A52E36]">
                           <AlertTriangle className="h-4 w-4" />
                           <span>{t.documentsPage.validityHeading}</span>
@@ -832,9 +865,9 @@ export function DocumentsPage() {
                       </div>
                     )}
 
-                    {/* Missing Mandatory vs Present vs Conditional Breakdown */}
+                    {/* Present vs Missing Mandatory Checklist */}
                     <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                      <div className="space-y-2.5 rounded-2xl border border-[#A52E36]/25 p-4">
+                      <div className="space-y-2.5 rounded-2xl border border-[#A52E36]/25 bg-[#FFB29D]/14 p-4">
                         <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#351016]">
                           <CheckCircle2 className="h-4 w-4 text-[#A52E36]" />
                           <span>{t.documentsPage.presentHeading}</span>
@@ -844,10 +877,10 @@ export function DocumentsPage() {
                         ) : (
                           <ul className="space-y-2 text-xs">
                             {activeReadiness.present_documents.map((doc) => (
-                              <li key={doc.document_code} className="rounded-xl bg-[#351016]/5 p-2.5">
-                                <p className="font-semibold text-[#351016]">{doc.document_name}</p>
+                              <li key={doc.document_code} className="rounded-xl bg-[#FFE5DE] p-2.5">
+                                <p className="font-bold text-[#351016]">{doc.document_name}</p>
                                 {doc.matched_files.length > 0 && (
-                                  <p className="text-[11px] text-[#A52E36]">
+                                  <p className="text-[11px] font-medium text-[#A52E36]">
                                     Matched: {doc.matched_files.join(', ')}
                                   </p>
                                 )}
@@ -870,24 +903,26 @@ export function DocumentsPage() {
                         )}
                       </div>
 
-                      <div className="space-y-2.5 rounded-2xl border border-[#E25454]/45 p-4">
+                      <div className="space-y-2.5 rounded-2xl border border-[#E25454]/45 bg-[#E25454]/10 p-4">
                         <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#A52E36]">
                           <XCircle className="h-4 w-4 text-[#E25454]" />
                           <span>{t.documentsPage.missingMandatoryHeading}</span>
                         </p>
                         {activeReadiness.missing_mandatory_documents.length === 0 ? (
-                          <p className="text-xs text-[#351016]/75">All mandatory items satisfied.</p>
+                          <p className="text-xs font-semibold text-[#351016]">
+                            All mandatory items satisfied.
+                          </p>
                         ) : (
                           <ul className="space-y-2 text-xs">
                             {activeReadiness.missing_mandatory_documents.map((doc) => (
-                              <li key={doc.document_code} className="rounded-xl bg-[#E25454]/10 p-2.5">
-                                <p className="font-semibold text-[#351016]">{doc.document_name}</p>
+                              <li key={doc.document_code} className="rounded-xl bg-[#FFE5DE] p-2.5">
+                                <p className="font-bold text-[#351016]">{doc.document_name}</p>
                                 {doc.issuing_authority && (
                                   <p className="text-[11px] text-[#A52E36]">
                                     Authority: {doc.issuing_authority}
                                   </p>
                                 )}
-                                <label className="mt-1.5 inline-flex items-center gap-1.5 text-[11px] font-medium text-[#351016] cursor-pointer">
+                                <label className="mt-1.5 inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#351016] cursor-pointer">
                                   <input
                                     type="checkbox"
                                     checked={activeManualConfirmations.includes(doc.document_code)}
@@ -909,9 +944,8 @@ export function DocumentsPage() {
                       </div>
                     </div>
 
-                    {/* Conditional Documents */}
                     {activeReadiness.conditional_documents.length > 0 && (
-                      <div className="space-y-2 rounded-2xl border border-[#A52E36]/25 p-4 text-xs">
+                      <div className="space-y-2 rounded-2xl border border-[#A52E36]/20 p-4 text-xs">
                         <p className="flex items-center gap-1.5 font-bold uppercase tracking-wider text-[#351016]">
                           <HelpCircle className="h-4 w-4 text-[#A52E36]" />
                           <span>{t.documentsPage.conditionalHeading}</span>
@@ -927,7 +961,7 @@ export function DocumentsPage() {
                       </div>
                     )}
 
-                    {/* Next Steps + Adaption Plan */}
+                    {/* Next Steps & Adaption Plan Dark Contrast Frame */}
                     <div className="space-y-3 rounded-2xl bg-[#351016] p-5 text-[#FFE5DE]">
                       <p className="text-xs font-bold uppercase tracking-wider text-[#FF806A]">
                         {t.documentsPage.nextStepsHeading}
@@ -950,21 +984,23 @@ export function DocumentsPage() {
                         </div>
                       )}
 
-                      {includeAdaptionPlan && activeReadiness.adaption_status === 'credential_required' && (
-                        <p className="text-[11px] text-[#FFB29D]/80">
-                          Adaption AI plan skipped (ADAPTION_API_KEY not configured on FastAPI); deterministic plan shown above.
-                        </p>
-                      )}
+                      {includeAdaptionPlan &&
+                        activeReadiness.adaption_status === 'credential_required' && (
+                          <p className="text-[11px] text-[#FFB29D]/80">
+                            Adaption AI plan skipped (ADAPTION_API_KEY not configured on FastAPI);
+                            deterministic plan shown above.
+                          </p>
+                        )}
                     </div>
 
-                    {/* Checklist Save Controls & Official Link */}
+                    {/* Save Checklist & Portal Link */}
                     <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#A52E36]/20 pt-4">
                       {isAuthenticated ? (
                         <button
                           type="button"
                           disabled={savingChecklist}
                           onClick={() => void handleSaveChecklistToWorkspace()}
-                          className="inline-flex items-center gap-2 rounded-full bg-[#351016] px-5 py-2.5 text-xs font-semibold text-[#FFE5DE] hover:bg-[#A52E36] disabled:opacity-50 cursor-pointer"
+                          className="inline-flex items-center gap-2 rounded-full bg-[#351016] px-5 py-2.5 text-xs font-bold text-[#FFE5DE] hover:bg-[#A52E36] disabled:opacity-50 cursor-pointer"
                         >
                           <Save className="h-3.5 w-3.5 text-[#FF806A]" />
                           <span>
@@ -972,14 +1008,16 @@ export function DocumentsPage() {
                           </span>
                         </button>
                       ) : (
-                        <p className="text-xs text-[#A52E36]">{t.documentsPage.signInToSaveHint}</p>
+                        <p className="text-xs font-medium text-[#A52E36]">
+                          {t.documentsPage.signInToSaveHint}
+                        </p>
                       )}
 
                       <a
                         href={activeReadiness.official_page_url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 text-xs font-bold text-[#A52E36] hover:text-[#351016]"
+                        className="inline-flex items-center gap-1.5 text-xs font-bold text-[#351016] hover:text-[#A52E36]"
                       >
                         <span>Official Application Portal</span>
                         <ArrowUpRight className="h-3.5 w-3.5" />
@@ -989,7 +1027,7 @@ export function DocumentsPage() {
                     {saveMessage && (
                       <p
                         role="status"
-                        className="rounded-xl border border-[#A52E36]/35 bg-[#351016] px-3.5 py-2.5 text-xs text-[#FFE5DE]"
+                        className="rounded-xl border border-[#A52E36]/30 bg-[#FFB29D]/25 px-3.5 py-2.5 text-xs font-semibold text-[#351016]"
                       >
                         {saveMessage}
                       </p>
@@ -997,19 +1035,20 @@ export function DocumentsPage() {
                   </EditorialCard>
                 )}
 
-                {/* Document Classification Cards */}
+                {/* Extracted Document Metadata Cards with Honest Manual Confirmation Workflow */}
                 {analysisResult && analysisResult.analyzed_documents.length > 0 && (
-                  <EditorialCard surface="dark" className="space-y-4">
-                    <div className="flex items-center justify-between">
+                  <EditorialCard surface="cream" className="space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#A52E36]/20 pb-3">
                       <div className="flex items-center gap-2">
-                        <FileCheck2 className="h-5 w-5 text-[#FF806A]" />
-                        <h3 className="font-display text-lg font-bold text-[#FFE5DE]">
+                        <FileCheck2 className="h-5 w-5 text-[#A52E36]" />
+                        <h3 className="font-display text-lg font-extrabold text-[#351016]">
                           Extracted Document Metadata (Non-Sensitive Only)
                         </h3>
                       </div>
                       {activeReadiness && activeReadiness.unreadable_documents.length > 0 && (
-                        <span className="text-xs font-semibold text-[#E25454]">
-                          {activeReadiness.unreadable_documents.length} {t.documentsPage.unreadableHeading}
+                        <span className="text-xs font-bold text-[#E25454]">
+                          {activeReadiness.unreadable_documents.length}{' '}
+                          {t.documentsPage.unreadableHeading}
                         </span>
                       )}
                     </div>
@@ -1018,50 +1057,50 @@ export function DocumentsPage() {
                       {analysisResult.analyzed_documents.map((doc, docIndex) => (
                         <div
                           key={`${doc.file_name}-${doc.file_size_bytes}-${docIndex}`}
-                          className="space-y-2.5 rounded-2xl border border-[#A52E36]/50 bg-[#351016] p-4 text-xs"
+                          className="space-y-2.5 rounded-2xl border border-[#A52E36]/25 bg-[#FFB29D]/14 p-4 text-xs"
                         >
                           <div className="flex flex-wrap items-center justify-between gap-2">
                             <StatusBadge tone={confidenceTone(doc.confidence)}>
                               {doc.document_label}
                             </StatusBadge>
-                            <span className="uppercase tracking-wider text-[10px] text-[#FFB29D]/80">
+                            <span className="text-[10px] font-bold uppercase tracking-wider text-[#A52E36]">
                               {doc.provider_used === 'manual-user-confirmed'
                                 ? 'Manual Verification'
                                 : `${doc.confidence} confidence`}
                             </span>
                           </div>
 
-                          <p className="font-display text-sm font-bold text-[#FFE5DE] break-all">
+                          <p className="font-display text-sm font-extrabold text-[#351016] break-all">
                             {doc.file_name}
                           </p>
 
-                          <dl className="space-y-1 text-[#FFB29D]/90">
+                          <dl className="space-y-1 text-[#351016]/85">
                             <div>
-                              <dt className="inline font-semibold text-[#FFE5DE]">Authority: </dt>
+                              <dt className="inline font-bold text-[#351016]">Authority: </dt>
                               <dd className="inline">{doc.issuing_authority ?? 'Not detected'}</dd>
                             </div>
                             <div>
-                              <dt className="inline font-semibold text-[#FFE5DE]">Academic Year: </dt>
+                              <dt className="inline font-bold text-[#351016]">Academic Year: </dt>
                               <dd className="inline">{doc.academic_year ?? 'Uncertain / N/A'}</dd>
                             </div>
                             <div>
-                              <dt className="inline font-semibold text-[#FFE5DE]">Valid Until: </dt>
+                              <dt className="inline font-bold text-[#351016]">Valid Until: </dt>
                               <dd className="inline">{doc.valid_until ?? 'Not specified'}</dd>
                             </div>
                           </dl>
 
                           {doc.uncertainty_reason && (
-                            <p className="rounded-lg border border-[#E25454]/45 bg-[#E25454]/15 px-2.5 py-1.5 text-[11px] text-[#FFE5DE]">
+                            <p className="rounded-lg border border-[#E25454]/50 bg-[#E25454]/12 px-2.5 py-1.5 text-[11px] font-medium text-[#A52E36]">
                               {doc.uncertainty_reason}
                             </p>
                           )}
                           {doc.sensitive_document_warning && (
-                            <p className="rounded-lg border border-[#FF806A]/55 bg-[#FF806A]/15 px-2.5 py-1.5 text-[11px] text-[#FFE5DE]">
+                            <p className="rounded-lg border border-[#A52E36] bg-[#351016] px-2.5 py-1.5 text-[11px] text-[#FF806A]">
                               {doc.sensitive_document_warning}
                             </p>
                           )}
                           {doc.validity_warning && (
-                            <p className="rounded-lg border border-[#FFB29D]/45 bg-[#A52E36]/25 px-2.5 py-1.5 text-[11px] text-[#FFE5DE]">
+                            <p className="rounded-lg border border-[#A52E36]/35 bg-[#FFB29D]/30 px-2.5 py-1.5 text-[11px] text-[#351016]">
                               {doc.validity_warning}
                             </p>
                           )}
@@ -1069,10 +1108,10 @@ export function DocumentsPage() {
                           {!doc.sensitive_document_warning &&
                             (doc.manual_review_needed ||
                               doc.provider_used === 'manual-user-confirmed') && (
-                              <div className="space-y-1.5 rounded-xl border border-[#FFB29D]/30 bg-[#FFE5DE]/[0.05] p-2.5">
+                              <div className="space-y-1.5 rounded-xl border border-[#A52E36]/30 bg-[#FFE5DE] p-2.5">
                                 <label
                                   htmlFor={`manual-doc-select-${docIndex}`}
-                                  className="block text-[10px] font-bold uppercase tracking-wider text-[#FFB29D]"
+                                  className="block text-[10px] font-bold uppercase tracking-wider text-[#A52E36]"
                                 >
                                   Manual Confirmation (Not AI Output)
                                 </label>
@@ -1085,7 +1124,7 @@ export function DocumentsPage() {
                                       e.target.value as DocumentCategory,
                                     )
                                   }
-                                  className="w-full rounded-lg border border-[#A52E36]/60 bg-[#351016] px-2.5 py-1.5 text-xs text-[#FFE5DE] focus:border-[#FF806A] focus:outline-none"
+                                  className="w-full rounded-lg border border-[#A52E36]/35 bg-[#FFE5DE] px-2.5 py-1.5 text-xs font-medium text-[#351016] focus:border-[#351016] focus:outline-none"
                                 >
                                   {MANUAL_CATEGORY_OPTIONS.map((option) => (
                                     <option key={option} value={option}>

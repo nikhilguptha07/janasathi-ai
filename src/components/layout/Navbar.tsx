@@ -85,17 +85,17 @@ export function Navbar() {
             className="transition-transform duration-300 group-hover:scale-105"
           />
           <div className="flex flex-col leading-none">
-            <span className="font-display text-sm font-bold tracking-[0.14em] text-[#FFE5DE] sm:text-base">
+            <span className="whitespace-nowrap font-display text-sm font-bold tracking-[0.14em] text-[#FFE5DE] sm:text-base">
               {t.brandName}
             </span>
-            <span className="hidden text-[10px] font-medium tracking-wide text-[#FFB29D]/85 sm:block">
+            <span className="hidden text-[10px] font-medium tracking-wide text-[#FFB29D]/85 xl:block">
               {t.tagline}
             </span>
           </div>
         </Link>
 
         {/* Desktop Links */}
-        <div className="hidden items-center gap-1 lg:flex">
+        <div className="hidden items-center gap-0.5 lg:flex xl:gap-1">
           {navLinks.map((item) => {
             const isActive =
               item.to === '/'
@@ -107,7 +107,7 @@ export function Navbar() {
                 key={item.to}
                 to={item.to}
                 onClick={() => setLangMenuOpen(false)}
-                className={`relative px-3.5 py-2 text-sm font-medium transition-colors duration-200 ${
+                className={`relative whitespace-nowrap px-2.5 py-2 text-[13px] font-medium transition-colors duration-200 xl:px-3.5 xl:text-sm ${
                   isActive ? 'text-[#FFE5DE]' : 'text-[#FFB29D]/80 hover:text-[#FFE5DE]'
                 }`}
               >

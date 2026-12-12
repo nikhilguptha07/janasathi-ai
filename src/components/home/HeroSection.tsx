@@ -1,7 +1,6 @@
 import { useEffect, useRef } from 'react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import { ArrowDown } from 'lucide-react'
 import { useLanguage, useMotionPreference } from '../../context/contextStore'
 
 gsap.registerPlugin(ScrollTrigger)
@@ -14,16 +13,32 @@ function SplitAnimatedText({
   text,
   charClass,
   prefersReducedMotion,
+  wordLevelOnly,
 }: {
   text: string
   charClass: string
   prefersReducedMotion: boolean
+  wordLevelOnly: boolean
 }) {
   if (prefersReducedMotion) {
     return <span>{text}</span>
   }
 
   const words = text.split(' ')
+  if (wordLevelOnly) {
+    // Preserve intact Unicode conjuncts and vowel marks for Telugu & Hindi
+    return (
+      <span aria-hidden="true">
+        {words.map((word, idx) => (
+          <span key={`${word}-${idx}`} className={`${charClass} inline-block will-change-transform`}>
+            {word}
+            {idx < words.length - 1 ? '\u00A0' : ''}
+          </span>
+        ))}
+      </span>
+    )
+  }
+
   return (
     <span aria-hidden="true">
       {words.map((word, wordIdx) => (
@@ -52,27 +67,27 @@ export function HeroSection({ introActive }: HeroSectionProps) {
   const supportRef = useRef<HTMLParagraphElement>(null)
   const scrollCueRef = useRef<HTMLDivElement>(null)
 
-  // Staggered letter reveal on mount / intro completion
+  // Staggered editorial character / word entrance on hero reveal
   useEffect(() => {
     const section = sectionRef.current
     if (!section || prefersReducedMotion || introActive) return
 
     const ctx = gsap.context(() => {
       gsap.from('.hero-char', {
-        y: 38,
+        y: 44,
         opacity: 0,
-        duration: 0.78,
-        stagger: 0.022,
+        duration: 0.85,
+        stagger: language === 'en' ? 0.022 : 0.09,
         ease: 'power3.out',
         clearProps: 'transform,opacity',
       })
 
       gsap.from([supportRef.current, scrollCueRef.current], {
-        y: 18,
+        y: 20,
         opacity: 0,
-        duration: 0.8,
+        duration: 0.85,
         delay: 0.35,
-        stagger: 0.12,
+        stagger: 0.14,
         ease: 'power2.out',
         clearProps: 'transform,opacity',
       })
@@ -81,7 +96,7 @@ export function HeroSection({ introActive }: HeroSectionProps) {
     return () => ctx.revert()
   }, [introActive, prefersReducedMotion, language])
 
-  // Reversible horizontal opposing scroll animation
+  // Reversible scroll-driven opposing horizontal glide + letter dispersion
   useEffect(() => {
     const section = sectionRef.current
     const l1 = line1Ref.current
@@ -94,15 +109,16 @@ export function HeroSection({ introActive }: HeroSectionProps) {
           trigger: section,
           start: 'top 72px',
           end: 'bottom top',
-          scrub: 0.65,
+          scrub: 0.75,
         },
       })
 
       tl.to(
         l1,
         {
-          x: '-32vw',
+          x: '-30vw',
           opacity: 0.08,
+          letterSpacing: language === 'en' ? '0.06em' : '0',
           ease: 'none',
         },
         0,
@@ -110,8 +126,9 @@ export function HeroSection({ introActive }: HeroSectionProps) {
         .to(
           l2,
           {
-            x: '32vw',
+            x: '30vw',
             opacity: 0.08,
+            letterSpacing: language === 'en' ? '0.06em' : '0',
             ease: 'none',
           },
           0,
@@ -119,7 +136,7 @@ export function HeroSection({ introActive }: HeroSectionProps) {
         .to(
           [supportRef.current, scrollCueRef.current],
           {
-            y: -28,
+            y: -32,
             opacity: 0,
             ease: 'none',
           },
@@ -128,7 +145,7 @@ export function HeroSection({ introActive }: HeroSectionProps) {
     }, section)
 
     return () => ctx.revert()
-  }, [prefersReducedMotion])
+  }, [prefersReducedMotion, language])
 
   const useWordLevelFallback = language !== 'en'
 
@@ -136,42 +153,40 @@ export function HeroSection({ introActive }: HeroSectionProps) {
     <section
       ref={sectionRef}
       aria-label="Hero"
-      className="relative flex min-h-[calc(100vh-4.5rem)] w-full flex-col items-center justify-center overflow-x-clip bg-[#351016] px-4 py-20 text-center sm:px-8"
+      className="relative flex min-h-[calc(100vh-4.5rem)] w-full flex-col justify-between overflow-x-clip bg-[#351016] px-4 py-10 sm:px-8 sm:py-12"
     >
-      {/* Subtle architectural background geometry */}
-      <div className="editorial-hairline-grid pointer-events-none absolute inset-0 opacity-45" />
+      {/* Subtle architectural hairline backdrop */}
+      <div className="editorial-hairline-grid pointer-events-none absolute inset-0 opacity-40" />
       <div className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-[#A52E36]/40" />
 
-      <div className="relative z-10 mx-auto flex max-w-6xl flex-col items-center">
-        <p className="mb-6 rounded-full border border-[#A52E36]/60 bg-[#351016]/85 px-4 py-1.5 text-[11px] font-semibold uppercase tracking-[0.22em] text-[#FFB29D]">
-          JANASATHI AI · {t.tagline}
-        </p>
+      {/* Top Architectural Index Row */}
+      <div className="relative z-10 mx-auto flex w-full max-w-7xl items-center justify-between border-b border-[#A52E36]/30 pb-4 text-[11px] font-bold uppercase tracking-[0.22em] text-[#FFB29D]/80">
+        <span>01 / {t.brandName}</span>
+        <span className="hidden text-[#FF806A] sm:inline">{t.tagline}</span>
+        <span>RACK IT UP 2026</span>
+      </div>
 
+      {/* Center Monumental Typography */}
+      <div className="relative z-10 mx-auto my-auto flex max-w-6xl flex-col items-center py-12 text-center">
         <h1
           aria-label={`${t.hero.line1} ${t.hero.line2}`}
-          className="font-display text-4xl font-extrabold tracking-tight text-[#FFE5DE] sm:text-6xl md:text-7xl lg:text-[5.5rem] lg:leading-[1.03]"
+          className="font-display text-[2.65rem] font-extrabold leading-[1.03] tracking-tight text-[#FFE5DE] sm:text-6xl md:text-7xl lg:text-[6rem] lg:leading-[0.98]"
         >
           <div ref={line1Ref} className="will-change-transform">
-            {useWordLevelFallback ? (
-              <span className="hero-char inline-block">{t.hero.line1}</span>
-            ) : (
-              <SplitAnimatedText
-                text={t.hero.line1}
-                charClass="hero-char"
-                prefersReducedMotion={prefersReducedMotion}
-              />
-            )}
+            <SplitAnimatedText
+              text={t.hero.line1}
+              charClass="hero-char"
+              prefersReducedMotion={prefersReducedMotion}
+              wordLevelOnly={useWordLevelFallback}
+            />
           </div>
-          <div ref={line2Ref} className="mt-2 text-[#FFB29D] will-change-transform sm:mt-3">
-            {useWordLevelFallback ? (
-              <span className="hero-char inline-block">{t.hero.line2}</span>
-            ) : (
-              <SplitAnimatedText
-                text={t.hero.line2}
-                charClass="hero-char"
-                prefersReducedMotion={prefersReducedMotion}
-              />
-            )}
+          <div ref={line2Ref} className="mt-2 text-[#FFB29D] will-change-transform sm:mt-4">
+            <SplitAnimatedText
+              text={t.hero.line2}
+              charClass="hero-char"
+              prefersReducedMotion={prefersReducedMotion}
+              wordLevelOnly={useWordLevelFallback}
+            />
           </div>
         </h1>
 
@@ -183,18 +198,19 @@ export function HeroSection({ introActive }: HeroSectionProps) {
         </p>
       </div>
 
-      {/* Minimal Scroll to Explore Indicator */}
+      {/* Bottom Minimal Vertical Hairline Scroll Indicator */}
       <div
         ref={scrollCueRef}
-        className="absolute bottom-8 left-1/2 z-10 flex -translate-x-1/2 flex-col items-center gap-2 text-[#FFB29D]/80"
+        className="relative z-10 mx-auto flex flex-col items-center gap-3 pb-2 text-[#FFB29D]/80"
       >
-        <span className="text-[11px] font-semibold uppercase tracking-[0.22em]">
+        <span className="text-[10px] font-bold uppercase tracking-[0.26em]">
           {t.hero.scrollIndicator}
         </span>
-        <div className="flex h-8 w-5 items-start justify-center rounded-full border border-[#A52E36] p-1">
-          <ArrowDown
-            className={`h-3 w-3 text-[#FF806A] ${prefersReducedMotion ? '' : 'animate-bounce'}`}
-            aria-hidden="true"
+        <div className="relative h-10 w-px overflow-hidden bg-[#A52E36]/45">
+          <div
+            className={`absolute inset-x-0 top-0 h-4 bg-[#FF806A] ${
+              prefersReducedMotion ? '' : 'animate-[bounce_2s_infinite]'
+            }`}
           />
         </div>
       </div>

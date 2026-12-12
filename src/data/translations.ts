@@ -331,7 +331,7 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationBundle> = {
       subtitle: 'Customize regional scripts, animation intensity, session status, and verify live FastAPI, Supabase, and AI provider connectivity.',
       languageSectionTitle: 'Language & Animation',
       backendSectionTitle: 'Backend & Database Status',
-      aiSectionTitle: 'Phase 4 AI & Multilingual Status',
+      aiSectionTitle: 'AI & Multilingual Services',
       recheck: 'Recheck',
     },
     documentsPage: {
@@ -522,7 +522,7 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationBundle> = {
       subtitle: 'ప్రాంతీయ భాష, మోషన్ మరియు FastAPI / Supabase / AI స్థితిని తనిఖీ చేయండి.',
       languageSectionTitle: 'భాష & యానిమేషన్',
       backendSectionTitle: 'బ్యాకెండ్ & డేటాబేస్ స్థితి',
-      aiSectionTitle: 'దశ 4 AI & బహుభాషా స్థితి',
+      aiSectionTitle: 'AI & బహుభాషా సేవల స్థితి',
       recheck: 'మళ్ళీ తనిఖీ చేయండి',
     },
     documentsPage: {
@@ -713,7 +713,7 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationBundle> = {
       subtitle: 'क्षेत्रीय लिपि, एनीमेशन वरीयता और FastAPI / Supabase / AI सेवा की स्थिति जाँचें।',
       languageSectionTitle: 'भाषा एवं एनीमेशन',
       backendSectionTitle: 'बैकएंड एवं डेटाबेस स्थिति',
-      aiSectionTitle: 'चरण 4 AI एवं बहुभाषी स्थिति',
+      aiSectionTitle: 'AI एवं बहुभाषी सेवा स्थिति',
       recheck: 'पुनः जाँचें',
     },
     documentsPage: {

@@ -54,17 +54,27 @@
   html[lang="te"] body,
   html[lang="te"] h1,
   html[lang="te"] h2,
-  html[lang="te"] h3 {
+  html[lang="te"] h3,
+  html[lang="te"] p,
+  html[lang="te"] li {
     font-family: "Noto Sans Telugu", "Plus Jakarta Sans", "Inter", sans-serif;
     letter-spacing: 0;
+    line-height: 1.62;
   }
 
   html[lang="hi"] body,
   html[lang="hi"] h1,
   html[lang="hi"] h2,
-  html[lang="hi"] h3 {
+  html[lang="hi"] h3,
+  html[lang="hi"] p,
+  html[lang="hi"] li {
     font-family: "Noto Sans Devanagari", "Plus Jakarta Sans", "Inter", sans-serif;
     letter-spacing: 0;
+    line-height: 1.62;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
   }
 
   ::selection {

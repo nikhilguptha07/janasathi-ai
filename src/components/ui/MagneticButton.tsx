@@ -7,7 +7,7 @@ interface MagneticBaseProps {
   children: ReactNode
   className?: string
   strength?: number
-  variant?: 'primary' | 'secondary' | 'ghost'
+  variant?: 'primary' | 'secondary' | 'dark' | 'ghost' | 'outline-dark'
   onClick?: () => void
   ariaLabel?: string
 }
@@ -28,11 +28,15 @@ export type MagneticButtonProps = MagneticLinkProps | MagneticActionProps
 
 const VARIANT_CLASSES: Record<NonNullable<MagneticBaseProps['variant']>, string> = {
   primary:
-    'bg-[#FF806A] text-[#351016] hover:bg-[#FFE5DE] border border-transparent shadow-sm',
+    'bg-[#FF806A] text-[#351016] hover:bg-[#FFE5DE] border border-transparent',
   secondary:
-    'bg-[#A52E36] text-[#FFE5DE] hover:bg-[#E25454] border border-[#FFB29D]/25',
+    'bg-[#A52E36] text-[#FFE5DE] hover:bg-[#351016] border border-[#A52E36]',
+  dark:
+    'bg-[#351016] text-[#FFE5DE] hover:bg-[#A52E36] border border-[#351016]',
   ghost:
-    'bg-transparent text-[#FFE5DE] hover:bg-[#A52E36]/25 border border-[#FFB29D]/35',
+    'bg-transparent text-[#FFE5DE] hover:bg-[#A52E36]/25 border border-[#FFB29D]/40',
+  'outline-dark':
+    'bg-transparent text-[#351016] hover:bg-[#351016] hover:text-[#FFE5DE] border border-[#A52E36]/40',
 }
 
 export function MagneticButton(props: MagneticButtonProps) {

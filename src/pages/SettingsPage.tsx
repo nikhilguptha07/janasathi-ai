@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { LogOut, RefreshCw, RotateCcw, Sliders } from 'lucide-react'
 import { PageShell } from '../components/layout/PageShell'
 import { EditorialCard } from '../components/ui/EditorialCard'
+import { StatusBadge } from '../components/ui/StatusBadge'
 import { useLanguage, useMotionPreference, useSession } from '../context/contextStore'
 import { appEnv } from '../config/env'
 import { fetchApiHealth, fetchAssistantStatus } from '../services/apiClient'
@@ -51,24 +52,26 @@ export function SettingsPage() {
 
   return (
     <PageShell
+      surface="cream"
       eyebrow={t.settingsPage.eyebrow}
       title={t.settingsPage.title}
       subtitle={t.settingsPage.subtitle}
+      badge={health?.database_reachable ? 'Live Services Connected' : 'Diagnostics'}
     >
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <EditorialCard surface="dark" className="space-y-6">
-          <div className="flex items-center gap-2.5 text-[#FF806A]">
-            <Sliders className="h-5 w-5" aria-hidden="true" />
-            <h2 className="font-display text-xl font-bold text-[#FFE5DE]">
+        <EditorialCard surface="cream" className="space-y-6">
+          <div className="flex items-center gap-2.5 border-b border-[#A52E36]/20 pb-3 text-[#351016]">
+            <Sliders className="h-5 w-5 text-[#A52E36]" aria-hidden="true" />
+            <h2 className="font-display text-xl font-extrabold">
               {t.settingsPage.languageSectionTitle}
             </h2>
           </div>
 
-          <div className="space-y-2">
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#FFB29D]">
+          <div className="space-y-2.5">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[#A52E36]">
               Interface Script
             </p>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
               {(
                 [
                   { code: 'en', label: 'English' },
@@ -80,10 +83,10 @@ export function SettingsPage() {
                   key={item.code}
                   type="button"
                   onClick={() => setLanguage(item.code)}
-                  className={`rounded-xl border px-3 py-2.5 text-xs font-semibold transition-colors cursor-pointer ${
+                  className={`rounded-xl border px-3 py-2.5 text-xs font-bold transition-colors cursor-pointer ${
                     language === item.code
-                      ? 'border-[#FF806A] bg-[#FF806A] text-[#351016]'
-                      : 'border-[#A52E36]/55 text-[#FFE5DE] hover:border-[#FFB29D]'
+                      ? 'border-[#351016] bg-[#351016] text-[#FFE5DE]'
+                      : 'border-[#A52E36]/30 bg-[#FFB29D]/14 text-[#351016] hover:border-[#351016]'
                   }`}
                 >
                   {item.label}
@@ -92,11 +95,11 @@ export function SettingsPage() {
             </div>
           </div>
 
-          <div className="space-y-2">
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#FFB29D]">
-              Motion Preference
+          <div className="space-y-2.5">
+            <p className="text-[11px] font-bold uppercase tracking-wider text-[#A52E36]">
+              Motion Accessibility
             </p>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
               {(
                 [
                   { mode: 'system', label: 'System Default' },
@@ -108,10 +111,10 @@ export function SettingsPage() {
                   key={item.mode}
                   type="button"
                   onClick={() => setUserMotionOverride(item.mode)}
-                  className={`rounded-xl border px-3 py-2.5 text-xs font-semibold transition-colors cursor-pointer ${
+                  className={`rounded-xl border px-3 py-2.5 text-xs font-bold transition-colors cursor-pointer ${
                     userMotionOverride === item.mode
-                      ? 'border-[#FF806A] bg-[#A52E36] text-[#FFE5DE]'
-                      : 'border-[#A52E36]/55 text-[#FFB29D] hover:border-[#FFB29D]'
+                      ? 'border-[#A52E36] bg-[#A52E36] text-[#FFE5DE]'
+                      : 'border-[#A52E36]/30 bg-[#FFB29D]/14 text-[#351016] hover:border-[#351016]'
                   }`}
                 >
                   {item.label}
@@ -120,11 +123,11 @@ export function SettingsPage() {
             </div>
           </div>
 
-          <div className="flex flex-wrap gap-3 border-t border-[#A52E36]/35 pt-4">
+          <div className="flex flex-wrap gap-3 border-t border-[#A52E36]/20 pt-5">
             <button
               type="button"
               onClick={handleReplayIntro}
-              className="inline-flex items-center gap-2 rounded-full border border-[#FFB29D]/40 px-4 py-2 text-xs font-semibold text-[#FFE5DE] hover:border-[#FF806A] cursor-pointer"
+              className="inline-flex items-center gap-2 rounded-full border border-[#351016]/35 px-4 py-2 text-xs font-bold text-[#351016] transition-colors hover:bg-[#351016] hover:text-[#FFE5DE] cursor-pointer"
             >
               <RotateCcw className="h-3.5 w-3.5" />
               <span>Replay 6s Intro on Home</span>
@@ -133,7 +136,7 @@ export function SettingsPage() {
             <button
               type="button"
               onClick={resetLocalSession}
-              className="rounded-full border border-[#E25454]/60 px-4 py-2 text-xs font-semibold text-[#E25454] hover:bg-[#E25454]/15 cursor-pointer"
+              className="rounded-full border border-[#E25454] px-4 py-2 text-xs font-bold text-[#A52E36] transition-colors hover:bg-[#E25454] hover:text-[#FFE5DE] cursor-pointer"
             >
               Clear Local Guest Data
             </button>
@@ -142,7 +145,7 @@ export function SettingsPage() {
               <button
                 type="button"
                 onClick={() => void handleSignOut()}
-                className="inline-flex items-center gap-2 rounded-full border border-[#FF806A]/60 px-4 py-2 text-xs font-semibold text-[#FF806A] hover:bg-[#FF806A]/15 cursor-pointer"
+                className="inline-flex items-center gap-2 rounded-full bg-[#351016] px-4 py-2 text-xs font-bold text-[#FF806A] transition-colors hover:bg-[#A52E36] hover:text-[#FFE5DE] cursor-pointer"
               >
                 <LogOut className="h-3.5 w-3.5" />
                 <span>Sign Out ({citizenEmail})</span>
@@ -151,16 +154,21 @@ export function SettingsPage() {
           </div>
         </EditorialCard>
 
-        <EditorialCard surface="light" className="space-y-5">
-          <div className="flex items-center justify-between">
-            <h2 className="font-display text-xl font-bold text-[#351016]">
-              {t.settingsPage.backendSectionTitle}
-            </h2>
+        <EditorialCard surface="peach" className="space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#A52E36]/20 pb-3">
+            <div>
+              <h2 className="font-display text-xl font-extrabold text-[#351016]">
+                {t.settingsPage.backendSectionTitle}
+              </h2>
+              <p className="text-[11px] font-bold uppercase tracking-wider text-[#A52E36]">
+                {t.settingsPage.aiSectionTitle}
+              </p>
+            </div>
             <button
               type="button"
               onClick={() => void checkBackend()}
               disabled={checkingHealth}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#A52E36]/35 px-3 py-1.5 text-xs font-semibold text-[#351016] hover:border-[#351016] cursor-pointer"
+              className="inline-flex items-center gap-1.5 rounded-full border border-[#351016] bg-[#351016] px-4 py-1.5 text-xs font-bold text-[#FFE5DE] hover:bg-[#A52E36] cursor-pointer"
             >
               <RefreshCw className={`h-3.5 w-3.5 ${checkingHealth ? 'animate-spin' : ''}`} />
               <span>{t.settingsPage.recheck}</span>
@@ -168,47 +176,51 @@ export function SettingsPage() {
           </div>
 
           <dl className="space-y-3 text-sm">
-            <div className="flex justify-between border-b border-[#A52E36]/20 pb-2">
-              <dt className="text-[#A52E36]">Frontend Supabase Client</dt>
-              <dd className="font-semibold text-[#351016]">
-                {appEnv.isSupabaseConfigured ? 'Configured (.env)' : 'Credentials Missing'}
+            <div className="flex items-center justify-between border-b border-[#A52E36]/18 pb-2.5">
+              <dt className="font-medium text-[#351016]/80">Frontend Supabase Client</dt>
+              <dd>
+                <StatusBadge tone={appEnv.isSupabaseConfigured ? 'crimson' : 'rose'}>
+                  {appEnv.isSupabaseConfigured ? 'Configured' : 'Pending'}
+                </StatusBadge>
               </dd>
             </div>
-            <div className="flex justify-between border-b border-[#A52E36]/20 pb-2">
-              <dt className="text-[#A52E36]">FastAPI Backend</dt>
-              <dd className="font-semibold text-[#351016]">
-                {health ? `Online (${health.status})` : 'Unreachable / Not Running'}
+            <div className="flex items-center justify-between border-b border-[#A52E36]/18 pb-2.5">
+              <dt className="font-medium text-[#351016]/80">FastAPI Backend</dt>
+              <dd>
+                <StatusBadge tone={health ? 'crimson' : 'rose'}>
+                  {health ? `Online (${health.status})` : 'Unreachable'}
+                </StatusBadge>
               </dd>
             </div>
-            <div className="flex justify-between border-b border-[#A52E36]/20 pb-2">
-              <dt className="text-[#A52E36]">Supabase PostgreSQL Reachable</dt>
-              <dd className="font-semibold text-[#351016]">
+            <div className="flex items-center justify-between border-b border-[#A52E36]/18 pb-2.5">
+              <dt className="font-medium text-[#351016]/80">Supabase PostgreSQL</dt>
+              <dd className="font-bold text-[#351016]">
                 {health?.database_reachable ? 'Connected' : 'Pending Credentials / Migrations'}
               </dd>
             </div>
-            <div className="flex justify-between border-b border-[#A52E36]/20 pb-2">
-              <dt className="text-[#A52E36]">Gemini API (FastAPI Server)</dt>
-              <dd className="font-semibold text-[#351016]">
+            <div className="flex items-center justify-between border-b border-[#A52E36]/18 pb-2.5">
+              <dt className="font-medium text-[#351016]/80">Gemini API (Server-Side)</dt>
+              <dd className="font-bold text-[#351016]">
                 {aiStatus
                   ? aiStatus.gemini_configured
-                    ? `Configured (${aiStatus.gemini_model})`
-                    : `API Key Pending (${aiStatus.gemini_model})`
+                    ? `Ready (${aiStatus.gemini_model})`
+                    : `Key Pending (${aiStatus.gemini_model})`
                   : 'Checking...'}
               </dd>
             </div>
-            <div className="flex justify-between border-b border-[#A52E36]/20 pb-2">
-              <dt className="text-[#A52E36]">Adaption AI (Responses API)</dt>
-              <dd className="font-semibold text-[#351016]">
+            <div className="flex items-center justify-between border-b border-[#A52E36]/18 pb-2.5">
+              <dt className="font-medium text-[#351016]/80">Adaption AI Failover</dt>
+              <dd className="font-bold text-[#351016]">
                 {aiStatus
                   ? aiStatus.adaption_configured
-                    ? `Configured (${aiStatus.adaption_model})`
+                    ? `Ready (${aiStatus.adaption_model})`
                     : `Optional Key Pending (${aiStatus.adaption_model})`
                   : 'Checking...'}
               </dd>
             </div>
           </dl>
 
-          <p className="text-xs leading-relaxed text-[#351016]/75">
+          <p className="text-xs leading-relaxed text-[#351016]/80">
             {health?.message ??
               'Start the FastAPI server inside backend/ and configure .env files with your Supabase, Gemini, and optional Adaption credentials.'}
           </p>

@@ -292,7 +292,6 @@ export interface SchemeCategory {
   sampleDocuments: string[]
   officialPortalName: string
   officialPortalUrl: string
-  phase2Status: string
 }
 
 export interface EligibilityProfileDraft {

@@ -1,6 +1,15 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
-import { ArrowRight, ArrowUpRight, Bookmark, BookmarkCheck, Calendar, Database, Search } from 'lucide-react'
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Bookmark,
+  BookmarkCheck,
+  Calendar,
+  ChevronDown,
+  Database,
+  Search,
+} from 'lucide-react'
 import { PageShell } from '../components/layout/PageShell'
 import { EditorialCard } from '../components/ui/EditorialCard'
 import { PhaseNotice } from '../components/ui/PhaseNotice'
@@ -32,6 +41,7 @@ export function SchemesPage() {
   const [apiError, setApiError] = useState<string | null>(null)
   const [translatedMap, setTranslatedMap] = useState<Record<string, string>>({})
   const [translationNotice, setTranslationNotice] = useState<string | null>(null)
+  const [showDirectories, setShowDirectories] = useState(false)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -108,15 +118,16 @@ export function SchemesPage() {
   const tr = (text: string): string => (language === 'en' ? text : (translatedMap[text] ?? text))
 
   const badgeText = apiLoading
-    ? 'Querying FastAPI...'
+    ? 'Querying Registry...'
     : apiMode === 'connected' && apiResult?.supabase_configured
       ? `Live Supabase (${verifiedDbSchemes.length} verified)`
       : apiMode === 'connected'
         ? 'FastAPI Online (Supabase Env Pending)'
-        : 'FastAPI Offline · Blueprint Mode'
+        : 'Offline · Official Directory Reference'
 
   return (
     <PageShell
+      surface="cream"
       eyebrow={t.schemesPage.eyebrow}
       title={t.schemesPage.title}
       subtitle={t.schemesPage.subtitle}
@@ -124,21 +135,22 @@ export function SchemesPage() {
     >
       <div className="space-y-8">
         <PhaseNotice
+          surface="cream"
           title="Official Registry Transparency"
           description={
             apiError
-              ? `${apiError} Showing verified official Government of India portal domain blueprints below without fabricating scheme details.`
+              ? `${apiError} Showing verified Government of India portal domain references below.`
               : language !== 'en' && translationNotice
                 ? `${apiResult?.message ?? ''} (${translationNotice})`
                 : apiResult?.message ?? 'Querying verified scheme records...'
           }
         />
 
-        {/* Search, Regional & Category Filters */}
-        <div className="flex flex-col gap-4 rounded-3xl border border-[#A52E36]/45 bg-[#351016] p-5 sm:p-6">
+        {/* Editorial Search & Segmented Filter Bar */}
+        <div className="space-y-5 rounded-2xl border border-[#A52E36]/25 bg-[#FFB29D]/14 p-5 sm:p-6">
           <div className="relative">
             <Search
-              className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#FFB29D]"
+              className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-[#A52E36]"
               aria-hidden="true"
             />
             <input
@@ -147,14 +159,14 @@ export function SchemesPage() {
               onChange={(e) => setQuery(e.target.value)}
               placeholder={t.schemesPage.searchPlaceholder}
               aria-label="Search verified schemes"
-              className="w-full rounded-2xl border border-[#A52E36]/60 bg-[#351016] py-3 pl-11 pr-4 text-sm text-[#FFE5DE] placeholder:text-[#FFB29D]/50 focus:border-[#FF806A] focus:outline-none"
+              className="w-full rounded-xl border border-[#A52E36]/30 bg-[#FFE5DE] py-3 pl-11 pr-4 text-sm text-[#351016] placeholder:text-[#351016]/45 focus:border-[#351016] focus:outline-none"
             />
           </div>
 
-          <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex flex-col justify-between gap-4 border-t border-[#A52E36]/15 pt-4 lg:flex-row lg:items-center">
             {/* Regional Filters */}
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-[#FFB29D]/75">
+              <span className="mr-1 text-[11px] font-bold uppercase tracking-wider text-[#A52E36]">
                 {t.schemesPage.regionLabel}
               </span>
               {(
@@ -168,10 +180,10 @@ export function SchemesPage() {
                   key={reg.id}
                   type="button"
                   onClick={() => setRegionFilter(reg.id)}
-                  className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                  className={`rounded-full border px-4 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
                     regionFilter === reg.id
-                      ? 'border-[#FF806A] bg-[#FF806A] text-[#351016]'
-                      : 'border-[#A52E36]/55 text-[#FFB29D] hover:border-[#FFB29D] hover:text-[#FFE5DE]'
+                      ? 'border-[#351016] bg-[#351016] text-[#FFE5DE]'
+                      : 'border-[#A52E36]/30 bg-[#FFE5DE] text-[#351016] hover:border-[#351016]'
                   }`}
                 >
                   {reg.label}
@@ -181,7 +193,7 @@ export function SchemesPage() {
 
             {/* Category Filters */}
             <div className="flex flex-wrap items-center gap-2">
-              <span className="text-[11px] font-semibold uppercase tracking-wider text-[#FFB29D]/75">
+              <span className="mr-1 text-[11px] font-bold uppercase tracking-wider text-[#A52E36]">
                 {t.schemesPage.categoryLabel}
               </span>
               {CATEGORY_FILTERS.map((cat) => (
@@ -191,8 +203,8 @@ export function SchemesPage() {
                   onClick={() => setSelectedCategory(cat)}
                   className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
                     selectedCategory === cat
-                      ? 'border-[#FFE5DE] bg-[#A52E36] text-[#FFE5DE]'
-                      : 'border-[#A52E36]/55 text-[#FFB29D] hover:border-[#FFB29D] hover:text-[#FFE5DE]'
+                      ? 'border-[#A52E36] bg-[#A52E36] text-[#FFE5DE]'
+                      : 'border-[#A52E36]/30 bg-[#FFE5DE] text-[#351016]/85 hover:border-[#351016]'
                   }`}
                 >
                   {cat}
@@ -202,17 +214,28 @@ export function SchemesPage() {
           </div>
         </div>
 
-        {/* Live Supabase Verified Schemes */}
-        {verifiedDbSchemes.length > 0 ? (
-          <section aria-label="Verified Database Schemes" className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-[#FF806A]">
+        {/* Live Supabase Verified Scheme Catalogue */}
+        {apiLoading && verifiedDbSchemes.length === 0 ? (
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3" aria-busy="true">
+            {[0, 1, 2, 3, 4, 5].map((idx) => (
+              <div
+                key={idx}
+                className="h-72 animate-pulse rounded-2xl border border-[#A52E36]/20 bg-[#FFB29D]/15"
+              />
+            ))}
+          </div>
+        ) : verifiedDbSchemes.length > 0 ? (
+          <section aria-label="Verified Database Schemes" className="space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#A52E36]/20 pb-3">
+              <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-[0.18em] text-[#A52E36]">
                 <Database className="h-4 w-4" aria-hidden="true" />
-                <span>{t.schemesPage.verifiedHeading} ({verifiedDbSchemes.length})</span>
+                <span>
+                  {t.schemesPage.verifiedHeading} ({verifiedDbSchemes.length})
+                </span>
               </div>
               <Link
                 to="/eligibility"
-                className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#FFE5DE] hover:text-[#FF806A]"
+                className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#351016] hover:text-[#A52E36]"
               >
                 <span>{t.schemesPage.checkEligibilityCta}</span>
                 <ArrowRight className="h-3.5 w-3.5" />
@@ -225,12 +248,14 @@ export function SchemesPage() {
                 return (
                   <EditorialCard
                     key={scheme.id}
-                    surface="light"
-                    className="flex flex-col justify-between space-y-5"
+                    surface="cream"
+                    className="group flex flex-col justify-between space-y-5 hover:border-[#351016]"
                   >
-                    <div className="space-y-3.5">
+                    <div className="space-y-4">
                       <div className="flex items-start justify-between gap-2">
-                        <StatusBadge tone="crimson">
+                        <StatusBadge
+                          tone={scheme.government_level === 'state' ? 'crimson' : 'coral'}
+                        >
                           {scheme.government_level === 'state' && scheme.state_or_ut
                             ? scheme.state_or_ut
                             : 'Central Government'}
@@ -243,7 +268,7 @@ export function SchemesPage() {
                               ? `Remove ${scheme.title} bookmark`
                               : `Bookmark ${scheme.title}`
                           }
-                          className="rounded-full border border-[#A52E36]/45 p-2 text-[#A52E36] transition-colors hover:border-[#351016] hover:text-[#351016] cursor-pointer"
+                          className="rounded-full border border-[#A52E36]/30 p-2 text-[#A52E36] transition-colors hover:border-[#351016] hover:text-[#351016] cursor-pointer"
                         >
                           {isSaved ? (
                             <BookmarkCheck className="h-4 w-4 text-[#E25454]" />
@@ -254,44 +279,50 @@ export function SchemesPage() {
                       </div>
 
                       <div>
-                        <h2 className="font-display text-lg font-bold leading-snug text-[#351016]">
+                        <h2 className="font-display text-xl font-extrabold leading-snug text-[#351016]">
                           {tr(scheme.title)}
                         </h2>
-                        <p className="mt-1 text-xs font-medium text-[#A52E36]">
+                        <p className="mt-1 text-xs font-semibold text-[#A52E36]">
                           {scheme.ministry_name}
                         </p>
                       </div>
 
-                      <p className="text-sm leading-relaxed text-[#351016]/85">{tr(scheme.summary)}</p>
-
-                      <div className="space-y-1.5 rounded-2xl border border-[#A52E36]/20 bg-[#351016]/5 p-3 text-xs text-[#351016]">
-                        <p>
-                          <span className="font-bold text-[#A52E36]">{t.schemesPage.benefitsLabel} </span>
+                      {/* Strong Benefit Typography Highlight */}
+                      <div className="border-l-2 border-[#A52E36] bg-[#FFB29D]/22 px-3.5 py-2.5">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-[#A52E36]">
+                          {t.schemesPage.benefitsLabel}
+                        </p>
+                        <p className="mt-0.5 font-display text-sm font-bold leading-snug text-[#351016]">
                           {tr(scheme.benefits_summary)}
                         </p>
-                        <p className="flex items-start gap-1.5">
-                          <Calendar className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#A52E36]" />
-                          <span>
-                            <span className="font-bold text-[#A52E36]">{t.schemesPage.deadlineLabel} </span>
-                            {tr(scheme.application_deadline)}
-                          </span>
-                        </p>
                       </div>
+
+                      <p className="text-sm leading-relaxed text-[#351016]/80">
+                        {tr(scheme.summary)}
+                      </p>
+
+                      <p className="flex items-start gap-1.5 text-xs text-[#351016]/75">
+                        <Calendar className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#A52E36]" />
+                        <span>
+                          <strong className="text-[#351016]">{t.schemesPage.deadlineLabel} </strong>
+                          {tr(scheme.application_deadline)}
+                        </span>
+                      </p>
                     </div>
 
                     <div className="flex items-center justify-between border-t border-[#A52E36]/20 pt-4">
                       <Link
                         to={`/schemes/${scheme.slug}`}
-                        className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#A52E36] hover:text-[#351016]"
+                        className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#351016] hover:text-[#A52E36]"
                       >
                         <span>{t.schemesPage.viewDetails}</span>
-                        <ArrowRight className="h-3.5 w-3.5" />
+                        <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
                       </Link>
                       <a
                         href={scheme.official_page_url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-xs font-semibold text-[#351016]/85 hover:text-[#A52E36]"
+                        className="inline-flex items-center gap-1 text-xs font-semibold text-[#A52E36] hover:text-[#351016]"
                       >
                         <span>{t.schemesPage.officialPortal}</span>
                         <ArrowUpRight className="h-3.5 w-3.5" />
@@ -306,14 +337,9 @@ export function SchemesPage() {
           !apiLoading &&
           apiMode === 'connected' &&
           apiResult?.supabase_configured && (
-            <EditorialCard surface="dark" className="text-center">
-              <p className="text-base font-medium text-[#FFE5DE]">
+            <EditorialCard surface="cream" className="text-center">
+              <p className="font-display text-lg font-bold text-[#351016]">
                 No verified database schemes match your active filters.
-              </p>
-              <p className="mt-1.5 text-xs text-[#FFB29D]/80">
-                If you have not applied migration 004 yet, run{' '}
-                <code>supabase/migrations/004_phase3_scheme_fields_and_seed.sql</code> in Supabase SQL
-                Editor, or reset filters below.
               </p>
               <button
                 type="button"
@@ -322,85 +348,97 @@ export function SchemesPage() {
                   setSelectedCategory('All')
                   setRegionFilter('all')
                 }}
-                className="mt-4 rounded-full border border-[#FF806A] px-5 py-2 text-xs font-semibold uppercase tracking-wider text-[#FF806A] cursor-pointer"
+                className="mt-4 rounded-full bg-[#351016] px-6 py-2.5 text-xs font-bold uppercase tracking-wider text-[#FFE5DE] hover:bg-[#A52E36] cursor-pointer"
               >
-                Reset Filters
+                {t.schemesPage.resetFilters}
               </button>
             </EditorialCard>
           )
         )}
 
-        {/* Official Portal Domain Blueprints (Fallback / Portal Reference Directory) */}
-        <section aria-label="Official Government Domain References" className="space-y-4">
-          <h2 className="text-xs font-semibold uppercase tracking-[0.18em] text-[#FFB29D]">
-            Official Government Portal Domains
-          </h2>
-
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {filteredBlueprints.map((category) => {
-              const isSaved = savedSchemeSlugs.includes(category.slug)
-              return (
-                <EditorialCard
-                  key={category.slug}
-                  surface="dark"
-                  className="flex flex-col justify-between space-y-6 hover:border-[#FF806A]/65"
-                >
-                  <div className="space-y-4">
-                    <div className="flex items-start justify-between gap-3">
-                      <StatusBadge tone="crimson">{category.officialPortalName}</StatusBadge>
-                      <button
-                        type="button"
-                        onClick={() => void toggleSavedScheme(category.slug)}
-                        aria-label={
-                          isSaved
-                            ? `Remove ${category.title} bookmark`
-                            : `Bookmark ${category.title}`
-                        }
-                        className="rounded-full border border-[#A52E36]/50 p-2 text-[#FFB29D] transition-colors hover:border-[#FF806A] hover:text-[#FF806A] cursor-pointer"
-                      >
-                        {isSaved ? (
-                          <BookmarkCheck className="h-4 w-4 text-[#FF806A]" />
-                        ) : (
-                          <Bookmark className="h-4 w-4" />
-                        )}
-                      </button>
-                    </div>
-
-                    <div>
-                      <h3 className="font-display text-xl font-bold text-[#FFE5DE]">
-                        {category.title}
-                      </h3>
-                      <p className="mt-1 text-xs font-medium text-[#FFB29D]/75">
-                        {category.ministryScope}
-                      </p>
-                    </div>
-
-                    <p className="text-sm leading-relaxed text-[#FFB29D]/90">{category.summary}</p>
-                  </div>
-
-                  <div className="flex items-center justify-between border-t border-[#A52E36]/35 pt-4">
-                    <Link
-                      to={`/schemes/${category.slug}`}
-                      className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#FF806A] hover:text-[#FFE5DE]"
-                    >
-                      <span>View Structure</span>
-                      <ArrowRight className="h-3.5 w-3.5" />
-                    </Link>
-
-                    <a
-                      href={category.officialPortalUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1 text-xs font-medium text-[#FFB29D] hover:text-[#FFE5DE]"
-                    >
-                      <span>Official Site</span>
-                      <ArrowUpRight className="h-3.5 w-3.5" />
-                    </a>
-                  </div>
-                </EditorialCard>
-              )
-            })}
+        {/* Portal Reference Directories (Auto-expanded if offline, discreet toggle when live DB active) */}
+        <section aria-label="Official Government Domain References" className="space-y-4 border-t border-[#A52E36]/20 pt-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-xs font-bold uppercase tracking-[0.2em] text-[#A52E36]">
+              Official Government Portal Directories
+            </h2>
+            {verifiedDbSchemes.length > 0 && (
+              <button
+                type="button"
+                onClick={() => setShowDirectories((prev) => !prev)}
+                className="inline-flex items-center gap-1.5 text-xs font-bold text-[#351016] hover:text-[#A52E36] cursor-pointer"
+              >
+                <span>{showDirectories ? 'Hide Portal Domains' : 'Show General Portal Directories'}</span>
+                <ChevronDown
+                  className={`h-3.5 w-3.5 transition-transform ${showDirectories ? 'rotate-180' : ''}`}
+                />
+              </button>
+            )}
           </div>
+
+          {(verifiedDbSchemes.length === 0 || showDirectories) && (
+            <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+              {filteredBlueprints.map((category) => {
+                const isSaved = savedSchemeSlugs.includes(category.slug)
+                return (
+                  <EditorialCard
+                    key={category.slug}
+                    surface="peach"
+                    className="flex flex-col justify-between space-y-5"
+                  >
+                    <div className="space-y-3">
+                      <div className="flex items-start justify-between gap-3">
+                        <StatusBadge tone="crimson">{category.officialPortalName}</StatusBadge>
+                        <button
+                          type="button"
+                          onClick={() => void toggleSavedScheme(category.slug)}
+                          aria-label={
+                            isSaved
+                              ? `Remove ${category.title} bookmark`
+                              : `Bookmark ${category.title}`
+                          }
+                          className="rounded-full border border-[#A52E36]/35 p-2 text-[#A52E36] hover:border-[#351016] hover:text-[#351016] cursor-pointer"
+                        >
+                          {isSaved ? (
+                            <BookmarkCheck className="h-4 w-4 text-[#E25454]" />
+                          ) : (
+                            <Bookmark className="h-4 w-4" />
+                          )}
+                        </button>
+                      </div>
+
+                      <div>
+                        <h3 className="font-display text-lg font-bold text-[#351016]">
+                          {category.title}
+                        </h3>
+                        <p className="text-xs font-semibold text-[#A52E36]">{category.ministryScope}</p>
+                      </div>
+
+                      <p className="text-xs leading-relaxed text-[#351016]/85">{category.summary}</p>
+                    </div>
+
+                    <div className="flex items-center justify-between border-t border-[#A52E36]/20 pt-3 text-xs">
+                      <Link
+                        to={`/schemes/${category.slug}`}
+                        className="font-bold text-[#351016] hover:text-[#A52E36]"
+                      >
+                        Overview →
+                      </Link>
+                      <a
+                        href={category.officialPortalUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1 font-semibold text-[#A52E36] hover:text-[#351016]"
+                      >
+                        <span>Visit Portal</span>
+                        <ArrowUpRight className="h-3.5 w-3.5" />
+                      </a>
+                    </div>
+                  </EditorialCard>
+                )
+              })}
+            </div>
+          )}
         </section>
       </div>
     </PageShell>
