@@ -1,0 +1,181 @@
+import { useState } from 'react'
+import { Link } from 'react-router-dom'
+import { ArrowRight, Compass, FileCheck2, Languages, Scale } from 'lucide-react'
+import { MagneticButton } from '../ui/MagneticButton'
+
+const CAPABILITIES = [
+  {
+    num: '01',
+    title: 'Discover verified schemes',
+    summary:
+      'Search curated Central Government and Andhra Pradesh scholarship programmes backed by documented Ministry URLs and last-verified records.',
+    detail:
+      'Structured summaries surface benefit amounts, region scope, and honest deadline confirmation without clutter.',
+    route: '/schemes',
+    cta: 'Open Scheme Explorer',
+    icon: Compass,
+    highlights: ['Official portal references', 'Category and state filters', 'Verified deadlines or unconfirmed notice'],
+  },
+  {
+    num: '02',
+    title: 'Understand eligibility',
+    summary:
+      'Run a transparent rule-by-rule assessment across academic stage, family income, percentile, category, and domicile rules.',
+    detail:
+      'Every requirement reports Satisfied, Not Satisfied, or Additional Information Required—never guessed or inflated.',
+    route: '/eligibility',
+    cta: 'Launch Eligibility Wizard',
+    icon: Scale,
+    highlights: ['Fresh vs renewal rule accuracy', 'Missing inputs explicitly surfaced', 'Clear no-guarantee disclosure'],
+  },
+  {
+    num: '03',
+    title: 'Prepare your documents',
+    summary:
+      'Stage PDFs and certificate scans in-memory to detect required paperwork, validity issues, and manual confirmation needs.',
+    detail:
+      'Deterministic application readiness pairs with structured next-step checklists before visiting an official portal.',
+    route: '/documents',
+    cta: 'Analyze Documents',
+    icon: FileCheck2,
+    highlights: ['Consent-first non-retention upload', 'Deterministic readiness meter', 'Step-by-step action guidance'],
+  },
+  {
+    num: '04',
+    title: 'Get multilingual AI guidance',
+    summary:
+      'Ask scheme questions in English, Telugu, or Hindi grounded strictly in live Supabase scheme data and official sources.',
+    detail:
+      'Responses preserve statutory thresholds verbatim and cite clickable government portal URLs.',
+    route: '/assistant',
+    cta: 'Ask AI Assistant',
+    icon: Languages,
+    highlights: ['English, తెలుగు & हिन्दी support', 'Official citation links', 'PII redaction protection'],
+  },
+] as const
+
+export function CapabilitiesSection() {
+  const [selectedIdx, setSelectedIdx] = useState(0)
+  const active = CAPABILITIES[selectedIdx] ?? CAPABILITIES[0]
+  const ActiveIcon = active.icon
+
+  return (
+    <section
+      aria-label="Product Capabilities"
+      className="border-t border-[#0B1528]/10 bg-[#F8FAFC] py-20 text-[#0B1528] sm:py-28"
+    >
+      <div className="mx-auto max-w-[1380px] px-4 sm:px-6 lg:px-8">
+        <div className="grid gap-12 lg:grid-cols-12 lg:gap-16">
+          {/* Left Sticky Editorial Anchor + Interactive Preview */}
+          <div className="lg:col-span-5">
+            <div className="lg:sticky lg:top-24">
+              <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-[#047857]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#047857]" aria-hidden="true" />
+                Product Capabilities
+              </p>
+              <h2 className="mt-3 font-display text-3xl font-bold tracking-tight text-[#0B1528] sm:text-4xl lg:text-[42px] lg:leading-[1.12]">
+                Four tools built to turn policy text into next steps.
+              </h2>
+              <p className="mt-4 text-base leading-relaxed text-[#0B1528]/75">
+                Every workflow keeps official government requirements verifiable while reducing reading friction across languages.
+              </p>
+
+              {/* Selected Capability Interactive Preview Panel */}
+              <div className="mt-8 rounded-2xl border border-[#0B1528]/15 bg-[#0B1528] p-6 text-[#F8FAFC] shadow-lg">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="inline-flex items-center gap-2 rounded-md bg-[#047857] px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-[#F8FAFC]">
+                    Module {active.num}
+                  </span>
+                  <ActiveIcon className="h-5 w-5 text-[#F8FAFC]/80" aria-hidden="true" />
+                </div>
+
+                <h3 className="mt-4 font-display text-xl font-bold text-[#F8FAFC]">
+                  {active.title}
+                </h3>
+                <p className="mt-2 text-sm leading-relaxed text-[#F8FAFC]/80">
+                  {active.detail}
+                </p>
+
+                <ul className="mt-5 space-y-2 border-t border-[#F8FAFC]/12 pt-4">
+                  {active.highlights.map((pt) => (
+                    <li key={pt} className="flex items-center gap-2.5 text-xs text-[#F8FAFC]/90">
+                      <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#047857]" aria-hidden="true" />
+                      <span>{pt}</span>
+                    </li>
+                  ))}
+                </ul>
+
+                <div className="mt-6">
+                  <MagneticButton to={active.route} variant="primary" className="gap-2 text-xs">
+                    <span>{active.cta}</span>
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </MagneticButton>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Right Editorial Asymmetric Rows */}
+          <div className="divide-y divide-[#0B1528]/12 border-y border-[#0B1528]/12 lg:col-span-7">
+            {CAPABILITIES.map((item, idx) => {
+              const isSelected = idx === selectedIdx
+              const RowIcon = item.icon
+              return (
+                <div
+                  key={item.num}
+                  onMouseEnter={() => setSelectedIdx(idx)}
+                  onFocus={() => setSelectedIdx(idx)}
+                  className={`group relative py-7 transition-colors duration-200 sm:py-8 ${
+                    isSelected ? 'bg-[#047857]/[0.03]' : ''
+                  }`}
+                >
+                  <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                    <div className="flex items-start gap-5">
+                      <span
+                        className={`font-display text-2xl font-bold tabular-nums sm:text-3xl ${
+                          isSelected ? 'text-[#047857]' : 'text-[#0B1528]/35'
+                        }`}
+                      >
+                        {item.num}
+                      </span>
+                      <div className="max-w-xl">
+                        <div className="flex items-center gap-2.5">
+                          <h3 className="font-display text-xl font-bold text-[#0B1528] sm:text-2xl">
+                            {item.title}
+                          </h3>
+                        </div>
+                        <p className="mt-2.5 text-sm leading-relaxed text-[#0B1528]/75 sm:text-base">
+                          {item.summary}
+                        </p>
+                      </div>
+                    </div>
+
+                    <div className="flex shrink-0 items-center gap-3 self-start pl-11 sm:pl-0">
+                      <span
+                        className={`inline-flex h-10 w-10 items-center justify-center rounded-xl border transition-colors ${
+                          isSelected
+                            ? 'border-[#047857] bg-[#047857] text-[#F8FAFC]'
+                            : 'border-[#0B1528]/15 text-[#0B1528]'
+                        }`}
+                      >
+                        <RowIcon className="h-4 w-4" aria-hidden="true" />
+                      </span>
+                      <Link
+                        to={item.route}
+                        onClick={() => setSelectedIdx(idx)}
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-[#0B1528]/20 px-3.5 py-2 text-xs font-semibold text-[#0B1528] transition-colors hover:border-[#047857] hover:bg-[#047857] hover:text-[#F8FAFC]"
+                      >
+                        <span>Explore</span>
+                        <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                      </Link>
+                    </div>
+                  </div>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+      </div>
+    </section>
+  )
+}

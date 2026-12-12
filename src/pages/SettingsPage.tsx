@@ -1,6 +1,14 @@
 import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { LogOut, RefreshCw, RotateCcw, Sliders } from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
+import {
+  Activity,
+  Globe,
+  LogOut,
+  RefreshCw,
+  RotateCcw,
+  ShieldCheck,
+  Sliders,
+} from 'lucide-react'
 import { PageShell } from '../components/layout/PageShell'
 import { EditorialCard } from '../components/ui/EditorialCard'
 import { StatusBadge } from '../components/ui/StatusBadge'
@@ -10,23 +18,15 @@ import { fetchApiHealth, fetchAssistantStatus } from '../services/apiClient'
 import type { ApiHealthResponse, AssistantStatusResponse } from '../types'
 
 export function SettingsPage() {
-  const navigate = useNavigate()
   const { language, setLanguage, t } = useLanguage()
   const { userMotionOverride, setUserMotionOverride, replayIntro } = useMotionPreference()
   const { isAuthenticated, citizenEmail, signOut, resetLocalSession } = useSession()
+  const navigate = useNavigate()
   const [health, setHealth] = useState<ApiHealthResponse | null>(null)
   const [aiStatus, setAiStatus] = useState<AssistantStatusResponse | null>(null)
   const [initialChecked, setInitialChecked] = useState(false)
   const [checkingHealth, setCheckingHealth] = useState(false)
-
-  const checkBackend = async () => {
-    setCheckingHealth(true)
-    const [healthRes, aiRes] = await Promise.all([fetchApiHealth(), fetchAssistantStatus()])
-    setHealth(healthRes.ok && healthRes.data ? healthRes.data : null)
-    setAiStatus(aiRes.ok && aiRes.data ? aiRes.data : null)
-    setInitialChecked(true)
-    setCheckingHealth(false)
-  }
+  const [sessionNotice, setSessionNotice] = useState('')
 
   useEffect(() => {
     const controller = new AbortController()
@@ -34,18 +34,30 @@ export function SettingsPage() {
       fetchApiHealth(controller.signal),
       fetchAssistantStatus(controller.signal),
     ]).then(([healthRes, aiRes]) => {
-      if (!controller.signal.aborted) {
-        setHealth(healthRes.ok && healthRes.data ? healthRes.data : null)
-        setAiStatus(aiRes.ok && aiRes.data ? aiRes.data : null)
-        setInitialChecked(true)
-      }
+      if (controller.signal.aborted) return
+      setHealth(healthRes.data)
+      setAiStatus(aiRes.data)
+      setInitialChecked(true)
     })
     return () => controller.abort()
   }, [])
 
+  const runHealthCheck = async () => {
+    setCheckingHealth(true)
+    const [healthRes, aiRes] = await Promise.all([fetchApiHealth(), fetchAssistantStatus()])
+    setHealth(healthRes.data)
+    setAiStatus(aiRes.data)
+    setCheckingHealth(false)
+  }
+
   const handleReplayIntro = () => {
     replayIntro()
     navigate('/')
+  }
+
+  const handleResetLocal = () => {
+    resetLocalSession()
+    setSessionNotice('Local browser drafts and unauthenticated progress reset.')
   }
 
   const handleSignOut = async () => {
@@ -55,185 +67,226 @@ export function SettingsPage() {
 
   return (
     <PageShell
-      surface="cream"
+      surface="porcelain"
       eyebrow={t.settingsPage.eyebrow}
       title={t.settingsPage.title}
       subtitle={t.settingsPage.subtitle}
-      badge={health?.database_reachable ? 'Live Services Connected' : 'Diagnostics'}
+      badge={language.toUpperCase()}
     >
-      <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
-        <EditorialCard surface="cream" className="space-y-6">
-          <div className="flex items-center gap-2.5 border-b border-[#A52E36]/20 pb-3 text-[#351016]">
-            <Sliders className="h-5 w-5 text-[#A52E36]" aria-hidden="true" />
-            <h2 className="font-display text-xl font-extrabold">
-              {t.settingsPage.languageSectionTitle}
-            </h2>
-          </div>
-
-          <div className="space-y-2.5">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-[#A52E36]">
-              Interface Script
-            </p>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-              {(
-                [
-                  { code: 'en', label: 'English' },
-                  { code: 'te', label: 'తెలుగు (Telugu)' },
-                  { code: 'hi', label: 'हिन्दी (Hindi)' },
-                ] as const
-              ).map((item) => (
-                <button
-                  key={item.code}
-                  type="button"
-                  onClick={() => setLanguage(item.code)}
-                  className={`rounded-xl border px-3 py-2.5 text-xs font-bold transition-colors cursor-pointer ${
-                    language === item.code
-                      ? 'border-[#351016] bg-[#351016] text-[#FFE5DE]'
-                      : 'border-[#A52E36]/30 bg-[#FFB29D]/14 text-[#351016] hover:border-[#351016]'
-                  }`}
-                >
-                  {item.label}
-                </button>
-              ))}
+      <div className="grid gap-8 lg:grid-cols-12">
+        {/* Left Column: Language, Accessibility & Session Controls */}
+        <div className="space-y-6 lg:col-span-7">
+          <EditorialCard surface="porcelain" className="space-y-6">
+            <div className="flex items-center gap-2.5 border-b border-[#0B1528]/10 pb-3.5 text-[#0B1528]">
+              <Globe className="h-5 w-5 text-[#047857]" aria-hidden="true" />
+              <h2 className="font-display text-lg font-bold">
+                {t.settingsPage.languageSectionTitle}
+              </h2>
             </div>
-          </div>
 
-          <div className="space-y-2.5">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-[#A52E36]">
-              Motion Accessibility
-            </p>
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
-              {(
-                [
-                  { mode: 'system', label: 'System Default' },
-                  { mode: 'reduced', label: 'Reduced Motion' },
-                  { mode: 'full', label: 'Full Animation' },
-                ] as const
-              ).map((item) => (
-                <button
-                  key={item.mode}
-                  type="button"
-                  onClick={() => setUserMotionOverride(item.mode)}
-                  className={`rounded-xl border px-3 py-2.5 text-xs font-bold transition-colors cursor-pointer ${
-                    userMotionOverride === item.mode
-                      ? 'border-[#A52E36] bg-[#A52E36] text-[#FFE5DE]'
-                      : 'border-[#A52E36]/30 bg-[#FFB29D]/14 text-[#351016] hover:border-[#351016]'
-                  }`}
-                >
-                  {item.label}
-                </button>
-              ))}
+            <div className="space-y-2.5">
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#047857]">
+                Display &amp; AI Output Script
+              </p>
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                {(
+                  [
+                    { code: 'en', label: 'English' },
+                    { code: 'te', label: 'తెలుగు (Telugu)' },
+                    { code: 'hi', label: 'हिन्दी (Hindi)' },
+                  ] as const
+                ).map((item) => (
+                  <button
+                    key={item.code}
+                    type="button"
+                    onClick={() => setLanguage(item.code)}
+                    className={`min-h-[42px] rounded-xl border px-3.5 py-2.5 text-xs font-semibold transition-colors cursor-pointer ${
+                      language === item.code
+                        ? 'border-[#047857] bg-[#047857] text-[#F8FAFC]'
+                        : 'border-[#0B1528]/15 bg-[#F8FAFC] text-[#0B1528] hover:border-[#047857]'
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
 
-          <div className="flex flex-wrap gap-3 border-t border-[#A52E36]/20 pt-5">
-            <button
-              type="button"
-              onClick={handleReplayIntro}
-              className="inline-flex items-center gap-2 rounded-full border border-[#351016]/35 px-4 py-2 text-xs font-bold text-[#351016] transition-colors hover:bg-[#351016] hover:text-[#FFE5DE] cursor-pointer"
-            >
-              <RotateCcw className="h-3.5 w-3.5" />
-              <span>Replay 6s Intro on Home</span>
-            </button>
+            <div className="space-y-2.5 border-t border-[#0B1528]/10 pt-5">
+              <div className="flex items-center gap-2">
+                <Sliders className="h-4 w-4 text-[#047857]" aria-hidden="true" />
+                <p className="text-xs font-semibold uppercase tracking-wider text-[#047857]">
+                  Accessibility &amp; Motion Preference
+                </p>
+              </div>
+              <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
+                {(
+                  [
+                    { mode: 'system', label: 'Match System' },
+                    { mode: 'full', label: 'Full Motion' },
+                    { mode: 'reduced', label: 'Reduced Motion' },
+                  ] as const
+                ).map((item) => (
+                  <button
+                    key={item.mode}
+                    type="button"
+                    onClick={() => setUserMotionOverride(item.mode)}
+                    className={`min-h-[42px] rounded-xl border px-3.5 py-2.5 text-xs font-semibold transition-colors cursor-pointer ${
+                      userMotionOverride === item.mode
+                        ? 'border-[#0B1528] bg-[#0B1528] text-[#F8FAFC]'
+                        : 'border-[#0B1528]/15 bg-[#F8FAFC] text-[#0B1528] hover:border-[#047857]'
+                    }`}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+            </div>
 
-            <button
-              type="button"
-              onClick={resetLocalSession}
-              className="rounded-full border border-[#E25454] px-4 py-2 text-xs font-bold text-[#A52E36] transition-colors hover:bg-[#E25454] hover:text-[#FFE5DE] cursor-pointer"
-            >
-              Clear Local Guest Data
-            </button>
-
-            {isAuthenticated && (
+            <div className="flex flex-wrap items-center gap-3 border-t border-[#0B1528]/10 pt-5">
               <button
                 type="button"
-                onClick={() => void handleSignOut()}
-                className="inline-flex items-center gap-2 rounded-full bg-[#351016] px-4 py-2 text-xs font-bold text-[#FF806A] transition-colors hover:bg-[#A52E36] hover:text-[#FFE5DE] cursor-pointer"
+                onClick={handleReplayIntro}
+                className="inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-[#0B1528]/20 bg-[#F8FAFC] px-4 py-2 text-xs font-semibold text-[#0B1528] transition-colors hover:border-[#047857] hover:text-[#047857] cursor-pointer"
               >
-                <LogOut className="h-3.5 w-3.5" />
-                <span>Sign Out ({citizenEmail})</span>
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Replay Intro Sequence</span>
               </button>
-            )}
-          </div>
-        </EditorialCard>
+            </div>
+          </EditorialCard>
 
-        <EditorialCard surface="peach" className="space-y-5">
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#A52E36]/20 pb-3">
-            <div>
-              <h2 className="font-display text-xl font-extrabold text-[#351016]">
-                {t.settingsPage.backendSectionTitle}
-              </h2>
-              <p className="text-[11px] font-bold uppercase tracking-wider text-[#A52E36]">
-                {t.settingsPage.aiSectionTitle}
+          <EditorialCard surface="porcelain" className="space-y-4">
+            <div className="flex items-center gap-2.5 border-b border-[#0B1528]/10 pb-3.5 text-[#0B1528]">
+              <ShieldCheck className="h-5 w-5 text-[#047857]" aria-hidden="true" />
+              <h2 className="font-display text-lg font-bold">Account &amp; Privacy Controls</h2>
+            </div>
+
+            <p className="text-sm leading-relaxed text-[#0B1528]/75">
+              {isAuthenticated
+                ? `Signed in as ${citizenEmail || 'authenticated citizen'}. Your profile and saved checklists sync under Supabase RLS.`
+                : 'Browsing in guest mode. Eligibility drafts and milestones live only inside local browser storage.'}
+            </p>
+
+            {sessionNotice && (
+              <p className="rounded-xl border border-[#047857]/35 bg-[#047857]/[0.05] px-4 py-2.5 text-xs font-semibold text-[#0B1528]">
+                {sessionNotice}
               </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => void checkBackend()}
-              disabled={checkingHealth}
-              className="inline-flex items-center gap-1.5 rounded-full border border-[#351016] bg-[#351016] px-4 py-1.5 text-xs font-bold text-[#FFE5DE] hover:bg-[#A52E36] cursor-pointer"
-            >
-              <RefreshCw className={`h-3.5 w-3.5 ${checkingHealth ? 'animate-spin' : ''}`} />
-              <span>{t.settingsPage.recheck}</span>
-            </button>
-          </div>
+            )}
 
-          <dl className="space-y-3 text-sm">
-            <div className="flex items-center justify-between border-b border-[#A52E36]/18 pb-2.5">
-              <dt className="font-medium text-[#351016]/80">Frontend Supabase Client</dt>
-              <dd>
-                <StatusBadge tone={appEnv.isSupabaseConfigured ? 'crimson' : 'rose'}>
-                  {appEnv.isSupabaseConfigured ? 'Configured' : 'Pending'}
-                </StatusBadge>
-              </dd>
-            </div>
-            <div className="flex items-center justify-between border-b border-[#A52E36]/18 pb-2.5">
-              <dt className="font-medium text-[#351016]/80">FastAPI Backend</dt>
-              <dd>
-                <StatusBadge
-                  tone={!initialChecked ? 'peach' : health ? 'crimson' : 'rose'}
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={handleResetLocal}
+                className="inline-flex min-h-[40px] items-center rounded-xl border border-[#0B1528]/20 bg-[#F8FAFC] px-4 py-2 text-xs font-semibold text-[#0B1528] transition-colors hover:border-[#0B1528] cursor-pointer"
+              >
+                Clear Local Browser Drafts
+              </button>
+
+              {isAuthenticated ? (
+                <button
+                  type="button"
+                  onClick={() => void handleSignOut()}
+                  className="inline-flex min-h-[40px] items-center gap-2 rounded-xl bg-[#0B1528] px-4 py-2 text-xs font-semibold text-[#F8FAFC] transition-colors hover:bg-[#047857] cursor-pointer"
                 >
-                  {!initialChecked
-                    ? 'Checking...'
-                    : health
-                      ? `Online (${health.status})`
-                      : 'Unreachable'}
-                </StatusBadge>
-              </dd>
+                  <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Sign Out</span>
+                </button>
+              ) : (
+                <Link
+                  to="/login"
+                  className="inline-flex min-h-[40px] items-center rounded-xl bg-[#047857] px-4 py-2 text-xs font-semibold text-[#F8FAFC] transition-colors hover:bg-[#047857]/90"
+                >
+                  Sign In to Sync Across Devices
+                </Link>
+              )}
             </div>
-            <div className="flex items-center justify-between border-b border-[#A52E36]/18 pb-2.5">
-              <dt className="font-medium text-[#351016]/80">Supabase PostgreSQL</dt>
-              <dd className="font-bold text-[#351016]">
-                {health?.database_reachable ? 'Connected' : 'Pending Credentials / Migrations'}
-              </dd>
-            </div>
-            <div className="flex items-center justify-between border-b border-[#A52E36]/18 pb-2.5">
-              <dt className="font-medium text-[#351016]/80">Gemini API (Server-Side)</dt>
-              <dd className="font-bold text-[#351016]">
-                {aiStatus
-                  ? aiStatus.gemini_configured
-                    ? `Ready (${aiStatus.gemini_model})`
-                    : `Key Pending (${aiStatus.gemini_model})`
-                  : 'Checking...'}
-              </dd>
-            </div>
-            <div className="flex items-center justify-between border-b border-[#A52E36]/18 pb-2.5">
-              <dt className="font-medium text-[#351016]/80">Adaption AI Failover</dt>
-              <dd className="font-bold text-[#351016]">
-                {aiStatus
-                  ? aiStatus.adaption_configured
-                    ? `Ready (${aiStatus.adaption_model})`
-                    : `Optional Key Pending (${aiStatus.adaption_model})`
-                  : 'Checking...'}
-              </dd>
-            </div>
-          </dl>
+          </EditorialCard>
+        </div>
 
-          <p className="text-xs leading-relaxed text-[#351016]/80">
-            {health?.message ??
-              'Start the FastAPI server inside backend/ and configure .env files with your Supabase, Gemini, and optional Adaption credentials.'}
-          </p>
-        </EditorialCard>
+        {/* Right Column: Live Service & AI Provider Diagnostics */}
+        <aside className="lg:col-span-5">
+          <EditorialCard surface="porcelain" className="space-y-5">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#0B1528]/10 pb-3.5">
+              <div className="flex items-center gap-2">
+                <Activity className="h-5 w-5 text-[#047857]" aria-hidden="true" />
+                <div>
+                  <h2 className="font-display text-lg font-bold text-[#0B1528]">
+                    {t.settingsPage.backendSectionTitle}
+                  </h2>
+                  <p className="text-xs text-[#0B1528]/65">{t.settingsPage.aiSectionTitle}</p>
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => void runHealthCheck()}
+                disabled={checkingHealth}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#0B1528]/20 bg-[#F8FAFC] px-3.5 py-2 text-xs font-semibold text-[#0B1528] hover:border-[#047857] cursor-pointer disabled:opacity-50"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${checkingHealth ? 'animate-spin' : ''}`} aria-hidden="true" />
+                <span>{t.settingsPage.recheck}</span>
+              </button>
+            </div>
+
+            <dl className="space-y-3 text-xs">
+              <div className="flex items-center justify-between border-b border-[#0B1528]/10 pb-2.5">
+                <dt className="font-medium text-[#0B1528]/75">Frontend Supabase Client</dt>
+                <dd>
+                  <StatusBadge tone={appEnv.isSupabaseConfigured ? 'emerald' : 'dashed'}>
+                    {appEnv.isSupabaseConfigured ? 'Configured' : 'Pending'}
+                  </StatusBadge>
+                </dd>
+              </div>
+
+              <div className="flex items-center justify-between border-b border-[#0B1528]/10 pb-2.5">
+                <dt className="font-medium text-[#0B1528]/75">FastAPI Backend</dt>
+                <dd>
+                  <StatusBadge
+                    tone={!initialChecked ? 'dashed' : health ? 'emerald' : 'outline'}
+                  >
+                    {!initialChecked
+                      ? 'Checking...'
+                      : health
+                        ? 'Reachable'
+                        : 'Offline'}
+                  </StatusBadge>
+                </dd>
+              </div>
+
+              <div className="flex items-center justify-between border-b border-[#0B1528]/10 pb-2.5">
+                <dt className="font-medium text-[#0B1528]/75">Supabase PostgreSQL</dt>
+                <dd className="font-semibold text-[#0B1528]">
+                  {health?.database_reachable ? 'Connected' : 'Pending / Unverified'}
+                </dd>
+              </div>
+
+              <div className="flex items-center justify-between border-b border-[#0B1528]/10 pb-2.5">
+                <dt className="font-medium text-[#0B1528]/75">Gemini AI (Server-Side)</dt>
+                <dd className="font-semibold text-[#0B1528]">
+                  {aiStatus?.gemini_configured
+                    ? `Active (${aiStatus.gemini_model})`
+                    : 'Unavailable'}
+                </dd>
+              </div>
+
+              <div className="flex items-center justify-between border-b border-[#0B1528]/10 pb-2.5">
+                <dt className="font-medium text-[#0B1528]/75">Adaption AI Failover</dt>
+                <dd className="font-semibold text-[#0B1528]">
+                  {aiStatus?.adaption_configured
+                    ? `Active (${aiStatus.adaption_model})`
+                    : 'Not configured'}
+                </dd>
+              </div>
+            </dl>
+
+            <p className="text-xs leading-relaxed text-[#0B1528]/70">
+              All API credentials stay strictly server-side inside the FastAPI environment. Never expose secret keys in browser bundles.{' '}
+              <Link to="/privacy" className="font-semibold text-[#047857] hover:underline">
+                Review Privacy Policy →
+              </Link>
+            </p>
+          </EditorialCard>
+        </aside>
       </div>
     </PageShell>
   )

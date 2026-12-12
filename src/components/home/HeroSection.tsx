@@ -1,217 +1,192 @@
 import { useEffect, useRef } from 'react'
+import { motion } from 'motion/react'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import { ArrowRight } from 'lucide-react'
 import { useLanguage, useMotionPreference } from '../../context/contextStore'
+import { MagneticButton } from '../ui/MagneticButton'
 
 gsap.registerPlugin(ScrollTrigger)
 
-interface HeroSectionProps {
-  introActive: boolean
+function segmentUnits(text: string): string[] {
+  if (typeof Intl !== 'undefined' && 'Segmenter' in Intl) {
+    const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' })
+    return Array.from(segmenter.segment(text), (s) => s.segment)
+  }
+  return Array.from(text)
 }
 
-function SplitAnimatedText({
-  text,
-  charClass,
-  prefersReducedMotion,
-  wordLevelOnly,
-}: {
-  text: string
-  charClass: string
-  prefersReducedMotion: boolean
-  wordLevelOnly: boolean
-}) {
-  if (prefersReducedMotion) {
-    return <span>{text}</span>
+function splitEditorialTokens(text: string, isIndicScript: boolean): string[] {
+  if (isIndicScript) {
+    // Animate Indic scripts strictly at whole-word granularity to protect conjuncts and matras
+    return text.split(/(\s+)/)
   }
-
-  const words = text.split(' ')
-  if (wordLevelOnly) {
-    // Preserve intact Unicode conjuncts and vowel marks for Telugu & Hindi
-    return (
-      <span aria-hidden="true">
-        {words.map((word, idx) => (
-          <span key={`${word}-${idx}`} className={`${charClass} inline-block will-change-transform`}>
-            {word}
-            {idx < words.length - 1 ? '\u00A0' : ''}
-          </span>
-        ))}
-      </span>
-    )
-  }
-
-  return (
-    <span aria-hidden="true">
-      {words.map((word, wordIdx) => (
-        <span key={`${word}-${wordIdx}`} className="inline-block whitespace-nowrap">
-          {Array.from(word).map((char, charIdx) => (
-            <span
-              key={`${wordIdx}-${charIdx}`}
-              className={`${charClass} inline-block will-change-transform`}
-            >
-              {char}
-            </span>
-          ))}
-          {wordIdx < words.length - 1 ? <span>&nbsp;</span> : null}
-        </span>
-      ))}
-    </span>
-  )
+  return text.split(' ').flatMap((word, idx, arr) => {
+    const chars = segmentUnits(word)
+    return idx < arr.length - 1 ? [...chars, ' '] : chars
+  })
 }
 
-export function HeroSection({ introActive }: HeroSectionProps) {
-  const { t, language } = useLanguage()
+export function HeroSection() {
+  const { language, t } = useLanguage()
   const { prefersReducedMotion } = useMotionPreference()
-  const sectionRef = useRef<HTMLElement>(null)
-  const line1Ref = useRef<HTMLDivElement>(null)
-  const line2Ref = useRef<HTMLDivElement>(null)
-  const supportRef = useRef<HTMLParagraphElement>(null)
-  const scrollCueRef = useRef<HTMLDivElement>(null)
+  const sectionRef = useRef<HTMLElement | null>(null)
+  const line1Ref = useRef<HTMLDivElement | null>(null)
+  const line2Ref = useRef<HTMLDivElement | null>(null)
 
-  // Staggered editorial character / word entrance on hero reveal
+  const isIndic = language === 'te' || language === 'hi'
+  const line1Tokens = splitEditorialTokens(t.hero.line1, isIndic)
+  const line2Tokens = splitEditorialTokens(t.hero.line2, isIndic)
+
   useEffect(() => {
+    if (prefersReducedMotion) return
     const section = sectionRef.current
-    if (!section || prefersReducedMotion || introActive) return
+    const line1El = line1Ref.current
+    const line2El = line2Ref.current
+    if (!section || !line1El || !line2El) return
 
     const ctx = gsap.context(() => {
-      gsap.from('.hero-char', {
-        y: 44,
-        opacity: 0,
-        duration: 0.85,
-        stagger: language === 'en' ? 0.022 : 0.09,
-        ease: 'power3.out',
-        clearProps: 'transform,opacity',
-      })
+      gsap.fromTo(
+        line1El.querySelectorAll('.hero-token'),
+        { y: 36, opacity: 0 },
+        {
+          y: 0,
+          opacity: 1,
+          duration: 0.65,
+          stagger: isIndic ? 0.08 : 0.025,
+          ease: 'power3.out',
+        },
+      )
 
-      gsap.from([supportRef.current, scrollCueRef.current], {
-        y: 20,
-        opacity: 0,
-        duration: 0.85,
-        delay: 0.35,
-        stagger: 0.14,
-        ease: 'power2.out',
-        clearProps: 'transform,opacity',
-      })
-    }, section)
+      gsap.fromTo(
+        line2El.querySelectorAll('.hero-token'),
+        { y: 36, opacity: 0 },
+        {
+          y: 0,
+          opacity: 1,
+          duration: 0.7,
+          delay: 0.22,
+          stagger: isIndic ? 0.08 : 0.025,
+          ease: 'power3.out',
+        },
+      )
 
-    return () => ctx.revert()
-  }, [introActive, prefersReducedMotion, language])
-
-  // Reversible scroll-driven opposing horizontal glide + letter dispersion
-  useEffect(() => {
-    const section = sectionRef.current
-    const l1 = line1Ref.current
-    const l2 = line2Ref.current
-    if (!section || !l1 || !l2 || prefersReducedMotion) return
-
-    const ctx = gsap.context(() => {
-      const tl = gsap.timeline({
+      // Smooth reversible scroll-driven opposing split without empty dead zone
+      gsap.to(line1El, {
+        x: '-18vw',
+        opacity: 0.2,
+        ease: 'none',
         scrollTrigger: {
           trigger: section,
-          start: 'top 72px',
+          start: 'top top',
           end: 'bottom top',
-          scrub: 0.75,
+          scrub: 0.65,
+          invalidateOnRefresh: true,
         },
       })
 
-      tl.to(
-        l1,
-        {
-          x: '-30vw',
-          opacity: 0.08,
-          letterSpacing: language === 'en' ? '0.06em' : '0',
-          ease: 'none',
+      gsap.to(line2El, {
+        x: '18vw',
+        opacity: 0.2,
+        ease: 'none',
+        scrollTrigger: {
+          trigger: section,
+          start: 'top top',
+          end: 'bottom top',
+          scrub: 0.65,
+          invalidateOnRefresh: true,
         },
-        0,
-      )
-        .to(
-          l2,
-          {
-            x: '30vw',
-            opacity: 0.08,
-            letterSpacing: language === 'en' ? '0.06em' : '0',
-            ease: 'none',
-          },
-          0,
-        )
-        .to(
-          [supportRef.current, scrollCueRef.current],
-          {
-            y: -32,
-            opacity: 0,
-            ease: 'none',
-          },
-          0,
-        )
-    }, section)
+      })
+    }, sectionRef)
 
     return () => ctx.revert()
-  }, [prefersReducedMotion, language])
-
-  const useWordLevelFallback = language !== 'en'
+  }, [prefersReducedMotion, isIndic, language])
 
   return (
     <section
       ref={sectionRef}
-      aria-label="Hero"
-      className="relative flex min-h-[calc(100vh-4.5rem)] w-full flex-col justify-between overflow-x-clip bg-[#351016] px-4 py-10 sm:px-8 sm:py-12"
+      aria-label="JANASATHI AI Hero"
+      className="hairline-grid-dark relative flex min-h-[84vh] w-full flex-col justify-center overflow-hidden bg-[#0B1528] text-[#F8FAFC] sm:min-h-[88vh]"
     >
-      {/* Subtle architectural hairline backdrop */}
-      <div className="editorial-hairline-grid pointer-events-none absolute inset-0 opacity-40" />
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-px bg-[#A52E36]/40" />
-
-      {/* Top Architectural Index Row */}
-      <div className="relative z-10 mx-auto flex w-full max-w-7xl items-center justify-between border-b border-[#A52E36]/30 pb-4 text-[11px] font-bold uppercase tracking-[0.22em] text-[#FFB29D]/80">
-        <span>01 / {t.brandName}</span>
-        <span className="hidden text-[#FF806A] sm:inline">{t.tagline}</span>
-        <span>RACK IT UP 2026</span>
-      </div>
-
-      {/* Center Monumental Typography */}
-      <div className="relative z-10 mx-auto my-auto flex max-w-6xl flex-col items-center py-12 text-center">
-        <h1
-          aria-label={`${t.hero.line1} ${t.hero.line2}`}
-          className="font-display text-[2.65rem] font-extrabold leading-[1.03] tracking-tight text-[#FFE5DE] sm:text-6xl md:text-7xl lg:text-[6rem] lg:leading-[0.98]"
-        >
-          <div ref={line1Ref} className="will-change-transform">
-            <SplitAnimatedText
-              text={t.hero.line1}
-              charClass="hero-char"
-              prefersReducedMotion={prefersReducedMotion}
-              wordLevelOnly={useWordLevelFallback}
-            />
-          </div>
-          <div ref={line2Ref} className="mt-2 text-[#FFB29D] will-change-transform sm:mt-4">
-            <SplitAnimatedText
-              text={t.hero.line2}
-              charClass="hero-char"
-              prefersReducedMotion={prefersReducedMotion}
-              wordLevelOnly={useWordLevelFallback}
-            />
-          </div>
-        </h1>
-
-        <p
-          ref={supportRef}
-          className="mt-8 max-w-xl text-base font-normal leading-relaxed text-[#FFB29D]/90 sm:text-xl"
-        >
-          {t.hero.supporting}
-        </p>
-      </div>
-
-      {/* Bottom Minimal Vertical Hairline Scroll Indicator */}
+      {/* Subtle architectural radial depth */}
       <div
-        ref={scrollCueRef}
-        className="relative z-10 mx-auto flex flex-col items-center gap-3 pb-2 text-[#FFB29D]/80"
-      >
-        <span className="text-[10px] font-bold uppercase tracking-[0.26em]">
-          {t.hero.scrollIndicator}
-        </span>
-        <div className="relative h-10 w-px overflow-hidden bg-[#A52E36]/45">
-          <div
-            className={`absolute inset-x-0 top-0 h-4 bg-[#FF806A] ${
-              prefersReducedMotion ? '' : 'animate-[bounce_2s_infinite]'
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background:
+            'radial-gradient(ellipse 68% 58% at 50% 42%, rgba(4, 120, 87, 0.14) 0%, rgba(11, 21, 40, 0) 72%)',
+        }}
+      />
+
+      <div className="relative z-10 mx-auto w-full max-w-[1380px] px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
+        <div className="mx-auto max-w-5xl text-center">
+          <h1
+            className={`font-display font-bold tracking-tight ${
+              isIndic
+                ? 'text-[clamp(2.35rem,6.4vw,5.4rem)] leading-[1.24]'
+                : 'text-[clamp(3.25rem,7.8vw,6.875rem)] leading-[1.03]'
             }`}
-          />
+          >
+            <span className="sr-only">
+              {t.hero.line1} {t.hero.line2}
+            </span>
+
+            <div
+              ref={line1Ref}
+              aria-hidden="true"
+              className="will-change-transform select-none text-[#F8FAFC]"
+            >
+              {line1Tokens.map((token, idx) => (
+                <span
+                  key={`l1-${idx}-${token}`}
+                  className="hero-token inline-block whitespace-pre"
+                >
+                  {token}
+                </span>
+              ))}
+            </div>
+
+            <div
+              ref={line2Ref}
+              aria-hidden="true"
+              className="mt-2 will-change-transform select-none text-[#F8FAFC] sm:mt-3"
+            >
+              <span className="inline-block border-b-[4px] border-[#047857] pb-2">
+                {line2Tokens.map((token, idx) => (
+                  <span
+                    key={`l2-${idx}-${token}`}
+                    className="hero-token inline-block whitespace-pre"
+                  >
+                    {token}
+                  </span>
+                ))}
+              </span>
+            </div>
+          </h1>
+
+          <motion.p
+            initial={prefersReducedMotion ? false : { opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.55, delay: 0.35 }}
+            className="mx-auto mt-8 max-w-2xl text-base leading-relaxed text-[#F8FAFC]/80 sm:text-lg"
+          >
+            {t.hero.supporting}
+          </motion.p>
+
+          <motion.div
+            initial={prefersReducedMotion ? false : { opacity: 0, y: 14 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.55, delay: 0.45 }}
+            className="mt-9 flex flex-wrap items-center justify-center gap-4"
+          >
+            <MagneticButton to="/schemes" variant="primary" className="gap-2 px-6 py-3.5 text-sm">
+              <span>{t.hero.primaryCta}</span>
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </MagneticButton>
+            <MagneticButton to="/eligibility" variant="outline-dark" className="px-6 py-3.5 text-sm">
+              {t.hero.secondaryCta}
+            </MagneticButton>
+          </motion.div>
         </div>
       </div>
     </section>

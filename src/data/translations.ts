@@ -19,6 +19,8 @@ export interface TranslationBundle {
     line2: string
     supporting: string
     scrollIndicator: string
+    primaryCta: string
+    secondaryCta: string
   }
   intelligence: {
     eyebrow: string
@@ -190,8 +192,11 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationBundle> = {
     hero: {
       line1: 'Complexity ends.',
       line2: 'Possibilities begin.',
-      supporting: 'Intelligence designed for every citizen.',
+      supporting:
+        'Discover the opportunities you deserve. Understand eligibility, prepare your documents, and navigate government schemes with confidence.',
       scrollIndicator: 'Scroll to Explore',
+      primaryCta: 'Explore Scholarships',
+      secondaryCta: 'Check My Eligibility',
     },
     intelligence: {
       eyebrow: '02 / Civic Intelligence Architecture',
@@ -222,8 +227,9 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationBundle> = {
     },
     nextStep: {
       heading: 'Your next step starts here.',
-      subtext: 'Begin exploring verified scheme domains or prepare your eligibility checklist—no mandatory registration required.',
-      cta: 'Get Started',
+      subtext:
+        'Explore verified Central and Andhra Pradesh scholarships, check eligibility rules, and prepare your documents without mandatory registration.',
+      cta: 'Explore Opportunities',
       secondaryCta: 'Check Eligibility',
     },
     footer: {
@@ -381,8 +387,11 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationBundle> = {
     hero: {
       line1: 'సంక్లిష్టత ముగుస్తుంది.',
       line2: 'అవకాశాలు మొదలవుతాయి.',
-      supporting: 'ప్రతి పౌరుని కోసం రూపొందించబడిన మేధస్సు.',
+      supporting:
+        'మీకు అర్హత ఉన్న అవకాశాలను కనుగొనండి. అర్హతను అర్థం చేసుకోండి, పత్రాలను సిద్ధం చేయండి మరియు ప్రభుత్వ పథకాలను విశ్వాసంతో అన్వేషించండి.',
       scrollIndicator: 'తెలుసుకోవడానికి స్క్రోల్ చేయండి',
+      primaryCta: 'స్కాలర్‌షిప్‌లను అన్వేషించండి',
+      secondaryCta: 'నా అర్హతను తనిఖీ చేయండి',
     },
     intelligence: {
       eyebrow: '02 / పౌర సేవల మేధస్సు',
@@ -413,8 +422,8 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationBundle> = {
     },
     nextStep: {
       heading: 'మీ తదుపరి అడుగు ఇక్కడే మొదలవుతుంది.',
-      subtext: 'తప్పనిసరి రిజిస్ట్రేషన్ లేకుండానే పథకాలను అన్వేషించండి లేదా మీ అర్హత చెక్‌లిస్ట్ సిద్ధం చేసుకోండి.',
-      cta: 'ప్రారంభించండి',
+      subtext: 'తప్పనిసరి రిజిస్ట్రేషన్ లేకుండానే ధృవీకరించబడిన పథకాలను అన్వేషించండి లేదా మీ అర్హత చెక్‌లిస్ట్ సిద్ధం చేసుకోండి.',
+      cta: 'అవకాశాలను అన్వేషించండి',
       secondaryCta: 'అర్హత తనిఖీ',
     },
     footer: {
@@ -572,8 +581,11 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationBundle> = {
     hero: {
       line1: 'जटिलता समाप्त होती है।',
       line2: 'संभावनाएँ शुरू होती हैं।',
-      supporting: 'प्रत्येक नागरिक के लिए निर्मित बुद्धिमत्ता।',
+      supporting:
+        'अपने योग्य अवसरों की खोज करें। पात्रता समझें, दस्तावेज़ तैयार करें और सरकारी योजनाओं का आत्मविश्वास से लाभ उठाएँ।',
       scrollIndicator: 'जानने के लिए स्क्रॉल करें',
+      primaryCta: 'छात्रवृत्तियाँ खोजें',
+      secondaryCta: 'मेरी पात्रता जाँचें',
     },
     intelligence: {
       eyebrow: '02 / नागरिक बुद्धिमत्ता संरचना',
@@ -604,8 +616,8 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationBundle> = {
     },
     nextStep: {
       heading: 'आपका अगला कदम यहीं से शुरू होता है।',
-      subtext: 'बिना अनिवार्य पंजीकरण के सत्यापित योजना श्रेणियों को देखें या अपनी पात्रता तैयारी शुरू करें।',
-      cta: 'शुरू करें',
+      subtext: 'बिना अनिवार्य पंजीकरण के सत्यापित योजना अवसरों को देखें या अपनी पात्रता तैयारी शुरू करें।',
+      cta: 'अवसर खोजें',
       secondaryCta: 'पात्रता जाँचें',
     },
     footer: {

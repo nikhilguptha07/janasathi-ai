@@ -1,33 +1,43 @@
-import { Info } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { AlertTriangle, Info } from 'lucide-react'
 
 interface PhaseNoticeProps {
   title?: string
-  description: string
-  surface?: 'cream' | 'dark' | 'light'
+  description?: string
+  children?: ReactNode
+  surface?: 'porcelain' | 'navy' | 'cream' | 'light' | 'dark'
+  tone?: 'info' | 'warning'
 }
 
 export function PhaseNotice({
   title = 'Transparency Notice',
   description,
-  surface = 'cream',
+  children,
+  surface = 'porcelain',
+  tone = 'info',
 }: PhaseNoticeProps) {
-  const isDark = surface === 'dark'
-  const containerClass = isDark
-    ? 'border-[#FF806A] bg-[#FFE5DE]/[0.06] text-[#FFE5DE]'
-    : 'border-[#A52E36] bg-[#FFB29D]/20 text-[#351016]'
+  const isDark = surface === 'navy' || surface === 'dark'
+  const Icon = tone === 'warning' ? AlertTriangle : Info
+  const body = children ?? description
 
-  const textMuted = isDark ? 'text-[#FFB29D]' : 'text-[#351016]/85'
-  const iconColor = isDark ? 'text-[#FF806A]' : 'text-[#A52E36]'
+  const containerClass = isDark
+    ? 'border-[#047857] bg-[#F8FAFC]/[0.06] text-[#F8FAFC]'
+    : tone === 'warning'
+      ? 'border-[#0B1528] bg-[#0B1528]/[0.05] text-[#0B1528]'
+      : 'border-[#047857] bg-[#047857]/[0.05] text-[#0B1528]'
+
+  const descClass = isDark ? 'text-[#F8FAFC]/80' : 'text-[#0B1528]/80'
+  const iconClass = isDark ? 'text-[#F8FAFC]' : tone === 'warning' ? 'text-[#0B1528]' : 'text-[#047857]'
 
   return (
     <div
       role="note"
-      className={`flex items-start gap-3 rounded-r-2xl border-l-2 px-4 py-3.5 text-sm ${containerClass}`}
+      className={`flex items-start gap-3 rounded-r-xl border-l-4 px-4 py-3.5 text-sm ${containerClass}`}
     >
-      <Info className={`mt-0.5 h-4 w-4 shrink-0 ${iconColor}`} aria-hidden="true" />
+      <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${iconClass}`} aria-hidden="true" />
       <div className="space-y-0.5">
-        <p className="font-display text-xs font-bold uppercase tracking-wider">{title}</p>
-        <p className={`text-xs leading-relaxed sm:text-sm ${textMuted}`}>{description}</p>
+        <p className="font-display text-xs font-bold tracking-wide">{title}</p>
+        <p className={`text-xs leading-relaxed sm:text-sm ${descClass}`}>{body}</p>
       </div>
     </div>
   )

@@ -2,27 +2,32 @@ import type { ReactNode } from 'react'
 
 interface StatusBadgeProps {
   children: ReactNode
-  tone?: 'coral' | 'rose' | 'crimson' | 'peach' | 'accent' | 'outline'
+  tone?: 'emerald' | 'navy' | 'outline' | 'dashed' | 'coral' | 'rose' | 'crimson' | 'peach' | 'accent'
   className?: string
 }
 
 const TONE_CLASSES = {
-  coral: 'bg-[#351016] text-[#FF806A] border-[#351016]',
-  rose: 'bg-[#E25454] text-[#FFE5DE] border-[#E25454]',
-  crimson: 'bg-[#A52E36] text-[#FFE5DE] border-[#A52E36]',
-  peach: 'bg-[#FFB29D]/45 text-[#351016] border-[#A52E36]/30',
-  accent: 'bg-[#FF806A] text-[#351016] border-[#FF806A]',
-  outline: 'bg-transparent text-[#351016] border-[#A52E36]/35',
+  // Primary accessible semantic roles strictly using #047857, #0B1528, #F8FAFC
+  emerald: 'bg-[#047857] text-[#F8FAFC] border-[#047857]',
+  navy: 'bg-[#0B1528] text-[#F8FAFC] border-[#0B1528]',
+  outline: 'bg-[#F8FAFC] text-[#0B1528] border-[#0B1528]/25',
+  dashed: 'bg-[#0B1528]/[0.04] text-[#0B1528] border-dashed border-[#0B1528]/45',
+  // Legacy prop aliases cleanly mapped to WCAG AA three-color pairs
+  crimson: 'bg-[#047857] text-[#F8FAFC] border-[#047857]',
+  coral: 'bg-[#047857] text-[#F8FAFC] border-[#047857]',
+  accent: 'bg-[#047857] text-[#F8FAFC] border-[#047857]',
+  rose: 'bg-[#0B1528] text-[#F8FAFC] border-[#0B1528]',
+  peach: 'bg-[#0B1528]/[0.05] text-[#0B1528] border-[#0B1528]/25',
 } as const
 
 export function StatusBadge({
   children,
-  tone = 'crimson',
+  tone = 'emerald',
   className = '',
 }: StatusBadgeProps) {
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-bold uppercase tracking-wider ${TONE_CLASSES[tone]} ${className}`}
+      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-semibold tracking-wide ${TONE_CLASSES[tone]} ${className}`}
     >
       {children}
     </span>

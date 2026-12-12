@@ -52,10 +52,10 @@ function RouteLoadingFallback() {
     <div
       role="status"
       aria-live="polite"
-      className="flex min-h-[65vh] w-full items-center justify-center bg-[#351016] px-4"
+      className="flex min-h-[65vh] w-full items-center justify-center bg-[#F8FAFC] px-4"
     >
-      <div className="flex items-center gap-3 rounded-full border border-[#A52E36]/45 bg-[#351016] px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.18em] text-[#FFB29D]">
-        <span className="h-2 w-2 animate-pulse rounded-full bg-[#FF806A]" />
+      <div className="flex items-center gap-3 rounded-full border border-[#0B1528]/15 bg-[#F8FAFC] px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.14em] text-[#0B1528] shadow-sm">
+        <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-[#047857]" />
         <span>Loading workspace...</span>
       </div>
     </div>

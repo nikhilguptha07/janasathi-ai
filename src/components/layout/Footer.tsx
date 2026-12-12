@@ -8,28 +8,26 @@ export function Footer() {
   const { t } = useLanguage()
 
   return (
-    <footer className="border-t border-[#A52E36]/45 bg-[#351016] text-[#FFE5DE]">
-      <div className="mx-auto max-w-7xl px-4 py-16 sm:px-6 lg:px-8">
-        <div className="grid grid-cols-1 gap-12 lg:grid-cols-12">
-          {/* Brand Column */}
-          <div className="space-y-4 lg:col-span-5">
-            <Link to="/" className="inline-flex items-center gap-3">
-              <IrisLogo size={32} surface="dark" />
+    <footer className="border-t border-[#F8FAFC]/12 bg-[#0B1528] text-[#F8FAFC]">
+      <div className="mx-auto max-w-[1380px] px-4 py-14 sm:px-6 lg:px-8">
+        <div className="grid gap-10 md:grid-cols-12">
+          <div className="space-y-4 md:col-span-5">
+            <div className="flex items-center gap-3">
+              <IrisLogo size={36} variant="navy" />
               <div>
-                <p className="font-display text-base font-bold tracking-[0.14em] text-[#FFE5DE]">
+                <p className="font-display text-base font-bold tracking-[0.06em] text-[#F8FAFC]">
                   {t.brandName}
                 </p>
-                <p className="text-xs text-[#FFB29D]">{t.tagline}</p>
+                <p className="text-xs text-[#F8FAFC]/70">{t.tagline}</p>
               </div>
-            </Link>
-            <p className="max-w-md text-xs leading-relaxed text-[#FFB29D]/85">
+            </div>
+            <p className="max-w-md text-sm leading-relaxed text-[#F8FAFC]/75">
               {t.footer.disclaimer}
             </p>
           </div>
 
-          {/* Official Government Source Links */}
-          <div className="space-y-3 lg:col-span-4">
-            <h2 className="text-xs font-semibold uppercase tracking-[0.16em] text-[#FF806A]">
+          <div className="space-y-3.5 md:col-span-4">
+            <h2 className="text-xs font-semibold uppercase tracking-[0.14em] text-[#F8FAFC]/65">
               {t.footer.officialTitle}
             </h2>
             <ul className="space-y-2.5 text-sm">
@@ -39,11 +37,13 @@ export function Footer() {
                     href={portal.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="group inline-flex items-center gap-1.5 text-[#FFE5DE]/90 transition-colors hover:text-[#FF806A]"
+                    className="group inline-flex items-center gap-1.5 text-[#F8FAFC]/90 transition-colors hover:text-[#F8FAFC]"
                   >
-                    <span>{portal.name}</span>
+                    <span className="border-b border-transparent group-hover:border-[#047857]">
+                      {portal.name}
+                    </span>
                     <ArrowUpRight
-                      className="h-3.5 w-3.5 text-[#FFB29D] transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
+                      className="h-3.5 w-3.5 text-[#047857] transition-transform duration-200 group-hover:-translate-y-0.5 group-hover:translate-x-0.5"
                       aria-hidden="true"
                     />
                   </a>
@@ -52,39 +52,68 @@ export function Footer() {
             </ul>
           </div>
 
-          {/* Platform & Governance Links */}
-          <div className="space-y-3 lg:col-span-3">
-            <h2 className="text-xs font-semibold uppercase tracking-[0.16em] text-[#FF806A]">
+          <div className="space-y-3.5 md:col-span-3">
+            <h2 className="text-xs font-semibold uppercase tracking-[0.14em] text-[#F8FAFC]/65">
               Platform
             </h2>
             <ul className="space-y-2.5 text-sm">
               <li>
-                <Link to="/about" className="text-[#FFE5DE]/90 transition-colors hover:text-[#FF806A]">
+                <Link
+                  to="/schemes"
+                  className="text-[#F8FAFC]/85 transition-colors hover:text-[#F8FAFC] hover:underline hover:decoration-[#047857] hover:underline-offset-4"
+                >
+                  {t.nav.schemes}
+                </Link>
+              </li>
+              <li>
+                <Link
+                  to="/eligibility"
+                  className="text-[#F8FAFC]/85 transition-colors hover:text-[#F8FAFC] hover:underline hover:decoration-[#047857] hover:underline-offset-4"
+                >
+                  {t.nav.eligibility}
+                </Link>
+              </li>
+              <li>
+                <Link
+                  to="/documents"
+                  className="text-[#F8FAFC]/85 transition-colors hover:text-[#F8FAFC] hover:underline hover:decoration-[#047857] hover:underline-offset-4"
+                >
+                  {t.nav.documents}
+                </Link>
+              </li>
+              <li>
+                <Link
+                  to="/about"
+                  className="text-[#F8FAFC]/85 transition-colors hover:text-[#F8FAFC] hover:underline hover:decoration-[#047857] hover:underline-offset-4"
+                >
                   {t.footer.about}
                 </Link>
               </li>
               <li>
-                <Link to="/privacy" className="text-[#FFE5DE]/90 transition-colors hover:text-[#FF806A]">
+                <Link
+                  to="/privacy"
+                  className="text-[#F8FAFC]/85 transition-colors hover:text-[#F8FAFC] hover:underline hover:decoration-[#047857] hover:underline-offset-4"
+                >
                   {t.footer.privacy}
-                </Link>
-              </li>
-              <li>
-                <Link to="/dashboard" className="text-[#FFE5DE]/90 transition-colors hover:text-[#FF806A]">
-                  {t.nav.dashboard}
-                </Link>
-              </li>
-              <li>
-                <Link to="/settings" className="text-[#FFE5DE]/90 transition-colors hover:text-[#FF806A]">
-                  {t.nav.settings}
                 </Link>
               </li>
             </ul>
           </div>
         </div>
 
-        <div className="mt-12 flex flex-col items-start justify-between gap-4 border-t border-[#A52E36]/35 pt-6 text-xs text-[#FFB29D]/75 sm:flex-row sm:items-center">
+        <div className="mt-12 flex flex-col items-start justify-between gap-4 border-t border-[#F8FAFC]/12 pt-6 text-xs text-[#F8FAFC]/65 sm:flex-row sm:items-center">
           <p>{t.footer.copyright}</p>
-          <p>Rack It Up 2026 · AI for Everyday India</p>
+          <div className="flex flex-wrap items-center gap-4">
+            <Link to="/privacy" className="transition-colors hover:text-[#F8FAFC]">
+              {t.footer.privacy}
+            </Link>
+            <Link to="/about" className="transition-colors hover:text-[#F8FAFC]">
+              {t.footer.about}
+            </Link>
+            <Link to="/settings" className="transition-colors hover:text-[#F8FAFC]">
+              {t.nav.settings}
+            </Link>
+          </div>
         </div>
       </div>
     </footer>

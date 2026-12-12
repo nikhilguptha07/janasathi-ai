@@ -1,441 +1,318 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { createPortal } from 'react-dom'
 import gsap from 'gsap'
+import { CheckCircle2, FileWarning } from 'lucide-react'
 import { IrisLogo } from '../brand/IrisLogo'
-import { useMotionPreference } from '../../context/contextStore'
+import { useLanguage, useMotionPreference } from '../../context/contextStore'
 
-interface CinematicIntroProps {
-  onComplete: () => void
-}
+const UNORGANIZED_PAPERS = [
+  { id: 'doc-1', title: 'Scholarship Form', stamp: 'PENDING', x: -30, y: -22, rot: -14 },
+  { id: 'doc-2', title: 'Income Certificate', stamp: 'REJECTED', x: 28, y: -20, rot: 12 },
+  { id: 'doc-3', title: 'Caste Declaration', stamp: 'INCOMPLETE', x: -28, y: 20, rot: 10 },
+  { id: 'doc-4', title: 'Fee Receipt', stamp: 'UNRESOLVED', x: 26, y: 22, rot: -11 },
+]
 
-const CHAOTIC_DOCS = [
-  {
-    id: 'doc-1',
-    code: 'FORM-SCH-104',
-    title: 'Scholarship Fee Circular',
-    beforeStamp: 'PENDING',
-    afterStamp: 'CHECKLIST READY',
-    startX: -27,
-    startY: -22,
-    startRot: -13,
-    endX: -30,
-  },
-  {
-    id: 'doc-2',
-    code: 'CERT-INC-208',
-    title: 'Household Income Annexure',
-    beforeStamp: 'REJECTED',
-    afterStamp: 'UNDERSTOOD',
-    startX: 26,
-    startY: -20,
-    startRot: 11,
-    endX: -10,
-  },
-  {
-    id: 'doc-3',
-    code: 'ELIG-DOC-319',
-    title: 'State Domicile Verification',
-    beforeStamp: 'INCOMPLETE',
-    afterStamp: 'NEXT STEP IDENTIFIED',
-    startX: -26,
-    startY: 20,
-    startRot: 10,
-    endX: 10,
-  },
-  {
-    id: 'doc-4',
-    code: 'PORTAL-APP-402',
-    title: 'Citizen Welfare Submission',
-    beforeStamp: 'UNSOLVED',
-    afterStamp: 'ACTION READY',
-    startX: 27,
-    startY: 22,
-    startRot: -11,
-    endX: 30,
-  },
-] as const
+const CLARITY_PAPERS = [
+  { id: 'clr-1', title: 'Citizen Checklist', label: 'CHECKLIST READY', x: -28, y: -18 },
+  { id: 'clr-2', title: 'Verified Eligibility', label: 'UNDERSTOOD', x: 28, y: -18 },
+  { id: 'clr-3', title: 'Document Plan', label: 'NEXT STEP IDENTIFIED', x: -26, y: 18 },
+  { id: 'clr-4', title: 'Official Pathway', label: 'ACTION READY', x: 26, y: 18 },
+]
 
-interface VoidParticle {
-  angle: number
-  radiusRatio: number
-  speed: number
-  size: number
-  color: string
-  alpha: number
-}
-
-/**
- * Modular, skippable 6-second cinematic intro:
- * Procedural Canvas black hole absorption of scattered stamped papers ->
- * white-hole cream emergence -> organized ACTION/CHECKLIST/UNDERSTOOD slips ->
- * Iris brand reveal -> seamless Hero handoff.
- */
-export function CinematicIntro({ onComplete }: CinematicIntroProps) {
-  const containerRef = useRef<HTMLDivElement>(null)
-  const canvasRef = useRef<HTMLCanvasElement>(null)
-  const progressRef = useRef(0)
-  const { dismissIntro } = useMotionPreference()
-
-  const handleSkip = () => {
-    dismissIntro()
-    onComplete()
-  }
+export function CinematicIntro() {
+  const { shouldShowIntro, dismissIntro, prefersReducedMotion } = useMotionPreference()
+  const { t } = useLanguage()
+  const overlayRef = useRef<HTMLDivElement | null>(null)
+  const canvasRef = useRef<HTMLCanvasElement | null>(null)
+  const [phaseLabel, setPhaseLabel] = useState<'singularity' | 'emergence' | 'iris'>('singularity')
 
   useEffect(() => {
-    const prevOverflow = document.body.style.overflow
-    document.body.style.overflow = 'hidden'
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+    if (!shouldShowIntro) return
+
+    if (prefersReducedMotion) {
+      setPhaseLabel('iris')
+      const timer = window.setTimeout(() => {
         dismissIntro()
-        onComplete()
-      }
+      }, 1500)
+      return () => window.clearTimeout(timer)
     }
-    window.addEventListener('keydown', onKeyDown)
-    return () => {
-      document.body.style.overflow = prevOverflow
-      window.removeEventListener('keydown', onKeyDown)
-    }
-  }, [dismissIntro, onComplete])
 
-  // Procedural 2D Canvas Black Hole -> White Hole Engine synced to 6s timeline
-  useEffect(() => {
     const canvas = canvasRef.current
-    if (!canvas) return
-    const ctx = canvas.getContext('2d')
-    if (!ctx) return
+    const ctx = canvas?.getContext('2d')
+    let rafId = 0
+    const particleState = { mode: 'inward' as 'inward' | 'outward', intensity: 1 }
 
-    const palette = ['#FFB29D', '#FF806A', '#E25454', '#FFE5DE']
-    const particles: VoidParticle[] = Array.from({ length: 180 }, (_, idx) => ({
-      angle: (idx / 180) * Math.PI * 2 + (idx % 7) * 0.4,
-      radiusRatio: 0.14 + ((idx * 17) % 100) / 110,
-      speed: 0.65 + ((idx * 13) % 10) * 0.14,
-      size: 1 + (idx % 3) * 0.7,
-      color: palette[idx % palette.length],
-      alpha: 0.35 + ((idx * 7) % 60) / 100,
+    const particles = Array.from({ length: 76 }, (_, idx) => ({
+      angle: (idx / 76) * Math.PI * 2,
+      radius: 44 + (idx % 12) * 18,
+      speed: 0.015 + (idx % 5) * 0.004,
+      size: 1.4 + (idx % 3) * 0.7,
+      emerald: idx % 3 === 0,
     }))
 
-    const resize = () => {
-      const dpr = Math.min(window.devicePixelRatio || 1, 1.75)
-      canvas.width = Math.floor(window.innerWidth * dpr)
-      canvas.height = Math.floor(window.innerHeight * dpr)
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
+    const resizeCanvas = () => {
+      if (!canvas) return
+      canvas.width = window.innerWidth
+      canvas.height = window.innerHeight
     }
-    resize()
-    window.addEventListener('resize', resize, { passive: true })
 
-    let rafId = 0
-    const startTime = performance.now()
+    resizeCanvas()
+    window.addEventListener('resize', resizeCanvas)
 
-    const renderFrame = (now: number) => {
-      const w = window.innerWidth
-      const h = window.innerHeight
-      const cx = w / 2
-      const cy = h / 2
-      const elapsed = (now - startTime) / 1000
-      const p = progressRef.current
+    const renderLoop = () => {
+      if (canvas && ctx) {
+        ctx.clearRect(0, 0, canvas.width, canvas.height)
+        const cx = canvas.width / 2
+        const cy = canvas.height / 2
+        const maxR = Math.min(canvas.width, canvas.height) * 0.42
 
-      // Base deep burgundy backdrop
-      ctx.fillStyle = '#351016'
-      ctx.fillRect(0, 0, w, h)
+        for (const p of particles) {
+          p.angle += p.speed * (particleState.mode === 'inward' ? 1.35 : 0.9)
+          if (particleState.mode === 'inward') {
+            p.radius -= 1.05
+            if (p.radius < 16) p.radius = maxR
+          } else {
+            p.radius += 2.35
+            if (p.radius > maxR) p.radius = 22
+          }
 
-      const maxDim = Math.min(w, h)
-      // Black hole visibility curve (fades in 0.18 -> peaks 0.45 -> collapses at 0.56)
-      const blackHoleEnvelope =
-        p < 0.16
-          ? 0
-          : p < 0.55
-            ? Math.sin(Math.min((p - 0.16) / 0.39, 1) * Math.PI) * 1.15
-            : 0
-      // White hole burst envelope (0.53 -> 0.72)
-      const whiteHoleProgress = p >= 0.52 && p <= 0.75 ? (p - 0.52) / 0.23 : -1
-
-      // Draw accretion spiral particles
-      if (p < 0.78) {
-        const pullFactor = Math.min(Math.max((p - 0.25) / 0.3, 0), 1)
-        const expandFactor = whiteHoleProgress >= 0 ? whiteHoleProgress * 1.45 : 0
-        particles.forEach((pt) => {
-          const theta = pt.angle + elapsed * pt.speed * (1 + pullFactor * 2.1)
-          const baseRadius = pt.radiusRatio * maxDim * 0.46
-          const currentRadius =
-            whiteHoleProgress >= 0
-              ? baseRadius * (0.2 + expandFactor)
-              : baseRadius * (1 - pullFactor * 0.82)
-          const px = cx + Math.cos(theta) * currentRadius
-          const py = cy + Math.sin(theta) * currentRadius * 0.68
-
-          ctx.globalAlpha = pt.alpha * (1 - Math.max((p - 0.6) / 0.2, 0))
-          ctx.fillStyle = pt.color
+          const px = cx + Math.cos(p.angle) * p.radius
+          const py = cy + Math.sin(p.angle) * p.radius * 0.68
           ctx.beginPath()
-          ctx.arc(px, py, pt.size, 0, Math.PI * 2)
+          ctx.arc(px, py, p.size, 0, Math.PI * 2)
+          ctx.fillStyle = p.emerald
+            ? `rgba(4, 120, 87, ${0.85 * particleState.intensity})`
+            : `rgba(248, 250, 252, ${0.65 * particleState.intensity})`
           ctx.fill()
-        })
-        ctx.globalAlpha = 1
+        }
       }
-
-      // Draw gravitational accretion rings + pure black event horizon
-      if (blackHoleEnvelope > 0.02) {
-        const horizonR = maxDim * 0.085 * Math.min(blackHoleEnvelope, 1.1)
-
-        // Tilted outer accretion bands
-        ctx.save()
-        ctx.translate(cx, cy)
-        ctx.rotate(-0.18 + elapsed * 0.35)
-        ctx.strokeStyle = 'rgba(255, 128, 106, 0.55)'
-        ctx.lineWidth = 2
-        ctx.beginPath()
-        ctx.ellipse(0, 0, horizonR * 2.15, horizonR * 0.72, 0, 0, Math.PI * 2)
-        ctx.stroke()
-
-        ctx.strokeStyle = 'rgba(255, 178, 157, 0.38)'
-        ctx.lineWidth = 1.25
-        ctx.beginPath()
-        ctx.ellipse(0, 0, horizonR * 2.7, horizonR * 0.9, 0.3, 0, Math.PI * 2)
-        ctx.stroke()
-        ctx.restore()
-
-        // Event horizon core
-        ctx.fillStyle = '#140507'
-        ctx.beginPath()
-        ctx.arc(cx, cy, horizonR, 0, Math.PI * 2)
-        ctx.fill()
-
-        // Photon ring hairline
-        ctx.strokeStyle = '#FF806A'
-        ctx.lineWidth = 1.75
-        ctx.beginPath()
-        ctx.arc(cx, cy, horizonR + 2, 0, Math.PI * 2)
-        ctx.stroke()
-      }
-
-      // Draw clean White Hole emergence wave-ring
-      if (whiteHoleProgress >= 0) {
-        const whRadius = maxDim * (0.06 + whiteHoleProgress * 0.65)
-        const alpha = Math.max(0, 1 - whiteHoleProgress)
-        const radial = ctx.createRadialGradient(cx, cy, 0, cx, cy, whRadius)
-        radial.addColorStop(0, `rgba(255, 229, 222, ${alpha * 0.92})`)
-        radial.addColorStop(0.45, `rgba(255, 178, 157, ${alpha * 0.45})`)
-        radial.addColorStop(1, 'rgba(53, 16, 22, 0)')
-
-        ctx.fillStyle = radial
-        ctx.beginPath()
-        ctx.arc(cx, cy, whRadius, 0, Math.PI * 2)
-        ctx.fill()
-      }
-
-      rafId = requestAnimationFrame(renderFrame)
+      rafId = window.requestAnimationFrame(renderLoop)
     }
 
-    rafId = requestAnimationFrame(renderFrame)
-    return () => {
-      cancelAnimationFrame(rafId)
-      window.removeEventListener('resize', resize)
-    }
-  }, [])
+    rafId = window.requestAnimationFrame(renderLoop)
 
-  // Coordinated GSAP 6-second Document Transformation + Brand Reveal
-  useEffect(() => {
-    const root = containerRef.current
-    if (!root) return
-
-    const ctx = gsap.context(() => {
-      const driver = { value: 0 }
+    const gsapCtx = gsap.context(() => {
       const tl = gsap.timeline({
-        defaults: { ease: 'power3.inOut' },
-        onComplete: () => {
-          dismissIntro()
-          onComplete()
-        },
+        onComplete: () => dismissIntro(),
       })
 
-      tl.to(
-        driver,
+      // 0.0s - 1.2s: Scattered unorganized Porcelain papers in Royal Midnight Navy space
+      tl.fromTo(
+        '.intro-raw-paper',
+        { opacity: 0, scale: 0.75, y: 24 },
         {
-          value: 1,
-          duration: 5.95,
-          ease: 'none',
-          onUpdate: () => {
-            progressRef.current = driver.value
-          },
+          opacity: 1,
+          scale: 1,
+          y: 0,
+          duration: 0.75,
+          stagger: 0.08,
+          ease: 'power2.out',
         },
         0,
       )
-
-      gsap.set('.intro-doc', { opacity: 0, scale: 0.72 })
-      gsap.set('.intro-doc-mobile', { opacity: 0, y: -115, scale: 0.88, rotation: -5 })
-      gsap.set('.intro-after-badge', { opacity: 0, scale: 0.85 })
-      gsap.set('.intro-brand', { opacity: 0, y: 18, scale: 0.92 })
-      gsap.set('.intro-timeline-bar', { scaleX: 0, transformOrigin: 'left center' })
-
-      tl.to('.intro-timeline-bar', { scaleX: 1, duration: 5.95, ease: 'none' }, 0)
-
-      // 1. Scattered red-stamped bureaucracy papers appear promptly & stay visible before spiral
-      CHAOTIC_DOCS.forEach((doc, index) => {
-        tl.to(
-          `#${doc.id}`,
-          {
-            opacity: 1,
-            scale: 1,
-            x: `${doc.startX}vw`,
-            y: `${doc.startY}vh`,
-            rotation: doc.startRot,
-            duration: 0.48,
-            ease: 'power2.out',
-          },
-          0.02 + index * 0.06,
-        )
-      })
-      tl.to(
-        '.intro-doc-mobile',
-        { opacity: 1, y: -100, scale: 1, rotation: -3, duration: 0.48, ease: 'power2.out' },
-        0.04,
+      tl.fromTo(
+        '.intro-core',
+        { opacity: 0, scale: 0.5 },
+        { opacity: 1, scale: 1, duration: 0.7, ease: 'power2.out' },
+        0.35,
       )
 
-      // 2. Documents spiral into the black hole event horizon (1.85s -> 2.95s)
-      CHAOTIC_DOCS.forEach((doc, index) => {
-        tl.to(
-          `#${doc.id}`,
-          {
-            x: 0,
-            y: 0,
-            rotation: doc.startRot + 240,
-            scale: 0.06,
-            opacity: 0,
-            duration: 0.9,
-            ease: 'power3.in',
-          },
-          1.85 + index * 0.06,
-        )
-      })
+      // 1.2s - 3.0s: Gravitational spiral into procedural black hole
       tl.to(
-        '.intro-doc-mobile',
-        { y: 0, rotation: 180, scale: 0.08, opacity: 0, duration: 0.85, ease: 'power3.in' },
-        1.9,
+        '.intro-singularity-ring',
+        { scale: 1.38, rotation: 165, duration: 1.75, ease: 'power2.inOut' },
+        1.2,
+      )
+      tl.to(
+        '.intro-raw-paper',
+        {
+          x: 0,
+          y: 0,
+          scale: 0.06,
+          rotation: 240,
+          opacity: 0,
+          duration: 1.55,
+          stagger: 0.06,
+          ease: 'power3.in',
+        },
+        1.2,
       )
 
-      // 3. Transform stamps inside horizon during white-hole inversion
-      tl.set('.intro-before-badge', { opacity: 0 }, 3.25)
-      tl.set('.intro-after-badge', { opacity: 1, scale: 1 }, 3.25)
+      // 3.0s - 4.5s: White-hole porcelain emergence & organized slips
+      tl.add(() => {
+        particleState.mode = 'outward'
+        setPhaseLabel('emergence')
+      }, 3.0)
+      tl.to('.intro-core-void', { opacity: 0, duration: 0.25 }, 3.0)
+      tl.fromTo(
+        '.intro-white-flash',
+        { opacity: 0, scale: 0.3 },
+        { opacity: 0.96, scale: 1.35, duration: 0.45, ease: 'power2.out' },
+        3.0,
+      )
+      tl.to('.intro-white-flash', { opacity: 0, scale: 2.2, duration: 0.8, ease: 'power2.out' }, 3.45)
 
-      // 4. Organized documents emerge after white hole burst (3.55s -> 4.5s)
-      CHAOTIC_DOCS.forEach((doc, index) => {
-        tl.to(
-          `#${doc.id}`,
-          {
-            x: `${doc.endX}vw`,
-            y: '14vh',
-            rotation: 0,
-            scale: 0.94,
-            opacity: 1,
-            duration: 0.65,
-            ease: 'power3.out',
-          },
-          3.55 + index * 0.07,
-        )
-      })
-      tl.to(
-        '.intro-doc-mobile',
-        { y: '14vh', rotation: 0, scale: 0.96, opacity: 1, duration: 0.65, ease: 'power3.out' },
-        3.6,
+      tl.fromTo(
+        '.intro-clean-paper',
+        { opacity: 0, scale: 0.2, x: 0, y: 0 },
+        {
+          opacity: 1,
+          scale: 1,
+          x: (i: number) => `${CLARITY_PAPERS[i]?.x ?? 0}vw`,
+          y: (i: number) => `${CLARITY_PAPERS[i]?.y ?? 0}vh`,
+          duration: 0.85,
+          stagger: 0.07,
+          ease: 'back.out(1.2)',
+        },
+        3.15,
       )
 
-      // 5. Reveal Iris flower emblem & JANASATHI AI mark above documents (4.35s -> 5.35s)
+      // 4.5s - 6.0s: Organized cards recede and Iris brand logo assembles
+      tl.add(() => {
+        particleState.intensity = 0.35
+        setPhaseLabel('iris')
+      }, 4.5)
       tl.to(
-        '.intro-brand',
-        { opacity: 1, y: -42, scale: 1, duration: 0.72, ease: 'power3.out' },
-        4.35,
+        '.intro-clean-paper, .intro-singularity-ring',
+        { opacity: 0, scale: 0.9, duration: 0.4, ease: 'power2.in' },
+        4.5,
       )
+      tl.fromTo(
+        '.intro-brand-reveal',
+        { opacity: 0, scale: 0.84, y: 14 },
+        { opacity: 1, scale: 1, y: 0, duration: 0.75, ease: 'power3.out' },
+        4.55,
+      )
+      tl.to(
+        overlayRef.current,
+        { opacity: 0, duration: 0.55, ease: 'power2.inOut' },
+        5.45,
+      )
+    }, overlayRef)
 
-      // 6. Seamless transition into Hero (5.45s -> 6.0s)
-      tl.to(root, { opacity: 0, duration: 0.55, ease: 'power2.inOut' }, 5.45)
-    }, root)
+    return () => {
+      window.cancelAnimationFrame(rafId)
+      window.removeEventListener('resize', resizeCanvas)
+      gsapCtx.revert()
+    }
+  }, [shouldShowIntro, prefersReducedMotion, dismissIntro])
 
-    return () => ctx.revert()
-  }, [dismissIntro, onComplete])
+  if (!shouldShowIntro) return null
 
-  return (
+  const overlayContent = (
     <div
-      ref={containerRef}
+      ref={overlayRef}
       role="dialog"
       aria-modal="true"
-      aria-label="JANASATHI AI Introduction"
-      className="fixed inset-0 z-50 flex items-center justify-center overflow-hidden bg-[#351016] text-[#FFE5DE]"
+      aria-label="JANASATHI AI introductory animation"
+      className="fixed inset-0 z-[9999] flex items-center justify-center overflow-hidden bg-[#0B1528] text-[#F8FAFC]"
     >
-      {/* Procedural Black Hole -> White Hole Canvas */}
-      <canvas ref={canvasRef} className="pointer-events-none absolute inset-0 h-full w-full" />
+      {!prefersReducedMotion && (
+        <canvas
+          ref={canvasRef}
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 h-full w-full"
+        />
+      )}
 
-      {/* 6s Progress Rule */}
-      <div className="intro-timeline-bar pointer-events-none fixed inset-x-0 top-0 z-[60] h-[2px] bg-[#FF806A]" />
+      {/* Subtle architectural depth ring */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background:
+            'radial-gradient(circle at center, rgba(4, 120, 87, 0.16) 0%, rgba(11, 21, 40, 0.92) 55%, rgba(11, 21, 40, 1) 100%)',
+        }}
+      />
 
-      {/* Accessible Skip Intro Trigger */}
+      {/* Skip Intro */}
       <button
         type="button"
-        onClick={handleSkip}
-        className="fixed right-5 top-5 z-[60] rounded-full border border-[#FFB29D]/45 bg-[#351016]/90 px-4 py-2 text-xs font-bold uppercase tracking-widest text-[#FFE5DE] transition-colors hover:border-[#FF806A] hover:text-[#FF806A] cursor-pointer"
+        onClick={dismissIntro}
+        className="fixed right-5 top-5 z-50 min-h-[40px] rounded-lg border border-[#F8FAFC]/25 bg-[#0B1528]/90 px-4 py-2 text-xs font-semibold uppercase tracking-[0.12em] text-[#F8FAFC] transition-colors hover:border-[#047857] hover:bg-[#047857] cursor-pointer"
       >
         Skip Intro
       </button>
 
-      {/* Foreground Documents + Brand Reveal */}
-      <div className="relative z-10 flex h-full w-full items-center justify-center">
-        {CHAOTIC_DOCS.map((doc) => (
-          <div
-            key={doc.id}
-            id={doc.id}
-            className="intro-doc pointer-events-none absolute hidden w-36 rounded-2xl border border-[#A52E36]/45 bg-[#FFE5DE] p-3.5 text-[#351016] sm:block md:w-44 lg:w-52"
-          >
-            <div className="flex items-center justify-between text-[9px] font-bold tracking-widest text-[#A52E36]">
-              <span>{doc.code}</span>
-              <span>GOI</span>
-            </div>
-            <p className="mt-1.5 font-display text-xs font-bold leading-snug text-[#351016]">
-              {doc.title}
-            </p>
-            <div className="mt-2.5 space-y-1.5">
-              <div className="h-1.5 w-full rounded bg-[#351016]/15" />
-              <div className="h-1.5 w-3/4 rounded bg-[#351016]/15" />
+      {/* Center Core */}
+      <div className="relative flex h-full w-full items-center justify-center">
+        {!prefersReducedMotion && (
+          <>
+            <div className="intro-core intro-singularity-ring relative flex h-44 w-44 items-center justify-center sm:h-56 sm:w-56">
+              <div className="absolute inset-0 rounded-full border border-[#047857]/60" />
+              <div className="absolute inset-4 rounded-full border border-dashed border-[#F8FAFC]/30" />
+              <div className="intro-core-void flex h-24 w-24 items-center justify-center rounded-full border border-[#F8FAFC]/25 bg-[#0B1528] shadow-[0_0_50px_rgba(4,120,87,0.35)]">
+                <span className="h-3 w-3 rounded-full bg-[#047857]" />
+              </div>
+              <div
+                className="intro-white-flash pointer-events-none absolute h-28 w-28 rounded-full bg-[#F8FAFC] opacity-0"
+                style={{ boxShadow: '0 0 80px 30px rgba(248, 250, 252, 0.7)' }}
+              />
             </div>
 
-            <div className="relative mt-3 h-6">
-              <span className="intro-before-badge absolute left-0 top-0 inline-block rounded border border-[#E25454] bg-[#E25454]/15 px-2 py-0.5 text-[9px] font-extrabold tracking-wider text-[#A52E36]">
-                {doc.beforeStamp}
-              </span>
-              <span className="intro-after-badge absolute left-0 top-0 inline-block rounded border border-[#351016] bg-[#351016] px-2 py-0.5 text-[9px] font-bold tracking-wider text-[#FFE5DE]">
-                {doc.afterStamp}
-              </span>
-            </div>
-          </div>
-        ))}
+            {UNORGANIZED_PAPERS.map((paper) => (
+              <div
+                key={paper.id}
+                style={{ transform: `translate(${paper.x}vw, ${paper.y}vh) rotate(${paper.rot}deg)` }}
+                className="intro-raw-paper pointer-events-none absolute w-40 rounded-xl border border-[#0B1528]/20 bg-[#F8FAFC] p-3 text-[#0B1528] shadow-xl sm:w-48 sm:p-4"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs font-semibold text-[#0B1528]">{paper.title}</p>
+                  <FileWarning className="h-3.5 w-3.5 shrink-0 text-[#0B1528]/70" aria-hidden="true" />
+                </div>
+                <div className="mt-2 space-y-1.5 opacity-40">
+                  <div className="h-1.5 w-full rounded bg-[#0B1528]" />
+                  <div className="h-1.5 w-3/4 rounded bg-[#0B1528]" />
+                </div>
+                <span className="mt-2.5 inline-block rounded border border-dashed border-[#0B1528] px-2 py-0.5 text-xs font-bold uppercase tracking-wider text-[#0B1528]">
+                  {paper.stamp}
+                </span>
+              </div>
+            ))}
 
-        {/* Mobile Compact Paper Slip */}
-        <div className="intro-doc-mobile pointer-events-none absolute flex flex-col items-center sm:hidden">
-          <div className="w-60 rounded-2xl border border-[#A52E36] bg-[#FFE5DE] p-4 text-[#351016]">
-            <p className="text-[10px] font-bold uppercase tracking-widest text-[#A52E36]">
-              Citizen Circulars
-            </p>
-            <p className="mt-1 font-display text-sm font-bold">From Ambiguity to Clarity</p>
-            <div className="relative mt-2.5 h-6">
-              <span className="intro-before-badge absolute left-0 top-0 rounded bg-[#E25454]/15 px-2 py-0.5 text-[10px] font-bold text-[#A52E36]">
-                PENDING · INCOMPLETE
-              </span>
-              <span className="intro-after-badge absolute left-0 top-0 rounded bg-[#351016] px-2 py-0.5 text-[10px] font-bold text-[#FFE5DE]">
-                CHECKLIST READY
-              </span>
-            </div>
-          </div>
+            {CLARITY_PAPERS.map((paper) => (
+              <div
+                key={paper.id}
+                className="intro-clean-paper pointer-events-none absolute w-40 rounded-xl border border-[#047857] bg-[#F8FAFC] p-3 text-[#0B1528] opacity-0 shadow-xl sm:w-48 sm:p-4"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <p className="text-xs font-semibold text-[#0B1528]">{paper.title}</p>
+                  <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-[#047857]" aria-hidden="true" />
+                </div>
+                <span className="mt-2.5 inline-block rounded bg-[#047857] px-2 py-0.5 text-xs font-bold uppercase tracking-wider text-[#F8FAFC]">
+                  {paper.label}
+                </span>
+              </div>
+            ))}
+          </>
+        )}
+
+        {/* Brand Identity Reveal */}
+        <div
+          className={`intro-brand-reveal pointer-events-none absolute flex flex-col items-center text-center px-6 ${
+            prefersReducedMotion ? 'opacity-100' : 'opacity-0'
+          }`}
+        >
+          <IrisLogo size={84} variant="navy" />
+          <h2 className="mt-5 font-display text-2xl font-bold tracking-[0.12em] text-[#F8FAFC] sm:text-4xl">
+            {t.brandName}
+          </h2>
+          <p className="mt-2 text-sm font-medium text-[#F8FAFC]/80 sm:text-base">{t.tagline}</p>
+          <p className="mt-4 max-w-md text-xs text-[#F8FAFC]/60">
+            Independent citizen guidance tool. Eligibility checks and checklists do not imply guaranteed government approval.
+          </p>
         </div>
 
-        {/* Final Iris Logo & Wordmark */}
-        <div className="intro-brand pointer-events-none absolute flex flex-col items-center gap-3 text-center">
-          <IrisLogo size={68} surface="dark" />
-          <div>
-            <p className="font-display text-2xl font-extrabold tracking-[0.22em] text-[#FFE5DE] sm:text-4xl">
-              JANASATHI AI
-            </p>
-            <p className="mt-1.5 text-xs font-medium tracking-[0.18em] text-[#FFB29D] sm:text-sm">
-              FROM COMPLEXITY TO CLARITY
-            </p>
-          </div>
-        </div>
+        <span className="sr-only" aria-live="polite">
+          {phaseLabel === 'singularity' && 'Transforming scattered citizen paperwork into structured guidance.'}
+          {phaseLabel === 'emergence' && 'Documents organized into checklist ready steps.'}
+          {phaseLabel === 'iris' && 'JANASATHI AI. From Complexity to Clarity.'}
+        </span>
       </div>
     </div>
   )
+
+  return typeof document !== 'undefined'
+    ? createPortal(overlayContent, document.body)
+    : overlayContent
 }

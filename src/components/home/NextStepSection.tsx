@@ -7,60 +7,32 @@ import { MagneticButton } from '../ui/MagneticButton'
 
 gsap.registerPlugin(ScrollTrigger)
 
-const DIAGONAL_RIBBONS = [
-  {
-    id: 'ribbon-discover',
-    word: 'DISCOVER',
-    direction: 1,
-    angleClass: '-rotate-12 sm:-rotate-12',
-    positionClass: 'top-14 -left-[22vw] sm:top-20 sm:-left-[18vw]',
-    surfaceClass: 'bg-[#A52E36] text-[#FFE5DE] border-[#FFB29D]/25',
-  },
-  {
-    id: 'ribbon-understand',
-    word: 'UNDERSTAND',
-    direction: -1,
-    angleClass: 'rotate-12 sm:rotate-12',
-    positionClass: 'top-14 -right-[22vw] sm:top-20 sm:-right-[18vw]',
-    surfaceClass: 'bg-[#FFE5DE] text-[#351016] border-[#A52E36]/30',
-  },
-  {
-    id: 'ribbon-empower',
-    word: 'EMPOWER',
-    direction: -1,
-    angleClass: 'rotate-12 sm:rotate-12',
-    positionClass: 'bottom-8 -left-[22vw] sm:bottom-14 sm:-left-[18vw]',
-    surfaceClass: 'bg-[#E25454] text-[#FFE5DE] border-[#FFE5DE]/20',
-  },
-  {
-    id: 'ribbon-transform',
-    word: 'TRANSFORM',
-    direction: 1,
-    angleClass: '-rotate-12 sm:-rotate-12',
-    positionClass: 'bottom-8 -right-[22vw] sm:bottom-14 sm:-right-[18vw]',
-    surfaceClass: 'bg-[#FF806A] text-[#351016] border-[#351016]/20',
-  },
-] as const
+const RIBBONS = [
+  { word: 'DISCOVER', direction: -1, position: 'top-3 sm:top-4 -rotate-2', variant: 'navy' as const },
+  { word: 'UNDERSTAND', direction: 1, position: 'top-16 sm:top-[4.5rem] -rotate-2', variant: 'emerald' as const },
+  { word: 'EMPOWER', direction: -1, position: 'bottom-16 sm:bottom-[4.5rem] rotate-2', variant: 'emerald' as const },
+  { word: 'TRANSFORM', direction: 1, position: 'bottom-3 sm:bottom-4 rotate-2', variant: 'navy' as const },
+]
 
 export function NextStepSection() {
   const { t } = useLanguage()
   const { prefersReducedMotion } = useMotionPreference()
-  const sectionRef = useRef<HTMLElement>(null)
+  const sectionRef = useRef<HTMLElement | null>(null)
 
   useEffect(() => {
+    if (prefersReducedMotion) return
     const section = sectionRef.current
-    if (!section || prefersReducedMotion) return
+    if (!section) return
 
     const ctx = gsap.context(() => {
-      DIAGONAL_RIBBONS.forEach((ribbon) => {
-        const el = section.querySelector<HTMLElement>(`#${ribbon.id} .ribbon-track`)
+      RIBBONS.forEach((ribbon, idx) => {
+        const el = section.querySelector(`.diagonal-ribbon-${idx}`)
         if (!el) return
-
         gsap.fromTo(
           el,
-          { xPercent: ribbon.direction > 0 ? -12 : 12 },
+          { xPercent: ribbon.direction * -6 },
           {
-            xPercent: ribbon.direction > 0 ? 12 : -12,
+            xPercent: ribbon.direction * 6,
             ease: 'none',
             scrollTrigger: {
               trigger: section,
@@ -71,7 +43,7 @@ export function NextStepSection() {
           },
         )
       })
-    }, section)
+    }, sectionRef)
 
     return () => ctx.revert()
   }, [prefersReducedMotion])
@@ -80,58 +52,53 @@ export function NextStepSection() {
     <section
       ref={sectionRef}
       aria-label="Your Next Step"
-      className="relative flex min-h-screen w-full flex-col items-center justify-center overflow-hidden bg-[#351016] px-4 py-36 sm:px-6 sm:py-44 lg:px-8"
+      className="relative flex min-h-[72vh] w-full flex-col justify-center overflow-hidden border-t border-[#F8FAFC]/10 bg-[#0B1528] py-28 text-[#F8FAFC] sm:min-h-[78vh] sm:py-36"
     >
-      {/* Continuous right-to-left architectural marquee */}
-      <div className="absolute inset-x-0 top-0 overflow-hidden border-y border-[#A52E36]/40 bg-[#A52E36]/15 py-2.5">
-        <div className="animate-marquee-rtl whitespace-nowrap text-xs font-bold uppercase tracking-[0.26em] text-[#FFB29D]">
-          {Array.from({ length: 8 }).map((_, idx) => (
-            <span key={idx} className="mx-6">
-              FROM COMPLEXITY TO CLARITY · JANASATHI AI · ENGLISH · తెలుగు · हिन्दी
-            </span>
-          ))}
-        </div>
-      </div>
-
-      {/* Four Opposing Diagonal Typography Ribbons */}
-      {DIAGONAL_RIBBONS.map((ribbon) => (
-        <div
-          key={ribbon.id}
-          id={ribbon.id}
-          aria-hidden="true"
-          className={`pointer-events-none absolute z-10 w-[120vw] sm:w-[92vw] max-w-[1100px] overflow-hidden border py-2.5 sm:py-3.5 ${ribbon.angleClass} ${ribbon.positionClass} ${ribbon.surfaceClass}`}
-        >
-          <div className="ribbon-track flex w-max items-center gap-6 whitespace-nowrap px-4 font-display text-sm font-extrabold tracking-[0.28em] sm:text-lg lg:text-xl">
-            {Array.from({ length: 8 }).map((_, idx) => (
-              <span key={idx} className="inline-flex items-center gap-6">
-                <span>{ribbon.word}</span>
-                <span className="text-xs opacity-60">◆</span>
-              </span>
-            ))}
+      {/* Peripheral Diagonal Ribbons placed cleanly above & below center */}
+      {RIBBONS.map((ribbon, idx) => {
+        const repeatedText = Array.from({ length: 12 }, () => ribbon.word).join('   •   ')
+        return (
+          <div
+            key={ribbon.word}
+            aria-hidden="true"
+            className={`diagonal-ribbon-${idx} pointer-events-none absolute -left-[12%] -right-[12%] select-none overflow-hidden py-2 sm:py-2.5 ${ribbon.position} ${
+              ribbon.variant === 'emerald'
+                ? 'border-y border-[#047857]/60 bg-[#047857]/20 text-[#F8FAFC]/80'
+                : 'border-y border-[#F8FAFC]/15 bg-[#F8FAFC]/5 text-[#F8FAFC]/55'
+            }`}
+          >
+            <p className="whitespace-nowrap font-display text-xs font-bold uppercase tracking-[0.26em] sm:text-sm">
+              {repeatedText}
+            </p>
           </div>
-        </div>
-      ))}
+        )
+      })}
 
-      {/* Clean Unboxed Focal Editorial Call to Action */}
-      <div className="relative z-20 mx-auto my-24 w-full max-w-3xl bg-[#351016]/90 px-6 py-10 text-center sm:px-10 sm:py-12">
-        <p className="text-xs font-bold uppercase tracking-[0.24em] text-[#FF806A]">
-          04 / Citizen Action
-        </p>
-        <h2 className="mt-5 font-display text-4xl font-extrabold leading-[1.04] text-[#FFE5DE] sm:text-6xl lg:text-[4.25rem]">
-          {t.nextStep.heading}
-        </h2>
-        <p className="mx-auto mt-6 max-w-lg text-sm leading-relaxed text-[#FFB29D]/90 sm:text-base">
-          {t.nextStep.subtext}
-        </p>
+      {/* Unobstructed Central CTA Frame */}
+      <div className="relative z-20 mx-auto max-w-3xl px-4 text-center sm:px-6">
+        <div className="rounded-3xl border border-[#F8FAFC]/15 bg-[#0B1528]/95 px-6 py-10 shadow-2xl backdrop-blur-md sm:px-14 sm:py-14">
+          <p className="inline-flex items-center gap-2 rounded-full border border-[#047857]/60 bg-[#047857]/20 px-3 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-[#F8FAFC]">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#047857]" aria-hidden="true" />
+            Begin With Confidence
+          </p>
 
-        <div className="mt-10 flex flex-col items-center justify-center gap-4 sm:flex-row">
-          <MagneticButton to="/schemes" variant="primary" className="px-8 py-3.5 text-sm font-bold">
-            <span>{t.nextStep.cta}</span>
-            <ArrowRight className="h-4 w-4" aria-hidden="true" />
-          </MagneticButton>
-          <MagneticButton to="/eligibility" variant="ghost" className="px-7 py-3.5 text-sm font-semibold">
-            <span>{t.nextStep.secondaryCta}</span>
-          </MagneticButton>
+          <h2 className="mt-5 font-display text-3xl font-bold tracking-tight text-[#F8FAFC] sm:text-5xl">
+            {t.nextStep.heading}
+          </h2>
+
+          <p className="mx-auto mt-4 max-w-xl text-base leading-relaxed text-[#F8FAFC]/80 sm:text-lg">
+            {t.nextStep.subtext}
+          </p>
+
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
+            <MagneticButton to="/schemes" variant="primary" className="gap-2 px-7 py-3.5 text-sm">
+              <span>{t.nextStep.cta}</span>
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </MagneticButton>
+            <MagneticButton to="/eligibility" variant="outline-dark" className="px-7 py-3.5 text-sm">
+              {t.nextStep.secondaryCta}
+            </MagneticButton>
+          </div>
         </div>
       </div>
     </section>

@@ -1,28 +1,28 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
-import { ChevronDown, Globe, LogOut, Menu, X } from 'lucide-react'
+import { ChevronDown, Globe, LogOut, Menu, Settings, User, X } from 'lucide-react'
 import { IrisLogo } from '../brand/IrisLogo'
 import { useLanguage, useSession } from '../../context/contextStore'
 import type { SupportedLanguage } from '../../types'
 
-const LANGUAGE_OPTIONS: readonly { code: SupportedLanguage; label: string; native: string }[] = [
-  { code: 'en', label: 'English', native: 'English' },
-  { code: 'te', label: 'Telugu', native: 'తెలుగు' },
-  { code: 'hi', label: 'Hindi', native: 'हिन्दी' },
-] as const
+const LANGUAGE_OPTIONS: readonly { code: SupportedLanguage; label: string; native: string; short: string }[] = [
+  { code: 'en', label: 'English', native: 'English', short: 'EN' },
+  { code: 'te', label: 'Telugu', native: 'తెలుగు', short: 'తెలుగు' },
+  { code: 'hi', label: 'Hindi', native: 'हिन्दी', short: 'हिन्दी' },
+]
 
 export function Navbar() {
   const { language, setLanguage, t } = useLanguage()
-  const { isAuthenticated, signOut } = useSession()
+  const { isAuthenticated, citizenName, citizenEmail, signOut } = useSession()
   const location = useLocation()
   const navigate = useNavigate()
-  const [openMenuPath, setOpenMenuPath] = useState<string | null>(null)
+  const [mobileOpen, setMobileOpen] = useState(false)
   const [langMenuOpen, setLangMenuOpen] = useState(false)
-  const [isScrolled, setIsScrolled] = useState(false)
-  const langDropdownRef = useRef<HTMLDivElement>(null)
-
-  const mobileOpen = openMenuPath === location.pathname
+  const [accountMenuOpen, setAccountMenuOpen] = useState(false)
+  const [scrolled, setScrolled] = useState(false)
+  const langDropdownRef = useRef<HTMLDivElement | null>(null)
+  const accountDropdownRef = useRef<HTMLDivElement | null>(null)
 
   const navLinks = [
     { to: '/', label: t.nav.home },
@@ -34,9 +34,13 @@ export function Navbar() {
   ]
 
   useEffect(() => {
-    const onScroll = () => {
-      setIsScrolled(window.scrollY > 24)
-    }
+    setMobileOpen(false)
+    setLangMenuOpen(false)
+    setAccountMenuOpen(false)
+  }, [location.pathname])
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 12)
     onScroll()
     window.addEventListener('scroll', onScroll, { passive: true })
     return () => window.removeEventListener('scroll', onScroll)
@@ -44,102 +48,115 @@ export function Navbar() {
 
   useEffect(() => {
     const handleClickOutside = (event: MouseEvent) => {
-      if (langDropdownRef.current && !langDropdownRef.current.contains(event.target as Node)) {
+      const target = event.target as Node
+      if (langDropdownRef.current && !langDropdownRef.current.contains(target)) {
         setLangMenuOpen(false)
+      }
+      if (accountDropdownRef.current && !accountDropdownRef.current.contains(target)) {
+        setAccountMenuOpen(false)
+      }
+    }
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setLangMenuOpen(false)
+        setAccountMenuOpen(false)
+        setMobileOpen(false)
       }
     }
     document.addEventListener('mousedown', handleClickOutside)
-    return () => document.removeEventListener('mousedown', handleClickOutside)
+    document.addEventListener('keydown', handleEscape)
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside)
+      document.removeEventListener('keydown', handleEscape)
+    }
   }, [])
 
   const currentLangOption =
     LANGUAGE_OPTIONS.find((item) => item.code === language) ?? LANGUAGE_OPTIONS[0]
 
+  const citizenInitial = (citizenName || citizenEmail || 'C').trim().charAt(0).toUpperCase() || 'C'
+
   const handleLogout = async () => {
-    setOpenMenuPath(null)
+    setAccountMenuOpen(false)
+    setMobileOpen(false)
     await signOut()
     navigate('/login')
   }
 
   return (
     <header
-      className={`sticky top-0 z-40 w-full transition-colors duration-300 ${
-        isScrolled
-          ? 'border-b border-[#A52E36]/45 bg-[#351016]/95 backdrop-blur-md'
-          : 'border-b border-[#A52E36]/20 bg-[#351016]/85 backdrop-blur-sm'
+      className={`sticky top-0 z-40 w-full transition-colors duration-200 ${
+        scrolled
+          ? 'border-b border-[#F8FAFC]/15 bg-[#0B1528]/96 shadow-md backdrop-blur-md'
+          : 'border-b border-[#F8FAFC]/10 bg-[#0B1528]/92 backdrop-blur-sm'
       }`}
     >
       <nav
         aria-label="Primary Navigation"
-        className="mx-auto flex h-18 max-w-7xl items-center justify-between px-4 sm:px-6 lg:px-8"
+        className="mx-auto flex h-[68px] max-w-[1380px] items-center justify-between gap-3 px-4 sm:px-6 lg:px-8"
       >
-        {/* Brand Identity */}
+        {/* Left: Iris Logo + JANASATHI AI */}
         <Link
           to="/"
-          onClick={() => setOpenMenuPath(null)}
-          className="group flex items-center gap-3 text-[#FFE5DE] focus-visible:rounded-lg"
+          className="group flex shrink-0 items-center gap-2.5 rounded-lg py-1 text-[#F8FAFC]"
         >
           <IrisLogo
             size={32}
-            surface="dark"
-            className="transition-transform duration-300 group-hover:scale-105"
+            variant="navy"
+            className="shrink-0 transition-transform duration-200 group-hover:scale-105"
           />
-          <div className="flex flex-col leading-none">
-            <span className="whitespace-nowrap font-display text-sm font-bold tracking-[0.14em] text-[#FFE5DE] sm:text-base">
-              {t.brandName}
-            </span>
-            <span className="hidden text-[10px] font-medium tracking-wide text-[#FFB29D]/85 xl:block">
-              {t.tagline}
-            </span>
-          </div>
+          <span className="whitespace-nowrap font-display text-sm font-bold tracking-[0.06em] text-[#F8FAFC] sm:text-base">
+            {t.brandName}
+          </span>
         </Link>
 
-        {/* Desktop Links */}
-        <div className="hidden items-center gap-0.5 lg:flex xl:gap-1">
-          {navLinks.map((item) => {
-            const isActive =
-              item.to === '/'
-                ? location.pathname === '/'
-                : location.pathname.startsWith(item.to)
-
-            return (
+        {/* Center: Primary Links */}
+        <ul className="hidden items-center gap-0.5 lg:flex xl:gap-1">
+          {navLinks.map((item) => (
+            <li key={item.to}>
               <NavLink
-                key={item.to}
                 to={item.to}
-                onClick={() => setLangMenuOpen(false)}
-                className={`relative whitespace-nowrap px-2.5 py-2 text-[13px] font-medium transition-colors duration-200 xl:px-3.5 xl:text-sm ${
-                  isActive ? 'text-[#FFE5DE]' : 'text-[#FFB29D]/80 hover:text-[#FFE5DE]'
-                }`}
+                end={item.to === '/'}
+                className={({ isActive }) =>
+                  `relative inline-flex items-center whitespace-nowrap rounded-lg px-2.5 py-2 text-[13px] font-medium transition-colors duration-200 xl:px-3.5 xl:text-sm ${
+                    isActive
+                      ? 'text-[#F8FAFC]'
+                      : 'text-[#F8FAFC]/75 hover:bg-[#F8FAFC]/5 hover:text-[#F8FAFC]'
+                  }`
+                }
               >
-                <span className="relative z-10">{item.label}</span>
-                {isActive && (
-                  <motion.span
-                    layoutId="navbar-active-underline"
-                    transition={{ type: 'spring', stiffness: 380, damping: 32 }}
-                    className="absolute inset-x-3 bottom-0.5 h-0.5 rounded-full bg-[#FF806A]"
-                  />
+                {({ isActive }) => (
+                  <>
+                    <span>{item.label}</span>
+                    {isActive && (
+                      <motion.span
+                        layoutId="navbar-active-underline"
+                        transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                        className="absolute inset-x-2.5 -bottom-0.5 h-[2px] rounded-full bg-[#047857]"
+                      />
+                    )}
+                  </>
                 )}
               </NavLink>
-            )
-          })}
-        </div>
+            </li>
+          ))}
+        </ul>
 
-        {/* Right Utility Controls */}
-        <div className="hidden items-center gap-3 lg:flex">
-          {/* Language Selector */}
-          <div className="relative" ref={langDropdownRef}>
+        {/* Right: Language + Login / Dashboard + Account Menu */}
+        <div className="hidden shrink-0 items-center gap-2.5 lg:flex">
+          <div ref={langDropdownRef} className="relative">
             <button
               type="button"
               onClick={() => setLangMenuOpen((prev) => !prev)}
               aria-expanded={langMenuOpen}
               aria-haspopup="listbox"
-              aria-label="Select Language"
-              className="inline-flex items-center gap-2 rounded-full border border-[#A52E36]/60 bg-[#351016] px-3.5 py-1.5 text-xs font-medium text-[#FFE5DE] transition-colors hover:border-[#FF806A] cursor-pointer"
+              aria-label="Select display language"
+              className="inline-flex h-9 items-center gap-2 rounded-lg border border-[#F8FAFC]/20 bg-[#0B1528] px-3 text-xs font-medium text-[#F8FAFC] transition-colors hover:border-[#047857] cursor-pointer"
             >
-              <Globe className="h-3.5 w-3.5 text-[#FF806A]" aria-hidden="true" />
-              <span>{currentLangOption.label}</span>
+              <Globe className="h-3.5 w-3.5 text-[#047857]" aria-hidden="true" />
+              <span className="whitespace-nowrap">{currentLangOption.short}</span>
               <ChevronDown
-                className={`h-3.5 w-3.5 text-[#FFB29D] transition-transform duration-200 ${
+                className={`h-3.5 w-3.5 text-[#F8FAFC]/70 transition-transform duration-200 ${
                   langMenuOpen ? 'rotate-180' : ''
                 }`}
                 aria-hidden="true"
@@ -149,34 +166,32 @@ export function Navbar() {
             <AnimatePresence>
               {langMenuOpen && (
                 <motion.ul
-                  role="listbox"
-                  aria-label="Languages"
                   initial={{ opacity: 0, y: 6, scale: 0.98 }}
                   animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: 4, scale: 0.98 }}
+                  exit={{ opacity: 0, y: 6, scale: 0.98 }}
                   transition={{ duration: 0.16 }}
-                  className="absolute right-0 mt-2 w-44 overflow-hidden rounded-2xl border border-[#A52E36]/60 bg-[#351016] p-1.5 shadow-xl"
+                  role="listbox"
+                  aria-label="Languages"
+                  className="absolute right-0 mt-2 w-44 overflow-hidden rounded-xl border border-[#F8FAFC]/15 bg-[#0B1528] p-1.5 shadow-2xl"
                 >
                   {LANGUAGE_OPTIONS.map((option) => {
                     const selected = option.code === language
                     return (
-                      <li key={option.code}>
+                      <li key={option.code} role="option" aria-selected={selected}>
                         <button
                           type="button"
-                          role="option"
-                          aria-selected={selected}
                           onClick={() => {
                             setLanguage(option.code)
                             setLangMenuOpen(false)
                           }}
-                          className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-medium transition-colors cursor-pointer ${
+                          className={`flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-xs font-medium transition-colors cursor-pointer ${
                             selected
-                              ? 'bg-[#A52E36] text-[#FFE5DE]'
-                              : 'text-[#FFB29D] hover:bg-[#A52E36]/30 hover:text-[#FFE5DE]'
+                              ? 'bg-[#047857] text-[#F8FAFC]'
+                              : 'text-[#F8FAFC]/85 hover:bg-[#F8FAFC]/10 hover:text-[#F8FAFC]'
                           }`}
                         >
-                          <span>{option.label}</span>
-                          <span className="text-[11px] opacity-80">{option.native}</span>
+                          <span>{option.native}</span>
+                          <span className="text-xs opacity-75">{option.label}</span>
                         </button>
                       </li>
                     )
@@ -190,87 +205,141 @@ export function Navbar() {
             <div className="flex items-center gap-2">
               <Link
                 to="/dashboard"
-                onClick={() => setLangMenuOpen(false)}
-                className="inline-flex items-center justify-center rounded-full bg-[#FF806A] px-4 py-2 text-xs font-semibold uppercase tracking-wider text-[#351016] transition-colors duration-200 hover:bg-[#FFE5DE]"
+                className="inline-flex h-9 items-center justify-center rounded-lg bg-[#047857] px-4 text-xs font-semibold text-[#F8FAFC] transition-colors duration-200 hover:bg-[#047857]/90 whitespace-nowrap"
               >
                 {t.nav.dashboard}
               </Link>
-              <button
-                type="button"
-                onClick={() => void handleLogout()}
-                aria-label="Log out"
-                title="Log out"
-                className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-[#A52E36]/60 text-[#FFB29D] transition-colors hover:border-[#FF806A] hover:text-[#FFE5DE] cursor-pointer"
-              >
-                <LogOut className="h-3.5 w-3.5" />
-              </button>
+
+              <div ref={accountDropdownRef} className="relative">
+                <button
+                  type="button"
+                  onClick={() => setAccountMenuOpen((prev) => !prev)}
+                  aria-expanded={accountMenuOpen}
+                  aria-haspopup="menu"
+                  aria-label="Open citizen account menu"
+                  className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-[#F8FAFC]/20 bg-[#0B1528] px-2.5 text-xs font-semibold text-[#F8FAFC] transition-colors hover:border-[#047857] cursor-pointer"
+                >
+                  <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#047857] text-xs font-bold text-[#F8FAFC]">
+                    {citizenInitial}
+                  </span>
+                  <ChevronDown
+                    className={`h-3.5 w-3.5 text-[#F8FAFC]/70 transition-transform duration-200 ${
+                      accountMenuOpen ? 'rotate-180' : ''
+                    }`}
+                    aria-hidden="true"
+                  />
+                </button>
+
+                <AnimatePresence>
+                  {accountMenuOpen && (
+                    <motion.div
+                      initial={{ opacity: 0, y: 6, scale: 0.98 }}
+                      animate={{ opacity: 1, y: 0, scale: 1 }}
+                      exit={{ opacity: 0, y: 6, scale: 0.98 }}
+                      transition={{ duration: 0.16 }}
+                      role="menu"
+                      className="absolute right-0 mt-2 w-56 overflow-hidden rounded-xl border border-[#F8FAFC]/15 bg-[#0B1528] p-1.5 shadow-2xl"
+                    >
+                      <div className="border-b border-[#F8FAFC]/12 px-3 py-2">
+                        <p className="truncate text-xs font-semibold text-[#F8FAFC]">
+                          {citizenName || 'Citizen Account'}
+                        </p>
+                        {citizenEmail && (
+                          <p className="truncate text-xs text-[#F8FAFC]/65">{citizenEmail}</p>
+                        )}
+                      </div>
+                      <Link
+                        to="/dashboard"
+                        role="menuitem"
+                        className="mt-1 flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-[#F8FAFC]/90 hover:bg-[#F8FAFC]/10"
+                      >
+                        <User className="h-3.5 w-3.5 text-[#047857]" aria-hidden="true" />
+                        <span>{t.nav.dashboard}</span>
+                      </Link>
+                      <Link
+                        to="/settings"
+                        role="menuitem"
+                        className="flex items-center gap-2.5 rounded-lg px-3 py-2 text-xs font-medium text-[#F8FAFC]/90 hover:bg-[#F8FAFC]/10"
+                      >
+                        <Settings className="h-3.5 w-3.5 text-[#047857]" aria-hidden="true" />
+                        <span>{t.nav.settings}</span>
+                      </Link>
+                      <button
+                        type="button"
+                        role="menuitem"
+                        onClick={() => void handleLogout()}
+                        className="mt-1 flex w-full items-center gap-2.5 rounded-lg border-t border-[#F8FAFC]/12 px-3 py-2 text-left text-xs font-medium text-[#F8FAFC]/90 hover:bg-[#F8FAFC]/10 cursor-pointer"
+                      >
+                        <LogOut className="h-3.5 w-3.5 text-[#F8FAFC]/70" aria-hidden="true" />
+                        <span>Sign Out</span>
+                      </button>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
             </div>
           ) : (
             <Link
               to="/login"
-              onClick={() => setLangMenuOpen(false)}
-              className="inline-flex items-center justify-center rounded-full bg-[#FF806A] px-5 py-2 text-xs font-semibold uppercase tracking-wider text-[#351016] transition-colors duration-200 hover:bg-[#FFE5DE]"
+              className="inline-flex h-9 items-center justify-center rounded-lg bg-[#047857] px-4 text-xs font-semibold text-[#F8FAFC] transition-colors duration-200 hover:bg-[#047857]/90 whitespace-nowrap"
             >
               {t.nav.login}
             </Link>
           )}
         </div>
 
-        {/* Mobile Controls */}
+        {/* Mobile Menu Button */}
         <div className="flex items-center gap-2 lg:hidden">
           <button
             type="button"
-            onClick={() =>
-              setOpenMenuPath((prev) =>
-                prev === location.pathname ? null : location.pathname,
-              )
-            }
+            onClick={() => setMobileOpen((prev) => !prev)}
             aria-expanded={mobileOpen}
             aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
-            className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-[#A52E36]/60 text-[#FFE5DE] hover:border-[#FF806A] cursor-pointer"
+            className="inline-flex h-11 w-11 items-center justify-center rounded-lg border border-[#F8FAFC]/20 text-[#F8FAFC] hover:border-[#047857] cursor-pointer"
           >
             {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
           </button>
         </div>
       </nav>
 
-      {/* Responsive Mobile Menu */}
+      {/* Mobile Navigation Drawer */}
       <AnimatePresence>
         {mobileOpen && (
           <motion.div
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.24, ease: 'easeInOut' }}
-            className="overflow-hidden border-t border-[#A52E36]/45 bg-[#351016] lg:hidden"
+            transition={{ duration: 0.22 }}
+            className="overflow-hidden border-t border-[#F8FAFC]/12 bg-[#0B1528] lg:hidden"
           >
-            <div className="mx-auto max-w-7xl space-y-4 px-4 py-5 sm:px-6">
-              <div className="grid grid-cols-1 gap-1">
-                {navLinks.map((item) => {
-                  const isActive =
-                    item.to === '/'
-                      ? location.pathname === '/'
-                      : location.pathname.startsWith(item.to)
-                  return (
+            <div className="space-y-4 px-4 py-5">
+              <ul className="space-y-1">
+                {navLinks.map((item) => (
+                  <li key={item.to}>
                     <NavLink
-                      key={item.to}
                       to={item.to}
-                      onClick={() => setOpenMenuPath(null)}
-                      className={`flex items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors ${
-                        isActive
-                          ? 'bg-[#A52E36]/40 text-[#FFE5DE]'
-                          : 'text-[#FFB29D] hover:bg-[#A52E36]/20 hover:text-[#FFE5DE]'
-                      }`}
+                      end={item.to === '/'}
+                      className={({ isActive }) =>
+                        `flex min-h-[44px] items-center justify-between rounded-lg px-4 py-2.5 text-sm font-medium transition-colors ${
+                          isActive
+                            ? 'border-l-4 border-[#047857] bg-[#F8FAFC]/10 text-[#F8FAFC]'
+                            : 'text-[#F8FAFC]/80 hover:bg-[#F8FAFC]/5 hover:text-[#F8FAFC]'
+                        }`
+                      }
                     >
-                      <span>{item.label}</span>
-                      {isActive && <span className="h-2 w-2 rounded-full bg-[#FF806A]" />}
+                      {({ isActive }) => (
+                        <>
+                          <span>{item.label}</span>
+                          {isActive && <span className="h-2 w-2 rounded-full bg-[#047857]" />}
+                        </>
+                      )}
                     </NavLink>
-                  )
-                })}
-              </div>
+                  </li>
+                ))}
+              </ul>
 
-              <div className="border-t border-[#A52E36]/35 pt-4">
-                <p className="mb-2 text-xs font-semibold uppercase tracking-wider text-[#FFB29D]/75">
+              <div className="border-t border-[#F8FAFC]/12 pt-4">
+                <p className="mb-2.5 text-xs font-semibold uppercase tracking-wider text-[#F8FAFC]/65">
                   Language
                 </p>
                 <div className="grid grid-cols-3 gap-2">
@@ -279,49 +348,52 @@ export function Navbar() {
                       key={option.code}
                       type="button"
                       onClick={() => setLanguage(option.code)}
-                      className={`rounded-xl border px-3 py-2 text-xs font-medium transition-colors cursor-pointer ${
-                        language === option.code
-                          ? 'border-[#FF806A] bg-[#A52E36] text-[#FFE5DE]'
-                          : 'border-[#A52E36]/50 text-[#FFB29D] hover:border-[#FFB29D]'
+                      className={`min-h-[40px] rounded-lg border px-2 py-2 text-xs font-medium transition-colors cursor-pointer ${
+                        option.code === language
+                          ? 'border-[#047857] bg-[#047857] text-[#F8FAFC]'
+                          : 'border-[#F8FAFC]/20 text-[#F8FAFC]/85 hover:border-[#F8FAFC]/40'
                       }`}
                     >
-                      {option.label}
+                      {option.native}
                     </button>
                   ))}
                 </div>
               </div>
 
-              <div className="flex flex-wrap items-center gap-3 pt-1">
+              <div className="flex flex-wrap items-center gap-3 border-t border-[#F8FAFC]/12 pt-4">
                 {isAuthenticated ? (
                   <>
                     <Link
                       to="/dashboard"
-                      onClick={() => setOpenMenuPath(null)}
-                      className="flex-1 rounded-full bg-[#FF806A] px-5 py-2.5 text-center text-xs font-semibold uppercase tracking-wider text-[#351016]"
+                      className="flex min-h-[44px] flex-1 items-center justify-center rounded-lg bg-[#047857] px-4 text-xs font-semibold text-[#F8FAFC]"
                     >
                       {t.nav.dashboard}
+                    </Link>
+                    <Link
+                      to="/settings"
+                      className="flex min-h-[44px] items-center justify-center rounded-lg border border-[#F8FAFC]/25 px-4 text-xs font-semibold text-[#F8FAFC]"
+                    >
+                      {t.nav.settings}
                     </Link>
                     <button
                       type="button"
                       onClick={() => void handleLogout()}
-                      className="flex-1 rounded-full border border-[#A52E36] px-5 py-2.5 text-center text-xs font-semibold uppercase tracking-wider text-[#FFE5DE] cursor-pointer"
+                      className="flex min-h-[44px] flex-1 items-center justify-center rounded-lg border border-[#F8FAFC]/25 px-4 text-xs font-semibold text-[#F8FAFC] cursor-pointer"
                     >
-                      Logout
+                      Sign Out
                     </button>
                   </>
                 ) : (
                   <>
                     <Link
                       to="/login"
-                      onClick={() => setOpenMenuPath(null)}
-                      className="flex-1 rounded-full bg-[#FF806A] px-5 py-2.5 text-center text-xs font-semibold uppercase tracking-wider text-[#351016]"
+                      className="flex min-h-[44px] flex-1 items-center justify-center rounded-lg bg-[#047857] px-5 text-xs font-semibold text-[#F8FAFC]"
                     >
                       {t.nav.login}
                     </Link>
                     <Link
                       to="/register"
-                      onClick={() => setOpenMenuPath(null)}
-                      className="flex-1 rounded-full border border-[#A52E36] px-5 py-2.5 text-center text-xs font-semibold uppercase tracking-wider text-[#FFE5DE]"
+                      className="flex min-h-[44px] flex-1 items-center justify-center rounded-lg border border-[#F8FAFC]/25 px-5 text-xs font-semibold text-[#F8FAFC]"
                     >
                       Register
                     </Link>

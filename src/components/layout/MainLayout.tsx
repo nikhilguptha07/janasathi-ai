@@ -59,10 +59,10 @@ export function MainLayout() {
   }, [location.pathname])
 
   return (
-    <div className="relative flex min-h-screen flex-col bg-[#351016] text-[#FFE5DE]">
+    <div className="relative flex min-h-screen flex-col bg-[#F8FAFC] text-[#0B1528]">
       <a
         href="#main-content"
-        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-[#FF806A] focus:px-4 focus:py-2 focus:text-xs focus:font-bold focus:text-[#351016]"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-[#047857] focus:px-4 focus:py-2 focus:text-xs focus:font-bold focus:text-[#F8FAFC]"
       >
         Skip to main content
       </a>
@@ -73,9 +73,9 @@ export function MainLayout() {
       <main id="main-content" className="flex-1">
         <motion.div
           key={location.pathname}
-          initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: prefersReducedMotion ? 0 : 0.32, ease: 'easeOut' }}
+          initial={prefersReducedMotion ? false : { opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: prefersReducedMotion ? 0 : 0.25, ease: 'easeOut' }}
         >
           <Outlet />
         </motion.div>

@@ -1,23 +1,20 @@
-import { useState } from 'react'
 import { CinematicIntro } from '../components/intro/CinematicIntro'
-import { HeroSection } from '../components/home/HeroSection'
+import { CapabilitiesSection } from '../components/home/CapabilitiesSection'
 import { GovernmentIntelligenceSection } from '../components/home/GovernmentIntelligenceSection'
-import { PurposeSection } from '../components/home/PurposeSection'
+import { HeroSection } from '../components/home/HeroSection'
+import { HowItWorksSection } from '../components/home/HowItWorksSection'
 import { NextStepSection } from '../components/home/NextStepSection'
-import { useMotionPreference } from '../context/contextStore'
+import { PurposeSection } from '../components/home/PurposeSection'
 
 export function HomePage() {
-  const { shouldShowIntro } = useMotionPreference()
-  const [introActive, setIntroActive] = useState<boolean>(shouldShowIntro)
-
   return (
     <>
-      {introActive && shouldShowIntro && (
-        <CinematicIntro onComplete={() => setIntroActive(false)} />
-      )}
-      <HeroSection introActive={introActive && shouldShowIntro} />
+      <CinematicIntro />
+      <HeroSection />
       <GovernmentIntelligenceSection />
+      <CapabilitiesSection />
       <PurposeSection />
+      <HowItWorksSection />
       <NextStepSection />
     </>
   )

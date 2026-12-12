@@ -2,21 +2,26 @@ import type { ReactNode } from 'react'
 
 interface EditorialCardProps {
   children: ReactNode
-  surface?: 'dark' | 'light' | 'cream' | 'peach' | 'crimson'
+  surface?: 'porcelain' | 'muted' | 'tint' | 'navy' | 'cream' | 'light' | 'dark' | 'peach' | 'crimson'
   className?: string
 }
 
 const SURFACE_CLASSES = {
-  dark: 'bg-[#351016] text-[#FFE5DE] border-[#A52E36]/35',
-  light: 'bg-[#FFE5DE] text-[#351016] border-[#A52E36]/22',
-  cream: 'bg-[#FFE5DE] text-[#351016] border-[#A52E36]/22',
-  peach: 'bg-[#FFB29D]/22 text-[#351016] border-[#A52E36]/25',
-  crimson: 'bg-[#A52E36] text-[#FFE5DE] border-[#A52E36]',
+  porcelain: 'bg-[#F8FAFC] text-[#0B1528] border-[#0B1528]/12',
+  muted: 'bg-[#0B1528]/[0.03] text-[#0B1528] border-[#0B1528]/12',
+  tint: 'bg-[#047857]/[0.05] text-[#0B1528] border-[#047857]/25',
+  navy: 'bg-[#0B1528] text-[#F8FAFC] border-[#0B1528]',
+  // Compatible aliases strictly mapped to our 3-color design system
+  light: 'bg-[#F8FAFC] text-[#0B1528] border-[#0B1528]/12',
+  cream: 'bg-[#F8FAFC] text-[#0B1528] border-[#0B1528]/12',
+  peach: 'bg-[#0B1528]/[0.03] text-[#0B1528] border-[#0B1528]/14',
+  dark: 'bg-[#0B1528] text-[#F8FAFC] border-[#F8FAFC]/15',
+  crimson: 'bg-[#047857] text-[#F8FAFC] border-[#047857]',
 } as const
 
 export function EditorialCard({
   children,
-  surface = 'cream',
+  surface = 'porcelain',
   className = '',
 }: EditorialCardProps) {
   return (

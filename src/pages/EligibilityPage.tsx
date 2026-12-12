@@ -89,27 +89,27 @@ const RULE_STATUS_META: Record<
   { badgeClass: string; Icon: typeof CheckCircle2 }
 > = {
   satisfied: {
-    badgeClass: 'bg-[#351016] text-[#FFE5DE] border-[#351016]',
+    badgeClass: 'bg-[#047857] text-[#F8FAFC] border-[#047857]',
     Icon: CheckCircle2,
   },
   not_satisfied: {
-    badgeClass: 'bg-[#E25454] text-[#FFE5DE] border-[#E25454]',
+    badgeClass: 'bg-[#0B1528] text-[#F8FAFC] border-[#0B1528]',
     Icon: XCircle,
   },
   additional_information_required: {
-    badgeClass: 'bg-[#FFB29D]/50 text-[#351016] border-[#A52E36]/35',
+    badgeClass: 'bg-[#F8FAFC] text-[#0B1528] border-dashed border-[#0B1528]/55',
     Icon: HelpCircle,
   },
 }
 
-const VERDICT_TONE: Record<SchemeVerdict, 'crimson' | 'peach' | 'rose'> = {
-  potentially_eligible: 'crimson',
-  needs_more_info: 'peach',
-  not_eligible: 'rose',
+const VERDICT_TONE: Record<SchemeVerdict, 'emerald' | 'dashed' | 'navy'> = {
+  potentially_eligible: 'emerald',
+  needs_more_info: 'dashed',
+  not_eligible: 'navy',
 }
 
 const CREAM_INPUT_CLASS =
-  'mt-1.5 w-full rounded-xl border border-[#A52E36]/30 bg-[#FFE5DE] px-3.5 py-2.5 text-sm text-[#351016] placeholder:text-[#351016]/40 focus:border-[#351016] focus:outline-none'
+  'mt-1.5 w-full rounded-xl border border-[#0B1528]/20 bg-[#F8FAFC] px-3.5 py-2.5 text-sm text-[#0B1528] placeholder:text-[#0B1528]/45 focus:border-[#047857] focus:outline-none'
 
 function parseOptionalNumber(raw: string): number | null {
   const trimmed = raw.trim()
@@ -134,8 +134,8 @@ function TriStateToggle({
   onChange: (next: string) => void
 }) {
   return (
-    <div className="flex flex-col justify-between gap-2 rounded-xl border border-[#A52E36]/20 bg-[#FFE5DE] p-3">
-      <span className="text-xs font-semibold leading-snug text-[#351016]">{label}</span>
+    <div className="flex flex-col justify-between gap-2 rounded-xl border border-[#0B1528]/20 bg-[#F8FAFC] p-3">
+      <span className="text-xs font-semibold leading-snug text-[#0B1528]">{label}</span>
       <div className="grid grid-cols-3 gap-1.5" role="group" aria-label={label}>
         {(
           [
@@ -151,14 +151,14 @@ function TriStateToggle({
               type="button"
               onClick={() => onChange(opt.id)}
               aria-pressed={active}
-              className={`rounded-lg border px-2 py-1.5 text-[11px] font-bold transition-colors cursor-pointer ${
+              className={`rounded-lg border px-2 py-1.5 text-xs font-bold transition-colors cursor-pointer ${
                 active
                   ? opt.id === 'yes'
-                    ? 'border-[#351016] bg-[#351016] text-[#FFE5DE]'
+                    ? 'border-[#047857] bg-[#047857] text-[#F8FAFC]'
                     : opt.id === 'no'
-                      ? 'border-[#A52E36] bg-[#A52E36] text-[#FFE5DE]'
-                      : 'border-[#A52E36]/50 bg-[#FFB29D]/45 text-[#351016]'
-                  : 'border-[#A52E36]/20 bg-transparent text-[#351016]/70 hover:border-[#A52E36]/45'
+                      ? 'border-[#0B1528] bg-[#0B1528] text-[#F8FAFC]'
+                      : 'border-[#0B1528]/40 bg-[#0B1528]/10 text-[#0B1528]'
+                  : 'border-[#0B1528]/15 bg-[#F8FAFC] text-[#0B1528]/75 hover:border-[#047857]'
               }`}
             >
               {opt.text}
@@ -312,6 +312,7 @@ export function EligibilityPage() {
   const [evaluating, setEvaluating] = useState(false)
   const [errorMsg, setErrorMsg] = useState('')
   const [response, setResponse] = useState<EligibilityEvaluateResponse | null>(latestEvaluation)
+  const [expandedSchemes, setExpandedSchemes] = useState<Record<string, boolean>>({})
 
   useEffect(() => {
     if (language === 'en' || !response?.results?.length) return
@@ -410,7 +411,7 @@ export function EligibilityPage() {
 
   return (
     <PageShell
-      surface="cream"
+      surface="porcelain"
       eyebrow={t.eligibilityPage.eyebrow}
       title={t.eligibilityPage.title}
       subtitle={t.eligibilityPage.subtitle}
@@ -418,25 +419,25 @@ export function EligibilityPage() {
     >
       <div className="space-y-8">
         <PhaseNotice
-          surface="cream"
+          surface="porcelain"
           title={t.eligibilityPage.disclaimerTitle}
           description={t.eligibilityPage.disclaimerBody}
         />
 
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
           {/* Left Column: Guided 4-Step Wizard */}
-          <EditorialCard surface="peach" className="h-fit space-y-6 lg:col-span-5">
+          <EditorialCard surface="porcelain" className="h-fit space-y-6 lg:col-span-5">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
-                <SlidersHorizontal className="h-5 w-5 text-[#A52E36]" aria-hidden="true" />
-                <h2 className="font-display text-xl font-extrabold text-[#351016]">
+                <SlidersHorizontal className="h-5 w-5 text-[#047857]" aria-hidden="true" />
+                <h2 className="font-display text-xl font-extrabold text-[#0B1528]">
                   {t.eligibilityPage.inputsHeading}
                 </h2>
               </div>
               <button
                 type="button"
                 onClick={handleReset}
-                className="inline-flex items-center gap-1 text-xs font-bold text-[#A52E36] hover:text-[#351016] cursor-pointer"
+                className="inline-flex items-center gap-1 text-xs font-bold text-[#047857] hover:text-[#0B1528] cursor-pointer"
               >
                 <RotateCcw className="h-3.5 w-3.5" />
                 <span>Reset</span>
@@ -445,10 +446,10 @@ export function EligibilityPage() {
 
             {/* Step Progress Track */}
             <div className="space-y-3">
-              <div className="h-1.5 w-full overflow-hidden rounded-full bg-[#351016]/12">
+              <div className="h-2 w-full overflow-hidden rounded-full bg-[#0B1528]/10">
                 <div
                   style={{ width: `${stepProgressPct}%` }}
-                  className="h-full rounded-full bg-[#351016] transition-all duration-300"
+                  className="h-full rounded-full bg-[#047857] transition-all duration-300"
                 />
               </div>
               <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-2">
@@ -462,13 +463,13 @@ export function EligibilityPage() {
                       onClick={() => setCurrentStep(st.id)}
                       className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-left text-xs font-bold transition-colors cursor-pointer ${
                         active
-                          ? 'border-[#351016] bg-[#351016] text-[#FFE5DE]'
+                          ? 'border-[#047857] bg-[#047857] text-[#F8FAFC]'
                           : done
-                            ? 'border-[#A52E36]/40 bg-[#FFE5DE] text-[#351016]'
-                            : 'border-[#A52E36]/20 bg-[#FFE5DE]/65 text-[#351016]/75 hover:border-[#351016]/45'
+                            ? 'border-[#047857]/35 bg-[#047857]/[0.08] text-[#0B1528]'
+                            : 'border-[#0B1528]/15 bg-[#F8FAFC] text-[#0B1528]/75 hover:border-[#047857]'
                       }`}
                     >
-                      <span className={active ? 'text-[#FF806A]' : 'text-[#A52E36]'}>
+                      <span className={active ? 'text-[#F8FAFC]' : 'text-[#047857]'}>
                         {st.code}
                       </span>
                       <span className="truncate">{st.label}</span>
@@ -493,7 +494,7 @@ export function EligibilityPage() {
                       <div>
                         <label
                           htmlFor="elig-age"
-                          className="block text-[11px] font-bold uppercase tracking-wider text-[#A52E36]"
+                          className="block text-xs font-bold uppercase tracking-wider text-[#047857]"
                         >
                           Age (Years)
                         </label>
@@ -512,7 +513,7 @@ export function EligibilityPage() {
                       <div>
                         <label
                           htmlFor="elig-state"
-                          className="block text-[11px] font-bold uppercase tracking-wider text-[#A52E36]"
+                          className="block text-xs font-bold uppercase tracking-wider text-[#047857]"
                         >
                           State / UT Domicile
                         </label>
@@ -536,7 +537,7 @@ export function EligibilityPage() {
                       <div>
                         <label
                           htmlFor="elig-category"
-                          className="block text-[11px] font-bold uppercase tracking-wider text-[#A52E36]"
+                          className="block text-xs font-bold uppercase tracking-wider text-[#047857]"
                         >
                           Social Category
                         </label>
@@ -558,7 +559,7 @@ export function EligibilityPage() {
                       <div>
                         <label
                           htmlFor="elig-gender"
-                          className="block text-[11px] font-bold uppercase tracking-wider text-[#A52E36]"
+                          className="block text-xs font-bold uppercase tracking-wider text-[#047857]"
                         >
                           Gender
                         </label>
@@ -579,7 +580,7 @@ export function EligibilityPage() {
                     <div>
                       <label
                         htmlFor="elig-disability"
-                        className="block text-[11px] font-bold uppercase tracking-wider text-[#A52E36]"
+                        className="block text-xs font-bold uppercase tracking-wider text-[#047857]"
                       >
                         Disability % (if applicable, Saksham &gt;=40%)
                       </label>
@@ -609,7 +610,7 @@ export function EligibilityPage() {
                     <div>
                       <label
                         htmlFor="elig-edu"
-                        className="block text-[11px] font-bold uppercase tracking-wider text-[#A52E36]"
+                        className="block text-xs font-bold uppercase tracking-wider text-[#047857]"
                       >
                         Academic / Education Level
                       </label>
@@ -631,7 +632,7 @@ export function EligibilityPage() {
                     <div>
                       <label
                         htmlFor="elig-app-type"
-                        className="block text-[11px] font-bold uppercase tracking-wider text-[#A52E36]"
+                        className="block text-xs font-bold uppercase tracking-wider text-[#047857]"
                       >
                         Application Type (PM-USP CSSS)
                       </label>
@@ -653,7 +654,7 @@ export function EligibilityPage() {
                       <div>
                         <label
                           htmlFor="elig-c12"
-                          className="block text-[11px] font-bold uppercase tracking-wider text-[#A52E36]"
+                          className="block text-xs font-bold uppercase tracking-wider text-[#047857]"
                         >
                           Class 12 %ile
                         </label>
@@ -672,7 +673,7 @@ export function EligibilityPage() {
                       <div>
                         <label
                           htmlFor="elig-prev"
-                          className="block text-[11px] font-bold uppercase tracking-wider text-[#A52E36]"
+                          className="block text-xs font-bold uppercase tracking-wider text-[#047857]"
                         >
                           Prev Exam %
                         </label>
@@ -691,7 +692,7 @@ export function EligibilityPage() {
                       <div>
                         <label
                           htmlFor="elig-att"
-                          className="block text-[11px] font-bold uppercase tracking-wider text-[#A52E36]"
+                          className="block text-xs font-bold uppercase tracking-wider text-[#047857]"
                         >
                           Attendance %
                         </label>
@@ -723,7 +724,7 @@ export function EligibilityPage() {
                     <div>
                       <label
                         htmlFor="elig-income"
-                        className="block text-[11px] font-bold uppercase tracking-wider text-[#A52E36]"
+                        className="block text-xs font-bold uppercase tracking-wider text-[#047857]"
                       >
                         Annual Family Income (INR)
                       </label>
@@ -778,9 +779,10 @@ export function EligibilityPage() {
                     transition={{ duration: prefersReducedMotion ? 0 : 0.18 }}
                     className="space-y-3"
                   >
-                    <p className="text-xs font-medium text-[#351016]/80">
-                      Andhra Pradesh statutory asset &amp; quota checks (skip if checking Central
-                      scholarships only).
+                    <p className="text-xs font-medium leading-relaxed text-[#0B1528]/80">
+                      {stateOrUt && stateOrUt !== 'Andhra Pradesh'
+                        ? `Selected domicile is "${stateOrUt}". These Andhra Pradesh asset & quota checks are optional unless checking AP schemes.`
+                        : 'Andhra Pradesh statutory asset & quota checks (skip if checking Central scholarships only).'}
                     </p>
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                       <TriStateToggle
@@ -821,20 +823,20 @@ export function EligibilityPage() {
               {errorMsg && (
                 <p
                   role="alert"
-                  className="rounded-xl border border-[#E25454] bg-[#E25454]/15 px-3.5 py-2.5 text-xs font-semibold text-[#A52E36]"
+                  className="rounded-xl border border-[#0B1528] bg-[#0B1528]/15 px-3.5 py-2.5 text-xs font-semibold text-[#047857]"
                 >
                   {errorMsg}
                 </p>
               )}
 
               {/* Step Controls + Primary Submit */}
-              <div className="space-y-3 border-t border-[#A52E36]/20 pt-4">
+              <div className="space-y-3 border-t border-[#0B1528]/20 pt-4">
                 <div className="flex items-center justify-between gap-3">
                   <button
                     type="button"
                     disabled={currentStep === 0}
                     onClick={() => setCurrentStep((prev) => Math.max(0, prev - 1))}
-                    className="inline-flex items-center gap-1.5 rounded-full border border-[#A52E36]/40 px-4 py-2 text-xs font-bold text-[#351016] disabled:opacity-40 cursor-pointer"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[#0B1528]/40 px-4 py-2 text-xs font-bold text-[#0B1528] disabled:opacity-40 cursor-pointer"
                   >
                     <ArrowLeft className="h-3.5 w-3.5" />
                     <span>Previous</span>
@@ -846,17 +848,17 @@ export function EligibilityPage() {
                       onClick={() =>
                         setCurrentStep((prev) => Math.min(WIZARD_STEPS.length - 1, prev + 1))
                       }
-                      className="inline-flex items-center gap-1.5 rounded-full bg-[#A52E36] px-5 py-2 text-xs font-bold text-[#FFE5DE] hover:bg-[#351016] cursor-pointer"
+                      className="inline-flex items-center gap-1.5 rounded-full bg-[#047857] px-5 py-2 text-xs font-bold text-[#F8FAFC] hover:bg-[#0B1528] cursor-pointer"
                     >
                       <span>Next Step</span>
                       <ArrowRight className="h-3.5 w-3.5" />
                     </button>
                   ) : (
-                    <span className="text-xs font-bold text-[#A52E36]">Ready to Evaluate</span>
+                    <span className="text-xs font-bold text-[#047857]">Ready to Evaluate</span>
                   )}
                 </div>
 
-                <MagneticButton type="submit" variant="dark" disabled={evaluating} className="w-full">
+                <MagneticButton type="submit" variant="primary" disabled={evaluating} className="w-full">
                   <span>
                     {evaluating ? t.eligibilityPage.evaluatingBtn : t.eligibilityPage.evaluateBtn}
                   </span>
@@ -868,42 +870,42 @@ export function EligibilityPage() {
           {/* Right Column: Criterion-by-Criterion Evaluation Output */}
           <div className="space-y-6 lg:col-span-7">
             {!response ? (
-              <EditorialCard surface="cream" className="space-y-5">
-                <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#A52E36]">
+              <EditorialCard surface="porcelain" className="space-y-5">
+                <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#047857]">
                   Deterministic Output Preview
                 </p>
-                <h2 className="font-display text-2xl font-extrabold text-[#351016]">
+                <h2 className="font-display text-2xl font-extrabold text-[#0B1528]">
                   Transparent Rule-by-Rule Evaluation
                 </h2>
-                <p className="text-sm leading-relaxed text-[#351016]/80">
+                <p className="text-sm leading-relaxed text-[#0B1528]/80">
                   Complete the guided steps on the left (leaving unknown fields blank or Skipped) and
                   run <strong>Evaluate Eligibility</strong>. Every statutory condition across all nine
                   verified scholarships is inspected independently against Supabase PostgreSQL records.
                 </p>
-                <div className="grid grid-cols-1 gap-3 border-t border-[#A52E36]/20 pt-4 sm:grid-cols-3">
-                  <div className="rounded-xl border border-[#351016]/20 p-3.5 text-xs">
-                    <StatusBadge tone="coral">Satisfied</StatusBadge>
-                    <p className="mt-2 text-[#351016]/80">Input meets official criterion cutoff.</p>
+                <div className="grid grid-cols-1 gap-3 border-t border-[#0B1528]/15 pt-4 sm:grid-cols-3">
+                  <div className="rounded-xl border border-[#047857]/35 bg-[#047857]/[0.04] p-3.5 text-xs">
+                    <StatusBadge tone="emerald">Satisfied</StatusBadge>
+                    <p className="mt-2 text-[#0B1528]/80">Input meets official criterion cutoff.</p>
                   </div>
-                  <div className="rounded-xl border border-[#A52E36]/25 p-3.5 text-xs">
-                    <StatusBadge tone="peach">Info Needed</StatusBadge>
-                    <p className="mt-2 text-[#351016]/80">Skipped / omitted fields are never guessed.</p>
+                  <div className="rounded-xl border border-dashed border-[#0B1528]/40 bg-[#F8FAFC] p-3.5 text-xs">
+                    <StatusBadge tone="dashed">Info Needed</StatusBadge>
+                    <p className="mt-2 text-[#0B1528]/80">Skipped / omitted fields are never guessed.</p>
                   </div>
-                  <div className="rounded-xl border border-[#E25454]/30 p-3.5 text-xs">
-                    <StatusBadge tone="rose">Not Satisfied</StatusBadge>
-                    <p className="mt-2 text-[#351016]/80">Outside mandatory scheme boundaries.</p>
+                  <div className="rounded-xl border border-[#0B1528]/25 bg-[#F8FAFC] p-3.5 text-xs">
+                    <StatusBadge tone="navy">Not Satisfied</StatusBadge>
+                    <p className="mt-2 text-[#0B1528]/80">Outside mandatory scheme boundaries.</p>
                   </div>
                 </div>
               </EditorialCard>
             ) : !response.supabase_configured || response.total_evaluated === 0 ? (
-              <EditorialCard surface="cream" className="space-y-3">
-                <div className="flex items-center gap-2 text-[#A52E36]">
+              <EditorialCard surface="porcelain" className="space-y-3">
+                <div className="flex items-center gap-2 text-[#047857]">
                   <AlertCircle className="h-5 w-5" />
-                  <h2 className="font-display text-xl font-bold text-[#351016]">
+                  <h2 className="font-display text-xl font-bold text-[#0B1528]">
                     No Published Scheme Rules Found
                   </h2>
                 </div>
-                <p className="text-sm text-[#351016]/80">
+                <p className="text-sm text-[#0B1528]/80">
                   Ensure <code>supabase/migrations/004_phase3_scheme_fields_and_seed.sql</code> has
                   been applied in Supabase SQL Editor and FastAPI is connected.
                 </p>
@@ -921,14 +923,18 @@ export function EligibilityPage() {
                     }
                     className={`rounded-2xl border p-4 text-center transition-colors cursor-pointer ${
                       verdictFilter === 'potentially_eligible'
-                        ? 'border-[#FF806A] bg-[#351016] text-[#FFE5DE]'
-                        : 'border-[#351016] bg-[#351016] text-[#FFE5DE] hover:border-[#FF806A]'
+                        ? 'border-[#047857] bg-[#047857] text-[#F8FAFC]'
+                        : 'border-[#047857]/35 bg-[#F8FAFC] text-[#0B1528] hover:border-[#047857]'
                     }`}
                   >
-                    <p className="font-display text-3xl font-extrabold text-[#FF806A] tabular-nums">
+                    <p
+                      className={`font-display text-3xl font-extrabold tabular-nums ${
+                        verdictFilter === 'potentially_eligible' ? 'text-[#F8FAFC]' : 'text-[#047857]'
+                      }`}
+                    >
                       {response.potentially_eligible_count}
                     </p>
-                    <p className="mt-1 text-[11px] font-bold uppercase tracking-wider">
+                    <p className="mt-1 text-xs font-bold uppercase tracking-wider">
                       {t.eligibilityPage.summaryEligible}
                     </p>
                   </button>
@@ -940,16 +946,16 @@ export function EligibilityPage() {
                         prev === 'needs_more_info' ? 'all' : 'needs_more_info',
                       )
                     }
-                    className={`rounded-2xl border p-4 text-center transition-colors cursor-pointer ${
+                    className={`rounded-2xl border border-dashed p-4 text-center transition-colors cursor-pointer ${
                       verdictFilter === 'needs_more_info'
-                        ? 'border-[#351016] bg-[#FFB29D]/50 text-[#351016]'
-                        : 'border-[#A52E36]/30 bg-[#FFB29D]/25 text-[#351016] hover:border-[#351016]'
+                        ? 'border-[#0B1528] bg-[#0B1528]/10 text-[#0B1528]'
+                        : 'border-[#0B1528]/35 bg-[#F8FAFC] text-[#0B1528] hover:border-[#0B1528]'
                     }`}
                   >
-                    <p className="font-display text-3xl font-extrabold text-[#A52E36] tabular-nums">
+                    <p className="font-display text-3xl font-extrabold text-[#0B1528] tabular-nums">
                       {response.needs_more_info_count}
                     </p>
-                    <p className="mt-1 text-[11px] font-bold uppercase tracking-wider">
+                    <p className="mt-1 text-xs font-bold uppercase tracking-wider">
                       {t.eligibilityPage.summaryNeedsInfo}
                     </p>
                   </button>
@@ -963,21 +969,25 @@ export function EligibilityPage() {
                     }
                     className={`rounded-2xl border p-4 text-center transition-colors cursor-pointer ${
                       verdictFilter === 'not_eligible'
-                        ? 'border-[#A52E36] bg-[#E25454] text-[#FFE5DE]'
-                        : 'border-[#E25454]/45 bg-[#E25454]/14 text-[#351016] hover:border-[#A52E36]'
+                        ? 'border-[#0B1528] bg-[#0B1528] text-[#F8FAFC]'
+                        : 'border-[#0B1528]/25 bg-[#F8FAFC] text-[#0B1528] hover:border-[#0B1528]'
                     }`}
                   >
-                    <p className="font-display text-3xl font-extrabold tabular-nums">
+                    <p
+                      className={`font-display text-3xl font-extrabold tabular-nums ${
+                        verdictFilter === 'not_eligible' ? 'text-[#F8FAFC]' : 'text-[#0B1528]'
+                      }`}
+                    >
                       {response.not_eligible_count}
                     </p>
-                    <p className="mt-1 text-[11px] font-bold uppercase tracking-wider">
+                    <p className="mt-1 text-xs font-bold uppercase tracking-wider">
                       {t.eligibilityPage.summaryNotEligible}
                     </p>
                   </button>
                 </div>
 
                 {verdictFilter !== 'all' && (
-                  <div className="flex items-center justify-between text-xs text-[#A52E36]">
+                  <div className="flex items-center justify-between text-xs text-[#047857]">
                     <span>Showing {filteredResults.length} filtered schemes</span>
                     <button
                       type="button"
@@ -1000,22 +1010,22 @@ export function EligibilityPage() {
                           ? t.eligibilityPage.verdictNeedsMoreInfo
                           : t.eligibilityPage.verdictNotEligible
                     return (
-                      <EditorialCard key={scheme.slug} surface="cream" className="space-y-5">
+                      <EditorialCard key={scheme.slug} surface="porcelain" className="space-y-5">
                         <div className="flex flex-wrap items-start justify-between gap-3">
                           <div className="space-y-2">
                             <StatusBadge tone={VERDICT_TONE[scheme.verdict]}>
                               {localizedVerdict}
                             </StatusBadge>
-                            <h3 className="font-display text-xl font-extrabold text-[#351016]">
+                            <h3 className="font-display text-xl font-extrabold text-[#0B1528]">
                               {tr(scheme.title)}
                             </h3>
-                            <p className="text-xs font-semibold text-[#A52E36]">
+                            <p className="text-xs font-semibold text-[#047857]">
                               {scheme.ministry_name} · Source:{' '}
                               <a
                                 href={scheme.official_source_url}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="underline hover:text-[#351016]"
+                                className="underline hover:text-[#0B1528]"
                               >
                                 {scheme.official_source_name}
                               </a>
@@ -1026,66 +1036,90 @@ export function EligibilityPage() {
                             type="button"
                             onClick={() => void toggleSavedScheme(scheme.slug, scheme.scheme_id)}
                             aria-label={isSaved ? 'Remove bookmark' : 'Bookmark scheme'}
-                            className="rounded-full border border-[#A52E36]/35 p-2 text-[#A52E36] hover:border-[#351016] cursor-pointer"
+                            className="rounded-full border border-[#0B1528]/35 p-2 text-[#047857] hover:border-[#0B1528] cursor-pointer"
                           >
                             {isSaved ? (
-                              <BookmarkCheck className="h-4 w-4 text-[#E25454]" />
+                              <BookmarkCheck className="h-4 w-4 text-[#047857]" />
                             ) : (
                               <Bookmark className="h-4 w-4" />
                             )}
                           </button>
                         </div>
 
-                        {/* Individual Criteria Evaluation */}
-                        <div className="space-y-2.5">
-                          {scheme.criteria.map((criterion) => {
-                            const meta = RULE_STATUS_META[criterion.status]
-                            const StatusIcon = meta.Icon
-                            const localizedRuleStatus =
-                              criterion.status === 'satisfied'
-                                ? t.eligibilityPage.statusSatisfied
-                                : criterion.status === 'not_satisfied'
-                                  ? t.eligibilityPage.statusNotSatisfied
-                                  : t.eligibilityPage.statusMissingInfo
-                            return (
-                              <div
-                                key={criterion.rule_key}
-                                className="rounded-xl border border-[#A52E36]/20 bg-[#FFB29D]/15 p-3.5 text-xs"
-                              >
-                                <div className="flex flex-wrap items-center justify-between gap-2">
-                                  <span className="font-bold text-[#351016]">
-                                    {tr(criterion.rule_label)}{' '}
-                                    <span className="font-semibold uppercase text-[#A52E36]">
-                                      ({criterion.criterion_group.replace('_', ' ')})
-                                    </span>
-                                  </span>
-                                  <span
-                                    className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[11px] font-bold ${meta.badgeClass}`}
+                        {/* Individual Criteria Evaluation (Expandable Breakdown) */}
+                        <div className="space-y-3 border-t border-[#0B1528]/10 pt-3">
+                          <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                            <span className="font-semibold text-[#0B1528]">
+                              Criteria Summary: {scheme.satisfied_count} met · {scheme.missing_info_count} info needed · {scheme.not_satisfied_count} unmet
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setExpandedSchemes((prev) => ({
+                                  ...prev,
+                                  [scheme.slug]: !(prev[scheme.slug] ?? scheme.verdict !== 'not_eligible'),
+                                }))
+                              }
+                              className="font-semibold text-[#047857] hover:underline cursor-pointer"
+                            >
+                              {(expandedSchemes[scheme.slug] ?? scheme.verdict !== 'not_eligible')
+                                ? 'Hide rule breakdown'
+                                : `Show all ${scheme.criteria.length} rules`}
+                            </button>
+                          </div>
+
+                          {(expandedSchemes[scheme.slug] ?? scheme.verdict !== 'not_eligible') && (
+                            <div className="space-y-2.5">
+                              {scheme.criteria.map((criterion) => {
+                                const meta = RULE_STATUS_META[criterion.status]
+                                const StatusIcon = meta.Icon
+                                const localizedRuleStatus =
+                                  criterion.status === 'satisfied'
+                                    ? t.eligibilityPage.statusSatisfied
+                                    : criterion.status === 'not_satisfied'
+                                      ? t.eligibilityPage.statusNotSatisfied
+                                      : t.eligibilityPage.statusMissingInfo
+                                return (
+                                  <div
+                                    key={criterion.rule_key}
+                                    className="rounded-xl border border-[#0B1528]/12 bg-[#F8FAFC] p-3.5 text-xs"
                                   >
-                                    <StatusIcon className="h-3 w-3" />
-                                    <span>{localizedRuleStatus}</span>
-                                  </span>
-                                </div>
-                                <p className="mt-1.5 leading-relaxed text-[#351016]/85">
-                                  {tr(criterion.explanation)}
-                                </p>
-                              </div>
-                            )
-                          })}
+                                    <div className="flex flex-wrap items-center justify-between gap-2">
+                                      <span className="font-bold text-[#0B1528]">
+                                        {tr(criterion.rule_label)}{' '}
+                                        <span className="font-semibold uppercase text-[#0B1528]/60">
+                                          ({criterion.criterion_group.replace('_', ' ')})
+                                        </span>
+                                      </span>
+                                      <span
+                                        className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-bold ${meta.badgeClass}`}
+                                      >
+                                        <StatusIcon className="h-3 w-3" />
+                                        <span>{localizedRuleStatus}</span>
+                                      </span>
+                                    </div>
+                                    <p className="mt-1.5 leading-relaxed text-[#0B1528]/80">
+                                      {tr(criterion.explanation)}
+                                    </p>
+                                  </div>
+                                )
+                              })}
+                            </div>
+                          )}
                         </div>
 
-                        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#A52E36]/20 pt-4 text-xs">
+                        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#0B1528]/20 pt-4 text-xs">
                           <div className="flex flex-wrap items-center gap-4">
                             <Link
                               to={`/schemes/${scheme.slug}`}
-                              className="inline-flex items-center gap-1.5 font-bold uppercase tracking-wider text-[#A52E36] hover:text-[#351016]"
+                              className="inline-flex items-center gap-1.5 font-bold uppercase tracking-wider text-[#047857] hover:text-[#0B1528]"
                             >
                               <span>{t.eligibilityPage.viewSchemeChecklist}</span>
                               <ArrowRight className="h-3.5 w-3.5" />
                             </Link>
                             <Link
                               to={`/assistant?scheme=${scheme.slug}`}
-                              className="inline-flex items-center gap-1.5 font-bold uppercase tracking-wider text-[#351016] hover:text-[#A52E36]"
+                              className="inline-flex items-center gap-1.5 font-bold uppercase tracking-wider text-[#0B1528] hover:text-[#047857]"
                             >
                               <span>{t.eligibilityPage.explainInAssistant}</span>
                               <ArrowRight className="h-3.5 w-3.5" />
@@ -1096,7 +1130,7 @@ export function EligibilityPage() {
                             href={scheme.official_page_url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 font-bold text-[#351016] hover:text-[#A52E36]"
+                            className="inline-flex items-center gap-1 font-bold text-[#0B1528] hover:text-[#047857]"
                           >
                             <span>{t.eligibilityPage.officialAppLink}</span>
                             <ArrowUpRight className="h-3.5 w-3.5" />

@@ -7,7 +7,7 @@ interface MagneticBaseProps {
   children: ReactNode
   className?: string
   strength?: number
-  variant?: 'primary' | 'secondary' | 'dark' | 'ghost' | 'outline-dark'
+  variant?: 'primary' | 'secondary' | 'navy' | 'dark' | 'ghost' | 'outline-dark'
   onClick?: () => void
   ariaLabel?: string
 }
@@ -28,22 +28,24 @@ export type MagneticButtonProps = MagneticLinkProps | MagneticActionProps
 
 const VARIANT_CLASSES: Record<NonNullable<MagneticBaseProps['variant']>, string> = {
   primary:
-    'bg-[#FF806A] text-[#351016] hover:bg-[#FFE5DE] border border-transparent',
+    'bg-[#047857] text-[#F8FAFC] hover:bg-[#047857]/90 border border-transparent shadow-xs',
   secondary:
-    'bg-[#A52E36] text-[#FFE5DE] hover:bg-[#351016] border border-[#A52E36]',
+    'bg-[#F8FAFC] text-[#0B1528] hover:border-[#0B1528] hover:bg-[#0B1528]/[0.04] border border-[#0B1528]/25',
+  navy:
+    'bg-[#0B1528] text-[#F8FAFC] hover:bg-[#047857] border border-[#0B1528]',
   dark:
-    'bg-[#351016] text-[#FFE5DE] hover:bg-[#A52E36] border border-[#351016]',
+    'bg-[#047857] text-[#F8FAFC] hover:bg-[#0B1528] border border-transparent',
   ghost:
-    'bg-transparent text-[#FFE5DE] hover:bg-[#A52E36]/25 border border-[#FFB29D]/40',
+    'bg-transparent text-[#F8FAFC] hover:bg-[#F8FAFC]/10 border border-[#F8FAFC]/30',
   'outline-dark':
-    'bg-transparent text-[#351016] hover:bg-[#351016] hover:text-[#FFE5DE] border border-[#A52E36]/40',
+    'bg-[#F8FAFC] text-[#0B1528] hover:bg-[#0B1528] hover:text-[#F8FAFC] border border-[#0B1528]/25',
 }
 
 export function MagneticButton(props: MagneticButtonProps) {
   const {
     children,
     className = '',
-    strength = 0.26,
+    strength = 0.16,
     variant = 'primary',
     onClick,
     ariaLabel,
@@ -57,8 +59,8 @@ export function MagneticButton(props: MagneticButtonProps) {
     if (!el || prefersReducedMotion) return
     if (window.matchMedia('(pointer: coarse)').matches) return
 
-    const xTo = gsap.quickTo(el, 'x', { duration: 0.35, ease: 'power3.out' })
-    const yTo = gsap.quickTo(el, 'y', { duration: 0.35, ease: 'power3.out' })
+    const xTo = gsap.quickTo(el, 'x', { duration: 0.22, ease: 'power3.out' })
+    const yTo = gsap.quickTo(el, 'y', { duration: 0.22, ease: 'power3.out' })
 
     const handleMove = (e: MouseEvent) => {
       const rect = el.getBoundingClientRect()
@@ -83,7 +85,7 @@ export function MagneticButton(props: MagneticButtonProps) {
     }
   }, [prefersReducedMotion, strength])
 
-  const classes = `inline-flex items-center justify-center gap-2.5 rounded-full px-6 py-3 text-sm font-semibold tracking-wide transition-colors duration-200 cursor-pointer select-none ${VARIANT_CLASSES[variant]} ${className}`
+  const classes = `inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold transition-colors duration-200 cursor-pointer select-none disabled:opacity-50 disabled:cursor-not-allowed ${VARIANT_CLASSES[variant]} ${className}`
 
   if ('to' in props && props.to !== undefined) {
     return (
@@ -106,7 +108,7 @@ export function MagneticButton(props: MagneticButtonProps) {
       disabled={props.disabled}
       onClick={onClick}
       aria-label={ariaLabel}
-      className={`${classes} disabled:opacity-50 disabled:cursor-not-allowed`}
+      className={classes}
     >
       {children}
     </button>

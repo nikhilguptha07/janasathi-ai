@@ -1,60 +1,87 @@
-import { useRef } from 'react'
-import { useLanguage } from '../../context/contextStore'
+import { useEffect, useRef, useState } from 'react'
+import gsap from 'gsap'
+import { ScrollTrigger } from 'gsap/ScrollTrigger'
+import { useLanguage, useMotionPreference } from '../../context/contextStore'
 import { IrisFlowerAssembly } from './IrisFlowerAssembly'
+
+gsap.registerPlugin(ScrollTrigger)
 
 export function PurposeSection() {
   const { t } = useLanguage()
-  const sectionRef = useRef<HTMLElement>(null)
+  const { prefersReducedMotion } = useMotionPreference()
+  const sectionRef = useRef<HTMLElement | null>(null)
+  const [assemblyProgress, setAssemblyProgress] = useState(0)
+
+  useEffect(() => {
+    if (prefersReducedMotion) {
+      setAssemblyProgress(1)
+      return
+    }
+    const section = sectionRef.current
+    if (!section) return
+
+    const ctx = gsap.context(() => {
+      ScrollTrigger.create({
+        trigger: section,
+        start: 'top 78%',
+        end: 'center center',
+        scrub: 0.5,
+        onUpdate: (self) => {
+          setAssemblyProgress(self.progress)
+        },
+      })
+    }, sectionRef)
+
+    return () => ctx.revert()
+  }, [prefersReducedMotion])
+
+  const cleanEyebrow = t.purpose.eyebrow.replace(/^\d+\s*\/\s*/, '')
 
   return (
     <section
       ref={sectionRef}
-      aria-label="Intelligence with Purpose"
-      className="relative flex min-h-screen w-full items-center overflow-hidden bg-[#FFE5DE] px-4 py-24 text-[#351016] sm:px-6 lg:px-8"
+      aria-label="Intelligence With Purpose"
+      className="hairline-grid-dark relative overflow-hidden border-t border-[#F8FAFC]/10 bg-[#0B1528] py-20 text-[#F8FAFC] sm:py-28"
     >
-      <div className="editorial-hairline-grid-light pointer-events-none absolute inset-0 opacity-60" />
+      <div className="mx-auto max-w-[1380px] px-4 sm:px-6 lg:px-8">
+        <div className="grid items-center gap-12 lg:grid-cols-12 lg:gap-16">
+          {/* Left Narrative */}
+          <div className="space-y-6 lg:col-span-6">
+            <div>
+              <span className="inline-flex items-center gap-2 rounded-full border border-[#047857]/60 bg-[#047857]/20 px-3 py-1 text-xs font-semibold uppercase tracking-[0.12em] text-[#F8FAFC]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#047857]" aria-hidden="true" />
+                {cleanEyebrow}
+              </span>
 
-      <div className="relative z-10 mx-auto grid w-full max-w-7xl grid-cols-1 items-center gap-14 lg:grid-cols-12 lg:gap-12">
-        {/* Left Column: Editorial Typography */}
-        <div className="space-y-9 lg:col-span-6">
-          <div className="space-y-5">
-            <p className="text-xs font-bold uppercase tracking-[0.22em] text-[#A52E36]">
-              {t.purpose.eyebrow}
-            </p>
-            <h2 className="font-display text-4xl font-extrabold leading-[1.05] text-[#351016] sm:text-5xl lg:text-6xl">
-              {t.purpose.heading}
-            </h2>
-            <p className="text-lg font-medium leading-relaxed text-[#351016]/90 sm:text-xl">
-              {t.purpose.lead}
-            </p>
-            <p className="max-w-xl text-base leading-relaxed text-[#351016]/75">
-              {t.purpose.body}
-            </p>
+              <h2 className="mt-4 font-display text-3xl font-bold tracking-tight text-[#F8FAFC] sm:text-4xl lg:text-[44px] lg:leading-[1.1]">
+                {t.purpose.heading}
+              </h2>
+
+              <p className="mt-4 text-lg leading-relaxed text-[#F8FAFC]/90">
+                {t.purpose.lead}
+              </p>
+
+              <p className="mt-3 text-base leading-relaxed text-[#F8FAFC]/75">
+                {t.purpose.body}
+              </p>
+            </div>
+
+            <div className="grid gap-4 border-t border-[#F8FAFC]/15 pt-6 sm:grid-cols-3">
+              {t.purpose.pillars.map((pillar) => (
+                <div key={pillar.title} className="border-l-2 border-[#047857] pl-3.5">
+                  <h3 className="text-sm font-semibold text-[#F8FAFC]">{pillar.title}</h3>
+                  <p className="mt-1.5 text-xs leading-relaxed text-[#F8FAFC]/75">
+                    {pillar.detail}
+                  </p>
+                </div>
+              ))}
+            </div>
           </div>
 
-          <div className="grid grid-cols-1 gap-6 border-t border-[#A52E36]/25 pt-7 sm:grid-cols-3">
-            {t.purpose.pillars.map((pillar, idx) => (
-              <div key={pillar.title} className="space-y-2">
-                <span className="font-display text-xs font-extrabold tracking-widest text-[#A52E36]">
-                  0{idx + 1}
-                </span>
-                <h3 className="font-display text-sm font-bold text-[#351016]">
-                  {pillar.title}
-                </h3>
-                <p className="text-xs leading-relaxed text-[#351016]/75">
-                  {pillar.detail}
-                </p>
-              </div>
-            ))}
+          {/* Right: 3D Assembling Emerald & Porcelain Iris */}
+          <div className="lg:col-span-6">
+            <IrisFlowerAssembly progress={assemblyProgress} />
           </div>
-        </div>
-
-        {/* Right Column: 3D Scroll-Assembled Iris Blossom */}
-        <div className="flex flex-col items-center lg:col-span-6">
-          <IrisFlowerAssembly triggerRef={sectionRef} />
-          <p className="mt-2 text-center text-xs font-semibold uppercase tracking-[0.18em] text-[#A52E36]">
-            The 3D Iris Emblem — Assembling on Scroll
-          </p>
         </div>
       </div>
     </section>

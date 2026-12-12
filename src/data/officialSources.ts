@@ -104,19 +104,14 @@ export const SCHEME_CATEGORY_BLUEPRINTS: readonly SchemeCategory[] = [
 ] as const
 
 export const WORD_CLOUD_TERMS = [
-  { label: 'Government', emphasis: 'primary', x: 10, y: 12, depth: 1.1 },
-  { label: 'Citizens', emphasis: 'accent', x: 54, y: 8, depth: 0.8 },
-  { label: 'Scholarships', emphasis: 'secondary', x: 24, y: 27, depth: 1.3 },
-  { label: 'Education', emphasis: 'primary', x: 64, y: 24, depth: 0.9 },
-  { label: 'Welfare', emphasis: 'coral', x: 6, y: 42, depth: 1.2 },
-  { label: 'Eligibility', emphasis: 'primary', x: 42, y: 41, depth: 1.4 },
-  { label: 'Documents', emphasis: 'accent', x: 74, y: 43, depth: 1.0 },
-  { label: 'Employment', emphasis: 'secondary', x: 14, y: 58, depth: 0.85 },
-  { label: 'Benefits', emphasis: 'coral', x: 52, y: 59, depth: 1.25 },
-  { label: 'Opportunities', emphasis: 'primary', x: 28, y: 74, depth: 1.15 },
-  { label: 'Support', emphasis: 'secondary', x: 70, y: 72, depth: 0.95 },
-  { label: 'Accessibility', emphasis: 'accent', x: 8, y: 88, depth: 1.05 },
-  { label: 'Public Services', emphasis: 'primary', x: 52, y: 89, depth: 1.2 },
+  { label: 'Scholarships', emphasis: 'primary', x: 8, y: 12, depth: 1.25 },
+  { label: 'Eligibility', emphasis: 'emerald', x: 54, y: 10, depth: 1.05 },
+  { label: 'Education', emphasis: 'secondary', x: 20, y: 31, depth: 1.15 },
+  { label: 'Documents', emphasis: 'emerald', x: 64, y: 29, depth: 0.95 },
+  { label: 'Opportunities', emphasis: 'primary', x: 10, y: 50, depth: 1.3 },
+  { label: 'Financial Assistance', emphasis: 'secondary', x: 50, y: 51, depth: 1.1 },
+  { label: 'Government Schemes', emphasis: 'primary', x: 16, y: 72, depth: 1.2 },
+  { label: 'Verified Sources', emphasis: 'emerald', x: 56, y: 74, depth: 1.0 },
 ] as const
 
 export const DEFAULT_JOURNEY_MILESTONES: readonly JourneyMilestone[] = [

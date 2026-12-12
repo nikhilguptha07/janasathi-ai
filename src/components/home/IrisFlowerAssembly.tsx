@@ -1,268 +1,211 @@
-import { Suspense, useEffect, useMemo, useRef } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { Canvas, useFrame } from '@react-three/fiber'
-import gsap from 'gsap'
-import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import * as THREE from 'three'
 import { useMotionPreference } from '../../context/contextStore'
 
-gsap.registerPlugin(ScrollTrigger)
-
-interface IrisFlowerAssemblyProps {
-  triggerRef: React.RefObject<HTMLElement | null>
+interface PetalDef {
+  angle: number
+  isOuter: boolean
+  startOffset: [number, number, number]
+  startRotation: [number, number, number]
 }
 
-interface PetalSpec {
-  id: string
-  color: string
-  width: number
-  height: number
-  assembledPos: [number, number, number]
-  assembledRot: [number, number, number]
-  scatteredPos: [number, number, number]
-  scatteredRot: [number, number, number]
-}
+const IRIS_PETALS: readonly PetalDef[] = [
+  // Three upright inner standards (alternating 120 deg)
+  { angle: Math.PI / 6, isOuter: false, startOffset: [-2.2, 1.8, -0.8], startRotation: [0.5, -0.4, 0.8] },
+  { angle: (5 * Math.PI) / 6, isOuter: false, startOffset: [2.3, 1.6, -0.7], startRotation: [-0.4, 0.5, -0.7] },
+  { angle: (3 * Math.PI) / 2, isOuter: false, startOffset: [0.1, 2.2, 1.4], startRotation: [0.7, 0.2, 0.4] },
+  // Three sweeping outer falls
+  { angle: Math.PI / 2, isOuter: true, startOffset: [0.0, -2.1, -1.3], startRotation: [-0.6, 0.3, -0.8] },
+  { angle: (7 * Math.PI) / 6, isOuter: true, startOffset: [-2.4, -1.6, 1.2], startRotation: [0.4, -0.6, 0.6] },
+  { angle: (11 * Math.PI) / 6, isOuter: true, startOffset: [2.4, -1.5, 1.1], startRotation: [-0.5, 0.4, -0.5] },
+]
 
-function createIrisPetalGeometry(width: number, height: number): THREE.ExtrudeGeometry {
+function createIrisPetalGeometry(isOuter: boolean): THREE.ExtrudeGeometry {
   const shape = new THREE.Shape()
+  const scale = isOuter ? 1.0 : 0.78
   shape.moveTo(0, 0)
-  shape.bezierCurveTo(-width * 0.58, height * 0.28, -width * 0.65, height * 0.72, 0, height)
-  shape.bezierCurveTo(width * 0.65, height * 0.72, width * 0.58, height * 0.28, 0, 0)
+  shape.bezierCurveTo(0.42 * scale, 0.36 * scale, 0.78 * scale, 0.96 * scale, 0.52 * scale, 1.64 * scale)
+  shape.bezierCurveTo(0.28 * scale, 2.1 * scale, 0.08 * scale, 2.28 * scale, 0, 2.34 * scale)
+  shape.bezierCurveTo(-0.08 * scale, 2.28 * scale, -0.28 * scale, 2.1 * scale, -0.52 * scale, 1.64 * scale)
+  shape.bezierCurveTo(-0.78 * scale, 0.96 * scale, -0.42 * scale, 0.36 * scale, 0, 0)
 
-  const geo = new THREE.ExtrudeGeometry(shape, {
-    depth: 0.04,
+  return new THREE.ExtrudeGeometry(shape, {
+    depth: 0.06,
     bevelEnabled: true,
-    bevelThickness: 0.015,
-    bevelSize: 0.015,
-    bevelSegments: 2,
-    curveSegments: 18,
+    bevelThickness: 0.025,
+    bevelSize: 0.025,
+    bevelSegments: 4,
+    curveSegments: 24,
   })
-  geo.center()
-  return geo
 }
 
-const PETAL_SPECS: readonly PetalSpec[] = [
-  {
-    id: 'standard-center',
-    color: '#351016',
-    width: 0.72,
-    height: 1.55,
-    assembledPos: [0, 0.78, 0.06],
-    assembledRot: [0.12, 0, 0],
-    scatteredPos: [0, 2.35, -0.6],
-    scatteredRot: [-0.45, 0.35, 0.2],
-  },
-  {
-    id: 'lateral-left',
-    color: '#A52E36',
-    width: 0.64,
-    height: 1.25,
-    assembledPos: [-0.62, 0.42, 0.12],
-    assembledRot: [0.18, 0.24, 0.62],
-    scatteredPos: [-2.15, 1.45, -0.4],
-    scatteredRot: [-0.35, -0.55, 1.35],
-  },
-  {
-    id: 'lateral-right',
-    color: '#A52E36',
-    width: 0.64,
-    height: 1.25,
-    assembledPos: [0.62, 0.42, 0.12],
-    assembledRot: [0.18, -0.24, -0.62],
-    scatteredPos: [2.15, 1.45, -0.4],
-    scatteredRot: [-0.35, 0.55, -1.35],
-  },
-  {
-    id: 'fall-left',
-    color: '#E25454',
-    width: 0.72,
-    height: 1.38,
-    assembledPos: [-0.74, -0.42, -0.05],
-    assembledRot: [-0.24, 0.28, 2.15],
-    scatteredPos: [-2.35, -1.6, 0.55],
-    scatteredRot: [0.6, -0.4, 2.85],
-  },
-  {
-    id: 'fall-right',
-    color: '#E25454',
-    width: 0.72,
-    height: 1.38,
-    assembledPos: [0.74, -0.42, -0.05],
-    assembledRot: [-0.24, -0.28, -2.15],
-    scatteredPos: [2.35, -1.6, 0.55],
-    scatteredRot: [0.6, 0.4, -2.85],
-  },
-  {
-    id: 'fall-center',
-    color: '#351016',
-    width: 0.76,
-    height: 1.45,
-    assembledPos: [0, -0.68, 0.14],
-    assembledRot: [-0.32, 0, Math.PI],
-    scatteredPos: [0, -2.35, 0.75],
-    scatteredRot: [0.55, 0.2, Math.PI + 0.35],
-  },
-] as const
+function IrisFlowerGroup({
+  progress,
+  reducedMotion,
+}: {
+  progress: number
+  reducedMotion: boolean
+}) {
+  const rootRef = useRef<THREE.Group>(null)
+  const petalRefs = useRef<(THREE.Group | null)[]>([])
 
-function IrisScene({ progressRef }: { progressRef: React.MutableRefObject<number> }) {
-  const groupRef = useRef<THREE.Group>(null)
-  const petalRefs = useRef<(THREE.Mesh | null)[]>([])
-  const crestRef = useRef<THREE.Mesh>(null)
-  const stemRef = useRef<THREE.Mesh>(null)
-
-  const geometries = useMemo(
-    () => PETAL_SPECS.map((spec) => createIrisPetalGeometry(spec.width, spec.height)),
-    [],
-  )
+  const outerGeom = useMemo(() => createIrisPetalGeometry(true), [])
+  const innerGeom = useMemo(() => createIrisPetalGeometry(false), [])
 
   useEffect(() => {
     return () => {
-      geometries.forEach((geo) => geo.dispose())
+      outerGeom.dispose()
+      innerGeom.dispose()
     }
-  }, [geometries])
+  }, [outerGeom, innerGeom])
 
-  useFrame((state) => {
-    const p = THREE.MathUtils.clamp(progressRef.current, 0, 1)
-    const smoothP = p * p * (3 - 2 * p)
+  useFrame(({ clock }) => {
+    const t = clock.getElapsedTime()
+    const assembled = reducedMotion ? 1 : THREE.MathUtils.clamp(progress, 0, 1)
 
-    if (groupRef.current) {
-      groupRef.current.rotation.y = Math.sin(state.clock.elapsedTime * 0.45) * 0.14
-      groupRef.current.rotation.x = Math.cos(state.clock.elapsedTime * 0.32) * 0.06
+    if (rootRef.current && !reducedMotion) {
+      rootRef.current.rotation.y = Math.sin(t * 0.28) * 0.2 + assembled * 0.25
     }
 
-    PETAL_SPECS.forEach((spec, idx) => {
-      const mesh = petalRefs.current[idx]
-      if (!mesh) return
-      mesh.position.x = THREE.MathUtils.lerp(spec.scatteredPos[0], spec.assembledPos[0], smoothP)
-      mesh.position.y = THREE.MathUtils.lerp(spec.scatteredPos[1], spec.assembledPos[1], smoothP)
-      mesh.position.z = THREE.MathUtils.lerp(spec.scatteredPos[2], spec.assembledPos[2], smoothP)
-      mesh.rotation.x = THREE.MathUtils.lerp(spec.scatteredRot[0], spec.assembledRot[0], smoothP)
-      mesh.rotation.y = THREE.MathUtils.lerp(spec.scatteredRot[1], spec.assembledRot[1], smoothP)
-      mesh.rotation.z = THREE.MathUtils.lerp(spec.scatteredRot[2], spec.assembledRot[2], smoothP)
-      mesh.scale.setScalar(THREE.MathUtils.lerp(0.84, 1, smoothP))
+    IRIS_PETALS.forEach((petal, idx) => {
+      const node = petalRefs.current[idx]
+      if (!node) return
+
+      const radiusTarget = petal.isOuter ? 0.3 : 0.16
+      const tx = Math.cos(petal.angle) * radiusTarget
+      const tz = Math.sin(petal.angle) * radiusTarget
+      const ty = petal.isOuter ? -0.35 : -0.08
+
+      node.position.x = THREE.MathUtils.lerp(petal.startOffset[0], tx, assembled)
+      node.position.y = THREE.MathUtils.lerp(petal.startOffset[1], ty, assembled)
+      node.position.z = THREE.MathUtils.lerp(petal.startOffset[2], tz, assembled)
+
+      const targetTiltX = petal.isOuter ? 0.72 : 0.24
+      node.rotation.order = 'YXZ'
+      node.rotation.y = -petal.angle + Math.PI / 2
+      node.rotation.x = THREE.MathUtils.lerp(petal.startRotation[0], targetTiltX, assembled)
+      node.rotation.z = THREE.MathUtils.lerp(petal.startRotation[2], 0, assembled)
     })
-
-    if (crestRef.current) {
-      const crestScale = THREE.MathUtils.clamp((smoothP - 0.35) / 0.65, 0.05, 1)
-      crestRef.current.scale.setScalar(crestScale)
-    }
-
-    if (stemRef.current) {
-      stemRef.current.scale.y = THREE.MathUtils.lerp(0.15, 1, smoothP)
-    }
   })
 
   return (
-    <group ref={groupRef} position={[0, 0.05, 0]}>
-      {PETAL_SPECS.map((spec, idx) => (
-        <mesh
-          key={spec.id}
+    <group ref={rootRef} position={[0, -0.45, 0]} scale={1.06}>
+      {IRIS_PETALS.map((petal, idx) => (
+        <group
+          key={idx}
           ref={(el) => {
             petalRefs.current[idx] = el
           }}
-          geometry={geometries[idx]}
-          position={spec.scatteredPos}
-          rotation={spec.scatteredRot}
         >
-          <meshStandardMaterial color={spec.color} roughness={0.34} metalness={0.08} />
-        </mesh>
+          <mesh geometry={petal.isOuter ? outerGeom : innerGeom} castShadow receiveShadow>
+            <meshStandardMaterial
+              color={petal.isOuter ? '#047857' : '#F8FAFC'}
+              roughness={0.32}
+              metalness={0.18}
+              emissive="#047857"
+              emissiveIntensity={petal.isOuter ? 0.22 : 0.08}
+            />
+          </mesh>
+          {/* Crisp porcelain/emerald center vein */}
+          <mesh position={[0, petal.isOuter ? 0.95 : 0.78, 0.08]}>
+            <boxGeometry args={[0.045, petal.isOuter ? 1.15 : 0.9, 0.03]} />
+            <meshStandardMaterial
+              color={petal.isOuter ? '#F8FAFC' : '#047857'}
+              roughness={0.35}
+              metalness={0.15}
+            />
+          </mesh>
+        </group>
       ))}
 
-      {/* Central Accent Coral Crest */}
-      <mesh ref={crestRef} position={[0, -0.02, 0.22]}>
-        <sphereGeometry args={[0.17, 24, 24]} />
-        <meshStandardMaterial color="#FF806A" roughness={0.22} metalness={0.12} />
-      </mesh>
-
-      {/* Delicate Vertical Stem */}
-      <mesh ref={stemRef} position={[0, -1.2, -0.08]}>
-        <cylinderGeometry args={[0.032, 0.042, 1.35, 16]} />
-        <meshStandardMaterial color="#A52E36" roughness={0.4} />
+      {/* Central core emblem */}
+      <mesh position={[0, 0.3, 0]}>
+        <sphereGeometry args={[0.16, 24, 24]} />
+        <meshStandardMaterial
+          color="#F8FAFC"
+          emissive="#047857"
+          emissiveIntensity={0.45}
+          roughness={0.22}
+          metalness={0.3}
+        />
       </mesh>
     </group>
   )
 }
 
-function StaticIrisFallback() {
-  return (
-    <svg
-      viewBox="0 0 360 380"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      className="h-[320px] w-full max-w-[360px] sm:h-[380px]"
-      role="img"
-      aria-label="JANASATHI AI Iris Emblem"
-    >
-      <path d="M180 42C152 94 148 142 180 184C212 142 208 94 180 42Z" fill="#351016" />
-      <path d="M98 106C98 148 124 180 168 188C154 146 132 118 98 106Z" fill="#A52E36" />
-      <path d="M262 106C262 148 236 180 192 188C206 146 228 118 262 106Z" fill="#A52E36" />
-      <path d="M174 188C136 196 104 226 96 270C132 272 158 242 174 196Z" fill="#E25454" />
-      <path d="M186 188C224 196 256 226 264 270C228 272 202 242 186 196Z" fill="#E25454" />
-      <path d="M180 192C160 226 158 268 180 302C202 268 200 226 180 192Z" fill="#351016" />
-      <path d="M180 202V334" stroke="#A52E36" strokeWidth="6" strokeLinecap="round" />
-      <circle cx="180" cy="184" r="11" fill="#FF806A" />
-    </svg>
-  )
-}
-
-/**
- * Genuine 3D React Three Fiber Iris Flower assembly controlled smoothly by GSAP ScrollTrigger.
- * Individual 3D petals start suspended apart and converge into the JANASATHI brand silhouette on scroll.
- */
-export function IrisFlowerAssembly({ triggerRef }: IrisFlowerAssemblyProps) {
+export function IrisFlowerAssembly({ progress }: { progress: number }) {
   const { prefersReducedMotion } = useMotionPreference()
-  const progressRef = useRef(0)
+  const wrapperRef = useRef<HTMLDivElement | null>(null)
+  const [inView, setInView] = useState(true)
+  const [webglReady, setWebglReady] = useState(true)
 
   useEffect(() => {
-    const trigger = triggerRef.current
-    if (!trigger || prefersReducedMotion) return
+    try {
+      const testCanvas = document.createElement('canvas')
+      const gl = testCanvas.getContext('webgl') || testCanvas.getContext('experimental-webgl')
+      if (!gl) setWebglReady(false)
+    } catch {
+      setWebglReady(false)
+    }
+  }, [])
 
-    const driver = { p: 0 }
-    const ctx = gsap.context(() => {
-      gsap.to(driver, {
-        p: 1,
-        ease: 'none',
-        scrollTrigger: {
-          trigger,
-          start: 'top 80%',
-          end: 'center 42%',
-          scrub: 0.7,
-        },
-        onUpdate: () => {
-          progressRef.current = driver.p
-        },
-      })
-    }, trigger)
-
-    return () => ctx.revert()
-  }, [triggerRef, prefersReducedMotion])
-
-  if (prefersReducedMotion) {
-    return (
-      <div className="flex w-full max-w-[440px] items-center justify-center py-6">
-        <StaticIrisFallback />
-      </div>
+  useEffect(() => {
+    const el = wrapperRef.current
+    if (!el || typeof IntersectionObserver === 'undefined') return
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]) setInView(entries[0].isIntersecting)
+      },
+      { rootMargin: '180px' },
     )
-  }
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [])
+
+  const pct = Math.round(THREE.MathUtils.clamp(prefersReducedMotion ? 1 : progress, 0, 1) * 100)
 
   return (
     <div
-      className="relative flex h-[360px] w-full max-w-[460px] items-center justify-center sm:h-[440px]"
-      aria-label="3D Iris petals assembling on scroll"
+      ref={wrapperRef}
+      className="relative h-[360px] w-full overflow-hidden rounded-3xl border border-[#F8FAFC]/15 bg-[#0B1528] shadow-2xl sm:h-[440px]"
+      aria-label="Interactive 3D Emerald Iris flower assembly"
     >
-      <Suspense
-        fallback={
-          <div className="flex h-full w-full items-center justify-center">
-            <StaticIrisFallback />
-          </div>
-        }
-      >
-        <Canvas camera={{ position: [0, 0, 5.2], fov: 42 }} dpr={[1, 1.5]}>
-          <ambientLight intensity={1.05} color="#FFE5DE" />
-          <directionalLight position={[4, 5, 5]} intensity={1.45} color="#FFE5DE" />
-          <directionalLight position={[-4, -2, 3]} intensity={0.75} color="#FF806A" />
-          <IrisScene progressRef={progressRef} />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background:
+            'radial-gradient(circle at 50% 48%, rgba(4, 120, 87, 0.24) 0%, rgba(11, 21, 40, 0) 68%)',
+        }}
+      />
+
+      {webglReady ? (
+        <Canvas
+          shadows
+          camera={{ position: [0, 1.55, 5.25], fov: 40 }}
+          dpr={[1, 1.5]}
+          frameloop={inView && !prefersReducedMotion ? 'always' : 'demand'}
+          gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
+        >
+          <ambientLight intensity={0.6} color="#F8FAFC" />
+          <directionalLight position={[4, 6, 4]} intensity={1.7} color="#F8FAFC" castShadow />
+          <pointLight position={[-3.5, 2, -2]} intensity={0.9} color="#047857" />
+          <IrisFlowerGroup progress={progress} reducedMotion={prefersReducedMotion} />
         </Canvas>
-      </Suspense>
+      ) : (
+        <div className="flex h-full items-center justify-center">
+          <div className="h-40 w-40 rounded-full border-2 border-[#047857] bg-[#F8FAFC]/10" />
+        </div>
+      )}
+
+      <div className="pointer-events-none absolute bottom-4 left-5 right-5 flex items-center justify-between text-xs text-[#F8FAFC]/75">
+        <span className="inline-flex items-center gap-2">
+          <span className="h-2 w-2 rounded-full bg-[#047857]" aria-hidden="true" />
+          <span>Scroll-driven Iris Convergence</span>
+        </span>
+        <span className="font-mono text-xs tabular-nums text-[#F8FAFC]">{pct}%</span>
+      </div>
     </div>
   )
 }

@@ -8,7 +8,7 @@ export function ProtectedRoute({ children }: { children: ReactNode }) {
 
   if (authLoading) {
     return (
-      <div className="flex min-h-[60vh] items-center justify-center bg-[#351016] px-4 text-sm text-[#FFB29D]">
+      <div className="flex min-h-[60vh] items-center justify-center bg-[#F8FAFC] px-4 text-sm font-medium text-[#0B1528]">
         Verifying citizen session...
       </div>
     )

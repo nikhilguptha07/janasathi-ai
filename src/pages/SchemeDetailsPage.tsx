@@ -2,11 +2,15 @@ import { useEffect, useState } from 'react'
 import { Link, useParams } from 'react-router-dom'
 import {
   ArrowLeft,
-  ArrowUpRight,
+  ArrowRight,
   Bookmark,
-  BookmarkCheck,
   Calendar,
+  CheckCircle2,
   CheckSquare,
+  ExternalLink,
+  FileCheck2,
+  FileText,
+  Scale,
   ShieldCheck,
 } from 'lucide-react'
 import { PageShell } from '../components/layout/PageShell'
@@ -20,20 +24,28 @@ import { fetchVerifiedSchemeDetail } from '../services/apiClient'
 import { translateWithCache } from '../services/translationCache'
 import type { VerifiedSchemeDetail } from '../types'
 
+function formatDeadline(raw?: string | null): { text: string; isConfirmed: boolean } {
+  if (!raw || /varies|unknown|tbd|not confirmed|see official/i.test(raw)) {
+    return { text: 'Not confirmed (check official portal)', isConfirmed: false }
+  }
+  return { text: raw, isConfirmed: true }
+}
+
 export function SchemeDetailsPage() {
   const { slug = '' } = useParams<{ slug: string }>()
   const { language, t } = useLanguage()
   const {
-    isAuthenticated,
     savedSchemeSlugs,
     progressRemote,
     toggleSavedScheme,
     updateSchemeProgress,
   } = useSession()
+
   const [dbScheme, setDbScheme] = useState<VerifiedSchemeDetail | null>(null)
   const [fetchedSlug, setFetchedSlug] = useState<string | null>(null)
   const [trackerFeedback, setTrackerFeedback] = useState('')
   const [translatedMap, setTranslatedMap] = useState<Record<string, string>>({})
+
   const loading = Boolean(slug) && fetchedSlug !== slug
 
   useEffect(() => {
@@ -41,205 +53,217 @@ export function SchemeDetailsPage() {
     const controller = new AbortController()
     void fetchVerifiedSchemeDetail(slug, controller.signal).then((res) => {
       if (controller.signal.aborted) return
-      setDbScheme(res.ok && res.data ? res.data : null)
+      if (res.ok && res.data) {
+        setDbScheme(res.data)
+      } else {
+        setDbScheme(null)
+      }
       setFetchedSlug(slug)
     })
     return () => controller.abort()
   }, [slug])
 
   useEffect(() => {
-    if (language === 'en' || !dbScheme) return
+    if (language === 'en' || !dbScheme) {
+      setTranslatedMap({})
+      return
+    }
     const controller = new AbortController()
     const texts = [
-      dbScheme.title,
       dbScheme.summary,
       dbScheme.benefits_summary,
-      dbScheme.application_deadline,
-      ...dbScheme.eligibility_rules.flatMap((r) => [r.rule_label, r.description].filter(Boolean)),
-      ...dbScheme.required_documents.flatMap((d) => [d.document_name, d.notes].filter(Boolean)),
-    ]
+      ...dbScheme.eligibility_rules.map((r) => r.description),
+      ...dbScheme.required_documents.map((d) => d.notes),
+    ].filter(Boolean)
+
     void translateWithCache(language, texts, `scheme:${dbScheme.slug}`, controller.signal).then(
       (res) => {
-        if (!controller.signal.aborted) {
-          setTranslatedMap((prev) => ({ ...prev, ...res.map }))
-        }
+        if (controller.signal.aborted) return
+        setTranslatedMap(res.map)
       },
     )
     return () => controller.abort()
-  }, [dbScheme, language])
+  }, [language, dbScheme])
 
-  const tr = (text: string): string => (language === 'en' ? text : (translatedMap[text] ?? text))
+  const tx = (raw: string) => translatedMap[raw] ?? raw
+
+  const isSaved = savedSchemeSlugs.includes(slug)
+  const trackedRecord = progressRemote.find((p) => p.scheme_slug === slug)
+
+  const handleStartPreparation = async () => {
+    if (!dbScheme) return
+    const res = await updateSchemeProgress(dbScheme.slug, {
+      scheme_id: dbScheme.id,
+      status: trackedRecord?.status ?? 'preparing_documents',
+      checklist_state: trackedRecord?.checklist_state ?? {},
+    })
+    setTrackerFeedback(
+      res.ok
+        ? 'Added to your Dashboard preparation checklist.'
+        : res.error ?? 'Could not save preparation state.',
+    )
+  }
 
   if (loading) {
     return (
       <PageShell
-        surface="cream"
-        eyebrow="Scheme Specification"
-        title="Loading verified scheme record..."
-        subtitle="Querying Python FastAPI and Supabase PostgreSQL."
+        eyebrow="Scheme Record"
+        title="Loading verified details..."
+        subtitle="Retrieving official requirements, benefits, and documentation checklists."
+        surface="porcelain"
       >
-        <div className="h-44 animate-pulse rounded-2xl border border-[#A52E36]/20 bg-[#FFB29D]/20" />
+        <div className="space-y-4">
+          <div className="h-44 animate-pulse rounded-2xl border border-[#0B1528]/10 bg-[#0B1528]/[0.04]" />
+          <div className="h-72 animate-pulse rounded-2xl border border-[#0B1528]/10 bg-[#0B1528]/[0.04]" />
+        </div>
       </PageShell>
     )
   }
 
   if (dbScheme) {
-    const isSaved = savedSchemeSlugs.includes(dbScheme.slug)
-    const trackedRecord = progressRemote.find((p) => p.scheme_slug === dbScheme.slug)
-    const verifiedDate = dbScheme.last_verified_at
-      ? new Date(dbScheme.last_verified_at).toLocaleDateString('en-IN', {
-          year: 'numeric',
-          month: 'short',
-          day: 'numeric',
-        })
-      : 'Unknown'
-
-    const handleStartPreparation = async () => {
-      const res = await updateSchemeProgress(dbScheme.slug, {
-        scheme_id: dbScheme.id,
-        status: trackedRecord?.status ?? 'preparing_documents',
-        checklist_state: trackedRecord?.checklist_state ?? {},
-      })
-      setTrackerFeedback(
-        res.ok
-          ? 'Added to your Dashboard preparation checklist.'
-          : res.error ?? 'Could not save preparation state.',
-      )
-    }
-
+    const deadline = formatDeadline(dbScheme.application_deadline)
     return (
       <PageShell
-        surface="cream"
-        eyebrow={`${dbScheme.category} · ${dbScheme.ministry_name}`}
-        title={tr(dbScheme.title)}
-        subtitle={tr(dbScheme.summary)}
-        badge={`${
-          dbScheme.government_level === 'state' && dbScheme.state_or_ut
-            ? dbScheme.state_or_ut
-            : 'Central Government'
-        } · Verified ${verifiedDate}`}
+        eyebrow={dbScheme.category}
+        title={dbScheme.title}
+        subtitle={dbScheme.ministry_name}
+        badge={dbScheme.state_or_ut || 'Central Government'}
+        surface="porcelain"
+        actions={
+          <Link
+            to="/schemes"
+            className="inline-flex items-center gap-2 rounded-xl border border-[#0B1528]/20 bg-[#F8FAFC] px-4 py-2 text-xs font-semibold text-[#0B1528] hover:border-[#047857]"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>{t.schemeDetails.backToExplorer}</span>
+          </Link>
+        }
       >
-        <div className="space-y-8">
-          <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#A52E36]/20 pb-5">
-            <Link
-              to="/schemes"
-              className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#A52E36] hover:text-[#351016]"
-            >
-              <ArrowLeft className="h-4 w-4" />
-              <span>{t.schemeDetails.backToExplorer}</span>
-            </Link>
-
-            <div className="flex flex-wrap items-center gap-3">
-              {isAuthenticated && (
-                <button
-                  type="button"
-                  onClick={() => void handleStartPreparation()}
-                  className="inline-flex items-center gap-2 rounded-full border border-[#351016] bg-[#351016] px-4 py-2 text-xs font-semibold text-[#FFE5DE] hover:bg-[#A52E36] cursor-pointer"
-                >
-                  <CheckSquare className="h-4 w-4 text-[#FF806A]" />
-                  <span>
-                    {trackedRecord
-                      ? t.schemeDetails.trackedInDashboard
-                      : t.schemeDetails.trackPreparation}
-                  </span>
-                </button>
-              )}
-
-              <button
-                type="button"
-                onClick={() => void toggleSavedScheme(dbScheme.slug, dbScheme.id)}
-                className="inline-flex items-center gap-2 rounded-full border border-[#A52E36]/40 px-4 py-2 text-xs font-bold text-[#351016] hover:border-[#351016] cursor-pointer"
-              >
-                {isSaved ? (
-                  <>
-                    <BookmarkCheck className="h-4 w-4 text-[#E25454]" />
-                    <span>{t.schemeDetails.savedWorkspace}</span>
-                  </>
-                ) : (
-                  <>
-                    <Bookmark className="h-4 w-4 text-[#A52E36]" />
-                    <span>{t.schemeDetails.bookmarkScheme}</span>
-                  </>
-                )}
-              </button>
-            </div>
-          </div>
-
-          {trackerFeedback && (
-            <p
-              role="status"
-              className="rounded-xl border border-[#A52E36]/30 bg-[#FFB29D]/25 px-4 py-3 text-xs font-semibold text-[#351016]"
-            >
-              {trackerFeedback}
-            </p>
-          )}
-
-          {/* Strong Benefit / Deadline / Official Portal Strip */}
-          <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
-            <EditorialCard surface="peach" className="space-y-2">
-              <p className="text-[11px] font-bold uppercase tracking-widest text-[#A52E36]">
-                {t.schemeDetails.benefitsTitle}
+        <div className="grid gap-8 lg:grid-cols-12">
+          {/* Main Organized Sections (left 8 columns) */}
+          <div className="space-y-8 lg:col-span-8">
+            {/* 1. Overview */}
+            <EditorialCard surface="porcelain">
+              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#047857]">
+                01 · Overview
               </p>
-              <p className="font-display text-base font-bold leading-snug text-[#351016]">
-                {tr(dbScheme.benefits_summary)}
+              <p className="mt-3 text-base leading-relaxed text-[#0B1528]/85">
+                {tx(dbScheme.summary)}
+              </p>
+              <div className="mt-5 grid gap-4 border-t border-[#0B1528]/10 pt-4 text-xs sm:grid-cols-3">
+                <div>
+                  <span className="block text-[#0B1528]/60">Jurisdiction</span>
+                  <strong className="mt-0.5 block font-semibold text-[#0B1528]">
+                    {dbScheme.state_or_ut || 'All India (Central)'}
+                  </strong>
+                </div>
+                <div>
+                  <span className="block text-[#0B1528]/60">{t.schemeDetails.deadlineTitle}</span>
+                  <strong className="mt-0.5 block font-semibold text-[#0B1528]">
+                    {deadline.text}
+                  </strong>
+                </div>
+                <div>
+                  <span className="block text-[#0B1528]/60">Last Verified</span>
+                  <strong className="mt-0.5 block font-semibold text-[#0B1528]">
+                    {dbScheme.last_verified_at
+                      ? new Date(dbScheme.last_verified_at).toLocaleDateString('en-IN')
+                      : 'Verified registry'}
+                  </strong>
+                </div>
+              </div>
+            </EditorialCard>
+
+            {/* 2. Benefits */}
+            <EditorialCard surface="navy">
+              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#F8FAFC]/70">
+                02 · {t.schemeDetails.benefitsTitle}
+              </p>
+              <p className="mt-3 font-display text-lg font-semibold leading-relaxed text-[#F8FAFC] sm:text-xl">
+                {tx(dbScheme.benefits_summary)}
               </p>
             </EditorialCard>
 
-            <EditorialCard surface="cream" className="space-y-2">
-              <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-[#A52E36]">
-                <Calendar className="h-3.5 w-3.5" />
-                <span>{t.schemeDetails.deadlineTitle}</span>
-              </p>
-              <p className="text-sm font-semibold leading-relaxed text-[#351016]">
-                {tr(dbScheme.application_deadline)}
-              </p>
-            </EditorialCard>
+            {/* 3. Eligibility Requirements */}
+            <EditorialCard surface="porcelain">
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="font-display text-xl font-bold text-[#0B1528]">
+                  03 · {t.schemeDetails.rulesTitle}
+                </h2>
+                <StatusBadge tone="navy">
+                  {dbScheme.eligibility_rules.length} Rule{dbScheme.eligibility_rules.length === 1 ? '' : 's'}
+                </StatusBadge>
+              </div>
 
-            <EditorialCard surface="cream" className="space-y-2">
-              <p className="flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-widest text-[#A52E36]">
-                <ShieldCheck className="h-3.5 w-3.5" />
-                <span>{t.schemeDetails.officialSourceTitle}</span>
-              </p>
-              <p className="text-sm font-bold text-[#351016]">
-                {dbScheme.official_source?.name ?? 'Official Portal'}
-              </p>
-              <a
-                href={dbScheme.official_page_url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1 text-xs font-semibold text-[#A52E36] underline-offset-4 hover:text-[#351016] hover:underline break-all"
-              >
-                <span>{dbScheme.official_page_url}</span>
-                <ArrowUpRight className="h-3.5 w-3.5 shrink-0" />
-              </a>
-            </EditorialCard>
-          </div>
-
-          <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-            <EditorialCard surface="cream" className="space-y-6 lg:col-span-7">
-              <h2 className="font-display text-2xl font-extrabold text-[#351016]">
-                {t.schemeDetails.rulesTitle}
-              </h2>
               {dbScheme.eligibility_rules.length === 0 ? (
-                <p className="text-sm text-[#351016]/75">
-                  No structured eligibility rules recorded for this scheme yet. Refer to the official
-                  source circular.
+                <p className="mt-4 text-sm text-[#0B1528]/70">
+                  Refer to the official source portal for complete eligibility conditions.
                 </p>
               ) : (
-                <ul className="divide-y divide-[#A52E36]/15">
+                <ul className="mt-5 divide-y divide-[#0B1528]/10 border-t border-[#0B1528]/10">
                   {dbScheme.eligibility_rules.map((rule) => (
-                    <li key={rule.id} className="py-4 first:pt-0 last:pb-0 text-sm text-[#351016]">
+                    <li key={rule.id} className="py-4">
                       <div className="flex flex-wrap items-center justify-between gap-2">
-                        <p className="font-display font-bold">{tr(rule.rule_label)}</p>
-                        <StatusBadge tone={rule.is_mandatory ? 'crimson' : 'peach'}>
+                        <h3 className="text-sm font-bold text-[#0B1528]">{rule.rule_label}</h3>
+                        <StatusBadge tone={rule.is_mandatory ? 'emerald' : 'outline'}>
                           {rule.is_mandatory
                             ? t.schemeDetails.mandatoryTag
                             : t.schemeDetails.conditionalTag}
                         </StatusBadge>
                       </div>
-                      {rule.description && (
-                        <p className="mt-1.5 text-xs leading-relaxed text-[#351016]/80">
-                          {tr(rule.description)}
+                      <p className="mt-1.5 text-sm leading-relaxed text-[#0B1528]/75">
+                        {tx(rule.description)}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </EditorialCard>
+
+            {/* 4. Required Documents */}
+            <EditorialCard surface="porcelain">
+              <div className="flex items-center justify-between gap-3">
+                <h2 className="font-display text-xl font-bold text-[#0B1528]">
+                  04 · {t.schemeDetails.documentsTitle}
+                </h2>
+                <StatusBadge tone="navy">
+                  {dbScheme.required_documents.length} Document
+                  {dbScheme.required_documents.length === 1 ? '' : 's'}
+                </StatusBadge>
+              </div>
+
+              {dbScheme.required_documents.length === 0 ? (
+                <p className="mt-4 text-sm text-[#0B1528]/70">
+                  Refer to the official source portal for the latest required documents list.
+                </p>
+              ) : (
+                <ul className="mt-5 grid gap-3 sm:grid-cols-2">
+                  {dbScheme.required_documents.map((doc) => (
+                    <li
+                      key={doc.id}
+                      className="rounded-xl border border-[#0B1528]/12 bg-[#F8FAFC] p-4"
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex items-start gap-2.5">
+                          <FileText className="mt-0.5 h-4 w-4 shrink-0 text-[#047857]" aria-hidden="true" />
+                          <div>
+                            <p className="text-sm font-bold text-[#0B1528]">{doc.document_name}</p>
+                            {doc.issuing_authority && (
+                              <p className="mt-0.5 text-xs text-[#0B1528]/65">
+                                Issuing Authority: {doc.issuing_authority}
+                              </p>
+                            )}
+                          </div>
+                        </div>
+                        <StatusBadge tone={doc.is_mandatory ? 'emerald' : 'dashed'}>
+                          {doc.is_mandatory
+                            ? t.schemeDetails.mandatoryTag
+                            : t.schemeDetails.conditionalTag}
+                        </StatusBadge>
+                      </div>
+                      {doc.notes && (
+                        <p className="mt-2.5 text-xs leading-relaxed text-[#0B1528]/75">
+                          {tx(doc.notes)}
                         </p>
                       )}
                     </li>
@@ -248,201 +272,251 @@ export function SchemeDetailsPage() {
               )}
             </EditorialCard>
 
-            <EditorialCard
-              surface="dark"
-              className="flex flex-col justify-between space-y-6 lg:col-span-5"
-            >
-              <div className="space-y-4">
-                <div className="flex items-center gap-2 text-[#FF806A]">
-                  <CheckSquare className="h-5 w-5" aria-hidden="true" />
-                  <h2 className="font-display text-xl font-bold text-[#FFE5DE]">
-                    {t.schemeDetails.documentsTitle}
-                  </h2>
-                </div>
-                {dbScheme.required_documents.length === 0 ? (
-                  <p className="text-sm text-[#FFB29D]/80">
-                    Refer to the official source portal for the latest checklist.
-                  </p>
-                ) : (
-                  <ul className="space-y-2.5">
-                    {dbScheme.required_documents.map((doc) => (
-                      <li
-                        key={doc.id}
-                        className="rounded-xl border border-[#A52E36]/40 bg-[#FFE5DE]/[0.05] px-3.5 py-3 text-sm text-[#FFE5DE]"
-                      >
-                        <p className="font-semibold">
-                          {tr(doc.document_name)}
-                          {!doc.is_mandatory && (
-                            <span className="ml-2 text-[10px] font-normal text-[#FFB29D]">
-                              {t.schemeDetails.optionalDoc}
-                            </span>
-                          )}
-                        </p>
-                        {doc.issuing_authority && (
-                          <p className="mt-0.5 text-xs text-[#FFB29D]/80">
-                            Issued by: {doc.issuing_authority}
-                          </p>
-                        )}
-                        {doc.notes && (
-                          <p className="mt-0.5 text-xs text-[#FFB29D]/65">{tr(doc.notes)}</p>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </div>
+            {/* 5. Application Process & Disclaimer */}
+            <EditorialCard surface="porcelain">
+              <h2 className="font-display text-xl font-bold text-[#0B1528]">
+                05 · Application Process & Preparation Notes
+              </h2>
+              <ol className="mt-4 space-y-3 text-sm text-[#0B1528]/80">
+                <li className="flex items-start gap-3">
+                  <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#047857] text-xs font-bold text-[#F8FAFC]">
+                    1
+                  </span>
+                  <span>
+                    Run deterministic rule evaluation to confirm whether any mandatory condition is unmet or missing.
+                  </span>
+                </li>
+                <li className="flex items-start gap-3">
+                  <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#047857] text-xs font-bold text-[#F8FAFC]">
+                    2
+                  </span>
+                  <span>
+                    Verify certificate validity and academic year in Document Intelligence before opening the portal.
+                  </span>
+                </li>
+                <li className="flex items-start gap-3">
+                  <span className="mt-0.5 inline-flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-[#047857] text-xs font-bold text-[#F8FAFC]">
+                    3
+                  </span>
+                  <span>
+                    Submit your application directly on the official government portal linked below. JANASATHI AI does not submit applications on your behalf or guarantee approval.
+                  </span>
+                </li>
+              </ol>
+            </EditorialCard>
 
-              <div className="space-y-3 border-t border-[#A52E36]/35 pt-5">
+            {/* 6. Official Sources */}
+            <EditorialCard surface="porcelain">
+              <h2 className="font-display text-xl font-bold text-[#0B1528]">
+                06 · {t.schemeDetails.officialSourceTitle}
+              </h2>
+              <div className="mt-4 flex flex-col justify-between gap-4 rounded-xl border border-[#0B1528]/15 bg-[#F8FAFC] p-5 sm:flex-row sm:items-center">
+                <div className="space-y-1">
+                  <div className="flex items-center gap-2">
+                    <ShieldCheck className="h-4 w-4 text-[#047857]" aria-hidden="true" />
+                    <p className="text-sm font-bold text-[#0B1528]">
+                      {dbScheme.official_source?.name ?? dbScheme.ministry_name}
+                    </p>
+                  </div>
+                  <p className="text-xs text-[#0B1528]/70">
+                    External Official Government Website · Opens in new tab
+                  </p>
+                </div>
                 <a
                   href={dbScheme.official_page_url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#FF806A] px-6 py-3 text-sm font-bold text-[#351016] transition-colors hover:bg-[#FFE5DE]"
+                  className="inline-flex shrink-0 items-center gap-2 rounded-xl bg-[#0B1528] px-4 py-2.5 text-xs font-semibold text-[#F8FAFC] transition-colors hover:bg-[#047857]"
                 >
                   <span>{t.schemeDetails.applyOnPortal}</span>
-                  <ArrowUpRight className="h-4 w-4" />
+                  <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
                 </a>
-                <MagneticButton
-                  to={`/eligibility?scheme=${dbScheme.slug}`}
-                  variant="ghost"
-                  className="w-full"
-                >
-                  <span>{t.schemeDetails.evaluateEligibility}</span>
-                </MagneticButton>
-                <MagneticButton
-                  to={`/documents?scheme=${dbScheme.slug}`}
-                  variant="secondary"
-                  className="w-full"
-                >
-                  <span>Verify Document Readiness</span>
-                </MagneticButton>
-                <MagneticButton
-                  to={`/assistant?scheme=${dbScheme.slug}`}
-                  variant="ghost"
-                  className="w-full"
-                >
-                  <span>{t.eligibilityPage.explainInAssistant}</span>
-                </MagneticButton>
               </div>
             </EditorialCard>
           </div>
+
+          {/* Right Sticky Application Summary (4 columns) */}
+          <aside className="lg:col-span-4">
+            <div className="lg:sticky lg:top-24">
+              <EditorialCard surface="navy" className="space-y-5">
+                <div>
+                  <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#F8FAFC]/65">
+                    Application Summary
+                  </p>
+                  <h2 className="mt-2 font-display text-xl font-bold text-[#F8FAFC]">
+                    {dbScheme.title}
+                  </h2>
+                </div>
+
+                <div className="space-y-2.5 border-y border-[#F8FAFC]/15 py-4 text-xs text-[#F8FAFC]/85">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-[#F8FAFC]/80">
+                      <Calendar className="h-3.5 w-3.5 text-[#047857]" aria-hidden="true" />
+                      Deadline
+                    </span>
+                    <span className="font-semibold text-right">{deadline.text}</span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[#F8FAFC]/80">Mandatory Rules</span>
+                    <span className="font-semibold">
+                      {dbScheme.eligibility_rules.filter((r) => r.is_mandatory).length}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-[#F8FAFC]/80">Documents Listed</span>
+                    <span className="font-semibold">{dbScheme.required_documents.length}</span>
+                  </div>
+                </div>
+
+                <div className="space-y-3">
+                  <MagneticButton to="/eligibility" variant="primary" className="w-full gap-2 text-xs">
+                    <Scale className="h-4 w-4" aria-hidden="true" />
+                    <span>{t.schemeDetails.evaluateEligibility}</span>
+                  </MagneticButton>
+
+                  <MagneticButton
+                    to={`/documents?scheme=${encodeURIComponent(dbScheme.slug)}`}
+                    variant="ghost"
+                    className="w-full gap-2 text-xs"
+                  >
+                    <FileCheck2 className="h-4 w-4" aria-hidden="true" />
+                    <span>Prepare Documents</span>
+                  </MagneticButton>
+
+                  <button
+                    type="button"
+                    onClick={() => void toggleSavedScheme(dbScheme.slug, dbScheme.id)}
+                    className={`flex min-h-[42px] w-full items-center justify-center gap-2 rounded-full border px-4 py-2 text-xs font-semibold transition-colors cursor-pointer ${
+                      isSaved
+                        ? 'border-[#047857] bg-[#047857]/25 text-[#F8FAFC]'
+                        : 'border-[#F8FAFC]/25 text-[#F8FAFC] hover:border-[#047857]'
+                    }`}
+                  >
+                    <Bookmark className="h-4 w-4" aria-hidden="true" />
+                    <span>{isSaved ? 'Saved in Dashboard' : t.schemeDetails.bookmarkScheme}</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => void handleStartPreparation()}
+                    className="flex min-h-[42px] w-full items-center justify-center gap-2 rounded-full border border-[#F8FAFC]/25 px-4 py-2 text-xs font-semibold text-[#F8FAFC] transition-colors hover:border-[#047857] cursor-pointer"
+                  >
+                    {trackedRecord ? (
+                      <>
+                        <CheckCircle2 className="h-4 w-4 text-[#047857]" aria-hidden="true" />
+                        <span>{t.schemeDetails.trackedInDashboard}</span>
+                      </>
+                    ) : (
+                      <>
+                        <CheckSquare className="h-4 w-4 text-[#047857]" aria-hidden="true" />
+                        <span>{t.schemeDetails.trackPreparation}</span>
+                      </>
+                    )}
+                  </button>
+
+                  {trackerFeedback && (
+                    <p className="text-center text-xs text-[#F8FAFC]/80">{trackerFeedback}</p>
+                  )}
+                </div>
+
+                <div className="border-t border-[#F8FAFC]/15 pt-4">
+                  <a
+                    href={dbScheme.official_page_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl bg-[#F8FAFC] px-4 py-2.5 text-xs font-bold text-[#0B1528] transition-colors hover:bg-[#F8FAFC]/90"
+                  >
+                    <span>Visit Official Portal (External)</span>
+                    <ExternalLink className="h-3.5 w-3.5 text-[#047857]" aria-hidden="true" />
+                  </a>
+                </div>
+              </EditorialCard>
+            </div>
+          </aside>
         </div>
       </PageShell>
     )
   }
 
-  const category =
-    SCHEME_CATEGORY_BLUEPRINTS.find((item) => item.slug === slug) ?? SCHEME_CATEGORY_BLUEPRINTS[0]
-  const isSaved = savedSchemeSlugs.includes(category.slug)
+  // Fallback for category blueprint slugs
+  const category = SCHEME_CATEGORY_BLUEPRINTS.find((item) => item.slug === slug)
+  if (!category) {
+    return (
+      <PageShell
+        eyebrow="Scheme Record"
+        title="Scheme record not found"
+        subtitle="The requested scholarship or public domain record could not be located."
+        surface="porcelain"
+      >
+        <EditorialCard surface="porcelain" className="max-w-xl">
+          <p className="text-sm text-[#0B1528]/75">
+            Return to the Scheme Explorer to search verified Central and Andhra Pradesh scholarships.
+          </p>
+          <MagneticButton to="/schemes" variant="primary" className="mt-5 gap-2 text-xs">
+            <span>{t.schemeDetails.backToExplorer}</span>
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </MagneticButton>
+        </EditorialCard>
+      </PageShell>
+    )
+  }
 
   return (
     <PageShell
-      surface="cream"
-      eyebrow={`Domain Reference · ${category.ministryScope}`}
+      eyebrow={category.ministryScope}
       title={category.title}
       subtitle={category.summary}
-      badge="Official Domain Reference"
+      badge="Official Domain"
+      surface="porcelain"
     >
-      <div className="space-y-8">
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#A52E36]/20 pb-5">
-          <Link
-            to="/schemes"
-            className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-[#A52E36] hover:text-[#351016]"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            <span>Back to Scheme Explorer</span>
-          </Link>
+      <div className="space-y-6">
+        <PhaseNotice tone="info" title="Official Government Portal Directory">
+          Visit the official portal below to view complete ministry circulars and current schedules.
+        </PhaseNotice>
+        <div className="grid gap-6 md:grid-cols-2">
+          <EditorialCard surface="porcelain">
+            <h2 className="font-display text-lg font-bold text-[#0B1528]">Target Beneficiaries</h2>
+            <ul className="mt-3 space-y-2 text-sm text-[#0B1528]/80">
+              {category.targetCitizens.map((item) => (
+                <li key={item} className="flex items-center gap-2">
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#047857]" aria-hidden="true" />
+                  <span>{item}</span>
+                </li>
+              ))}
+            </ul>
+          </EditorialCard>
 
+          <EditorialCard surface="porcelain">
+            <h2 className="font-display text-lg font-bold text-[#0B1528]">Expected Documentation</h2>
+            <ul className="mt-3 space-y-2 text-sm text-[#0B1528]/80">
+              {category.sampleDocuments.map((doc) => (
+                <li key={doc} className="flex items-center gap-2">
+                  <FileText className="h-3.5 w-3.5 text-[#047857]" aria-hidden="true" />
+                  <span>{doc}</span>
+                </li>
+              ))}
+            </ul>
+          </EditorialCard>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-4">
+          <a
+            href={category.officialPortalUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-2 rounded-full bg-[#047857] px-6 py-3 text-xs font-semibold text-[#F8FAFC] hover:bg-[#047857]/90"
+          >
+            <span>Open {category.officialPortalName} (External Website)</span>
+            <ExternalLink className="h-4 w-4" aria-hidden="true" />
+          </a>
           <button
             type="button"
             onClick={() => void toggleSavedScheme(category.slug)}
-            className="inline-flex items-center gap-2 rounded-full border border-[#A52E36]/40 px-4 py-2 text-xs font-bold text-[#351016] hover:border-[#351016] cursor-pointer"
+            className="inline-flex items-center gap-2 rounded-full border border-[#0B1528]/20 bg-[#F8FAFC] px-5 py-3 text-xs font-semibold text-[#0B1528] hover:border-[#047857] cursor-pointer"
           >
-            {isSaved ? (
-              <>
-                <BookmarkCheck className="h-4 w-4 text-[#E25454]" />
-                <span>Saved in Workspace</span>
-              </>
-            ) : (
-              <>
-                <Bookmark className="h-4 w-4 text-[#A52E36]" />
-                <span>Bookmark Domain</span>
-              </>
-            )}
+            <Bookmark className="h-4 w-4 text-[#047857]" aria-hidden="true" />
+            <span>{isSaved ? 'Saved' : 'Save Category'}</span>
           </button>
-        </div>
-
-        <PhaseNotice
-          surface="cream"
-          description="No matching scheme row is currently loaded in Supabase verified_schemes for this slug, so this view renders the verified domain reference directory. Always confirm official circulars at the Government portal below."
-        />
-
-        <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          <EditorialCard surface="cream" className="space-y-6 lg:col-span-7">
-            <div>
-              <h2 className="font-display text-2xl font-bold text-[#351016]">
-                Primary Citizen Groups Covered
-              </h2>
-              <ul className="mt-4 space-y-2.5">
-                {category.targetCitizens.map((group) => (
-                  <li key={group} className="flex items-center gap-3 text-sm text-[#351016]/85">
-                    <span className="h-2 w-2 rounded-full bg-[#A52E36]" />
-                    <span>{group}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <div className="border-t border-[#A52E36]/20 pt-6">
-              <h3 className="font-display text-xl font-bold text-[#351016]">Preparation Steps</h3>
-              <ol className="mt-4 space-y-3 text-sm text-[#351016]/85">
-                <li>1. Confirm state/central eligibility thresholds on the official portal.</li>
-                <li>2. Assemble and validate identity, domicile, and category documents.</li>
-                <li>3. Submit your application directly via the authentic Government portal.</li>
-              </ol>
-            </div>
-          </EditorialCard>
-
-          <EditorialCard
-            surface="dark"
-            className="flex flex-col justify-between space-y-6 lg:col-span-5"
-          >
-            <div className="space-y-4">
-              <div className="flex items-center gap-2 text-[#FF806A]">
-                <CheckSquare className="h-5 w-5" aria-hidden="true" />
-                <h2 className="font-display text-xl font-bold text-[#FFE5DE]">
-                  Expected Document Checklist
-                </h2>
-              </div>
-
-              <ul className="space-y-2.5">
-                {category.sampleDocuments.map((doc) => (
-                  <li
-                    key={doc}
-                    className="rounded-xl border border-[#A52E36]/45 bg-[#FFE5DE]/[0.05] px-3.5 py-2.5 text-sm text-[#FFE5DE]"
-                  >
-                    {doc}
-                  </li>
-                ))}
-              </ul>
-            </div>
-
-            <div className="space-y-3 border-t border-[#A52E36]/35 pt-5">
-              <a
-                href={category.officialPortalUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#FF806A] px-6 py-3 text-sm font-bold text-[#351016] transition-colors hover:bg-[#FFE5DE]"
-              >
-                <span>Visit {category.officialPortalName}</span>
-                <ArrowUpRight className="h-4 w-4" />
-              </a>
-
-              <MagneticButton to="/eligibility" variant="ghost" className="w-full">
-                <span>Check Eligibility Readiness</span>
-              </MagneticButton>
-            </div>
-          </EditorialCard>
         </div>
       </div>
     </PageShell>
