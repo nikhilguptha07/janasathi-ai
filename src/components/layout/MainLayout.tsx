@@ -6,41 +6,39 @@ import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { Navbar } from './Navbar'
 import { Footer } from './Footer'
-import { ScrollProgressRail } from './ScrollProgressRail'
 import { useMotionPreference } from '../../context/contextStore'
 
 gsap.registerPlugin(ScrollTrigger)
 
 export function MainLayout() {
-  const location = useLocation()
   const { prefersReducedMotion } = useMotionPreference()
+  const location = useLocation()
   const lenisRef = useRef<Lenis | null>(null)
 
+  const hideFooterOnAuth = location.pathname === '/login' || location.pathname === '/register'
+
   useEffect(() => {
-    if (prefersReducedMotion) {
-      lenisRef.current?.destroy()
-      lenisRef.current = null
-      return
-    }
+    if (prefersReducedMotion) return
 
     const lenis = new Lenis({
-      duration: 1.1,
-      easing: (t) => Math.min(1, 1.001 - Math.pow(2, -10 * t)),
+      duration: 1.05,
       smoothWheel: true,
+      touchMultiplier: 1.15,
     })
-
     lenisRef.current = lenis
-    lenis.on('scroll', ScrollTrigger.update)
 
-    const tick = (time: number) => {
+    const updateScrollTrigger = () => ScrollTrigger.update()
+    lenis.on('scroll', updateScrollTrigger)
+
+    const raf = (time: number) => {
       lenis.raf(time * 1000)
     }
-
-    gsap.ticker.add(tick)
+    gsap.ticker.add(raf)
     gsap.ticker.lagSmoothing(0)
 
     return () => {
-      gsap.ticker.remove(tick)
+      gsap.ticker.remove(raf)
+      lenis.off('scroll', updateScrollTrigger)
       lenis.destroy()
       lenisRef.current = null
     }
@@ -50,7 +48,7 @@ export function MainLayout() {
     if (lenisRef.current) {
       lenisRef.current.scrollTo(0, { immediate: true })
     } else {
-      window.scrollTo({ top: 0, behavior: 'auto' })
+      window.scrollTo(0, 0)
     }
     const timer = window.setTimeout(() => {
       ScrollTrigger.refresh()
@@ -68,7 +66,6 @@ export function MainLayout() {
       </a>
 
       <Navbar />
-      <ScrollProgressRail />
 
       <main id="main-content" className="flex-1">
         <motion.div
@@ -81,7 +78,7 @@ export function MainLayout() {
         </motion.div>
       </main>
 
-      <Footer />
+      {!hideFooterOnAuth && <Footer />}
     </div>
   )
 }

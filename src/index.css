@@ -7,6 +7,7 @@
   --color-emerald: #047857;
 
   /* Typography tokens */
+  --font-editorial: "Cormorant Garamond", Georgia, "Noto Sans Telugu", "Noto Sans Devanagari", serif;
   --font-display: "Plus Jakarta Sans", "Noto Sans Telugu", "Noto Sans Devanagari", system-ui, -apple-system, sans-serif;
   --font-sans: "Inter", "Noto Sans Telugu", "Noto Sans Devanagari", system-ui, -apple-system, sans-serif;
   --font-telugu: "Noto Sans Telugu", "Inter", system-ui, sans-serif;
@@ -69,6 +70,17 @@
     font-family: "Noto Sans Devanagari", "Plus Jakarta Sans", "Inter", sans-serif;
     letter-spacing: 0;
     line-height: 1.65;
+  }
+
+  .font-editorial {
+    font-family: var(--font-editorial);
+    letter-spacing: -0.02em;
+  }
+
+  html[lang="te"] .font-editorial,
+  html[lang="hi"] .font-editorial {
+    font-family: var(--font-display);
+    letter-spacing: 0;
   }
 
   .tabular-nums {

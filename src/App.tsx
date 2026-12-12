@@ -5,6 +5,7 @@ import { MotionProvider } from './context/MotionContext'
 import { SessionProvider } from './context/SessionContext'
 import { ProtectedRoute } from './components/auth/ProtectedRoute'
 import { MainLayout } from './components/layout/MainLayout'
+import { WorkspaceLayout } from './components/layout/WorkspaceLayout'
 import { HomePage } from './pages/HomePage'
 
 const LoginPage = lazy(() =>
@@ -70,10 +71,18 @@ export function App() {
           <BrowserRouter>
             <Suspense fallback={<RouteLoadingFallback />}>
               <Routes>
+                {/* Public Editorial Pages (Horizontal Navbar) */}
                 <Route element={<MainLayout />}>
                   <Route path="/" element={<HomePage />} />
                   <Route path="/login" element={<LoginPage />} />
                   <Route path="/register" element={<RegisterPage />} />
+                  <Route path="/privacy" element={<PrivacyPage />} />
+                  <Route path="/about" element={<AboutPage />} />
+                  <Route path="*" element={<NotFoundPage />} />
+                </Route>
+
+                {/* Functional Application Workspace Pages (Midnight Navy Sidebar) */}
+                <Route element={<WorkspaceLayout />}>
                   <Route
                     path="/dashboard"
                     element={
@@ -89,9 +98,6 @@ export function App() {
                   <Route path="/journey" element={<JourneyPage />} />
                   <Route path="/assistant" element={<AssistantPage />} />
                   <Route path="/settings" element={<SettingsPage />} />
-                  <Route path="/privacy" element={<PrivacyPage />} />
-                  <Route path="/about" element={<AboutPage />} />
-                  <Route path="*" element={<NotFoundPage />} />
                 </Route>
               </Routes>
             </Suspense>

@@ -181,37 +181,42 @@ const MANUAL_CATEGORY_OPTIONS: readonly DocumentCategory[] = [
 ]
 
 function ReadinessCircularGauge({ percentage }: { percentage: number }) {
-  const radius = 34
+  const radius = 44
   const circumference = 2 * Math.PI * radius
   const strokeOffset = circumference - (Math.max(0, Math.min(100, percentage)) / 100) * circumference
 
   return (
-    <div className="relative flex h-24 w-24 shrink-0 items-center justify-center">
-      <svg viewBox="0 0 84 84" className="h-full w-full -rotate-90" aria-hidden="true">
+    <div className="relative flex h-32 w-32 shrink-0 items-center justify-center">
+      <svg viewBox="0 0 108 108" className="h-full w-full -rotate-90" aria-hidden="true">
         <circle
-          cx="42"
-          cy="42"
+          cx="54"
+          cy="54"
           r={radius}
           fill="none"
-          stroke="rgba(11, 21, 40, 0.2)"
-          strokeWidth="7"
+          stroke="rgba(11, 21, 40, 0.14)"
+          strokeWidth="8.5"
         />
         <circle
-          cx="42"
-          cy="42"
+          cx="54"
+          cy="54"
           r={radius}
           fill="none"
           stroke="#047857"
-          strokeWidth="7"
+          strokeWidth="8.5"
           strokeLinecap="round"
           strokeDasharray={circumference}
           strokeDashoffset={strokeOffset}
           className="transition-all duration-500"
         />
       </svg>
-      <span className="absolute font-display text-xl font-extrabold text-[#0B1528] tabular-nums">
-        {percentage}%
-      </span>
+      <div className="absolute text-center">
+        <span className="block font-display text-2xl font-extrabold text-[#0B1528] tabular-nums">
+          {percentage}%
+        </span>
+        <span className="block text-xs font-semibold uppercase tracking-wider text-[#0B1528]/60">
+          Ready
+        </span>
+      </div>
     </div>
   )
 }
@@ -241,6 +246,7 @@ export function DocumentsPage() {
   const [includeAdaptionPlan, setIncludeAdaptionPlan] = useState(true)
   const [isDragging, setIsDragging] = useState(false)
   const [stagedFiles, setStagedFiles] = useState<StagedDocumentFile[]>([])
+  const [activeDocIdx, setActiveDocIdx] = useState(0)
   const [fileError, setFileError] = useState('')
   const [analyzing, setAnalyzing] = useState(false)
   const [loadingSamples, setLoadingSamples] = useState(false)
@@ -569,12 +575,12 @@ export function DocumentsPage() {
         )}
 
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-          {/* Left Column: Upload Dropzone, Animated Scan Previews & Consent */}
-          <EditorialCard surface="porcelain" className="h-fit space-y-6 lg:col-span-5">
+          {/* Left Column: Large Midnight Navy Document Scanning Environment */}
+          <EditorialCard surface="navy" className="h-fit space-y-5 lg:col-span-5">
             <div className="space-y-2">
               <label
                 htmlFor="doc-scheme-select"
-                className="block text-xs font-bold uppercase tracking-wider text-[#047857]"
+                className="block text-xs font-semibold uppercase tracking-wider text-[#F8FAFC]/80"
               >
                 {t.documentsPage.schemeLabel}
               </label>
@@ -586,7 +592,7 @@ export function DocumentsPage() {
                   setReadinessOverride(null)
                   setSaveMessage('')
                 }}
-                className="w-full rounded-xl border border-[#0B1528]/30 bg-[#F8FAFC] px-3.5 py-2.5 text-sm font-medium text-[#0B1528] focus:border-[#0B1528] focus:outline-none"
+                className="w-full rounded-xl border border-[#F8FAFC]/20 bg-[#0B1528] px-3.5 py-2.5 text-sm font-medium text-[#F8FAFC] focus:border-[#047857] focus:outline-none"
               >
                 {schemes.length === 0 ? (
                   <option value={selectedSlug}>{selectedSlug}</option>
@@ -600,7 +606,7 @@ export function DocumentsPage() {
               </select>
             </div>
 
-            {/* Drag-and-Drop Dropzone */}
+            {/* Active Navy Document Scanning Viewport / Dropzone */}
             <div
               onDragOver={(e) => {
                 e.preventDefault()
@@ -608,20 +614,14 @@ export function DocumentsPage() {
               }}
               onDragLeave={() => setIsDragging(false)}
               onDrop={handleDrop}
-              className={`flex flex-col items-center justify-center rounded-2xl border-2 border-dashed px-5 py-9 text-center transition-colors ${
-                isDragging
-                  ? 'border-[#0B1528] bg-[#047857]/45'
-                  : 'border-[#0B1528]/45 bg-[#F8FAFC]'
+              className={`relative overflow-hidden rounded-2xl border-2 transition-colors ${
+                stagedFiles.length > 0
+                  ? 'border-[#F8FAFC]/20 bg-[#0B1528]'
+                  : isDragging
+                    ? 'border-dashed border-[#047857] bg-[#047857]/15'
+                    : 'border-dashed border-[#F8FAFC]/25 bg-[#0B1528]'
               }`}
             >
-              <UploadCloud className="h-10 w-10 text-[#047857]" aria-hidden="true" />
-              <p className="mt-3 font-display text-base font-extrabold text-[#0B1528]">
-                {t.documentsPage.dropTitle}
-              </p>
-              <p className="mt-1.5 max-w-sm text-xs leading-relaxed text-[#0B1528]/75">
-                {t.documentsPage.dropHint}
-              </p>
-
               <input
                 ref={fileInputRef}
                 type="file"
@@ -631,94 +631,166 @@ export function DocumentsPage() {
                 className="sr-only"
                 aria-label="Choose document files"
               />
-              <div className="mt-5 flex flex-wrap justify-center gap-2.5">
-                <button
-                  type="button"
-                  onClick={() => fileInputRef.current?.click()}
-                  className="rounded-full bg-[#0B1528] px-5 py-2 text-xs font-bold uppercase tracking-wider text-[#F8FAFC] transition-colors hover:bg-[#047857] cursor-pointer"
-                >
-                  {t.documentsPage.chooseFiles}
-                </button>
-                <button
-                  type="button"
-                  disabled={loadingSamples}
-                  onClick={() => void loadSyntheticSamples()}
-                  className="rounded-full border border-[#0B1528]/45 bg-[#F8FAFC] px-4 py-2 text-xs font-bold text-[#0B1528] transition-colors hover:border-[#0B1528] disabled:opacity-50 cursor-pointer"
-                >
-                  {loadingSamples ? 'Loading...' : t.documentsPage.loadSamplesBtn}
-                </button>
-              </div>
-            </div>
 
-            {/* Staged Previews with Live Scanning Sweep During Actual Processing */}
-            {stagedFiles.length > 0 && (
-              <div className="space-y-3">
-                <div className="flex items-center justify-between">
-                  <h3 className="text-xs font-bold uppercase tracking-wider text-[#047857]">
-                    Staged Batch ({stagedFiles.length}/{MAX_FILES})
-                  </h3>
-                  <button
-                    type="button"
-                    onClick={clearAll}
-                    className="text-xs font-bold text-[#047857] hover:text-[#0B1528] cursor-pointer"
-                  >
-                    {t.documentsPage.clearResultsBtn}
-                  </button>
-                </div>
-                <div className="max-h-72 space-y-2.5 overflow-y-auto pr-1">
-                  {stagedFiles.map((item) => (
-                    <div
-                      key={item.id}
-                      className="relative flex items-center justify-between gap-3 overflow-hidden rounded-xl border border-[#0B1528]/30 bg-[#F8FAFC] p-3"
+              {stagedFiles.length === 0 ? (
+                <div className="flex aspect-[16/11] flex-col items-center justify-center px-5 py-8 text-center">
+                  <UploadCloud className="h-10 w-10 text-[#047857]" aria-hidden="true" />
+                  <p className="mt-3 font-display text-base font-bold text-[#F8FAFC]">
+                    {t.documentsPage.dropTitle}
+                  </p>
+                  <p className="mt-1.5 max-w-sm text-xs leading-relaxed text-[#F8FAFC]/70">
+                    {t.documentsPage.dropHint}
+                  </p>
+                  <div className="mt-5 flex flex-wrap justify-center gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      className="rounded-xl bg-[#047857] px-5 py-2.5 text-xs font-semibold text-[#F8FAFC] transition-colors hover:bg-[#047857]/90 cursor-pointer"
                     >
-                      {/* Authentic Scanning Beam Sweeping During Actual Processing */}
-                      {analyzing && !prefersReducedMotion && (
-                        <motion.div
-                          aria-hidden="true"
-                          initial={{ y: '-100%' }}
-                          animate={{ y: '480%' }}
-                          transition={{ duration: 1.35, repeat: Infinity, ease: 'linear' }}
-                          className="pointer-events-none absolute inset-x-0 top-0 h-3 border-b-2 border-[#047857] bg-[#047857]/20"
-                        />
+                      {t.documentsPage.chooseFiles}
+                    </button>
+                    <button
+                      type="button"
+                      disabled={loadingSamples}
+                      onClick={() => void loadSyntheticSamples()}
+                      className="rounded-xl border border-[#F8FAFC]/25 bg-[#F8FAFC]/10 px-4 py-2.5 text-xs font-semibold text-[#F8FAFC] transition-colors hover:border-[#047857] disabled:opacity-50 cursor-pointer"
+                    >
+                      {loadingSamples ? 'Loading...' : t.documentsPage.loadSamplesBtn}
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                (() => {
+                  const safeIdx = Math.min(activeDocIdx, stagedFiles.length - 1)
+                  const previewDoc = stagedFiles[safeIdx]
+                  return (
+                    <div className="relative aspect-[16/11] w-full overflow-hidden p-4">
+                      {/* Emerald Laser Scanning Line Strictly During Actual Analysis */}
+                      {analyzing && (
+                        <>
+                          {!prefersReducedMotion && (
+                            <motion.div
+                              aria-hidden="true"
+                              initial={{ top: '0%' }}
+                              animate={{ top: ['0%', '96%', '0%'] }}
+                              transition={{ duration: 2.1, repeat: Infinity, ease: 'easeInOut' }}
+                              className="pointer-events-none absolute inset-x-0 z-20 h-1 bg-[#047857] shadow-[0_0_24px_rgba(4,120,87,0.95)]"
+                            />
+                          )}
+                          <div className="pointer-events-none absolute inset-0 z-10 bg-[#047857]/10" />
+                          <span className="absolute right-3 top-3 z-30 inline-flex items-center gap-1.5 rounded-full bg-[#047857] px-3 py-1 text-xs font-bold text-[#F8FAFC]">
+                            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                            <span>Scanning with Gemini...</span>
+                          </span>
+                        </>
                       )}
 
-                      <div className="relative z-10 flex min-w-0 items-center gap-3">
-                        {item.isImage && item.previewUrl ? (
-                          <img
-                            src={item.previewUrl}
-                            alt={`Preview of ${item.file.name}`}
-                            className="h-11 w-11 shrink-0 rounded-lg border border-[#0B1528]/20 object-cover"
-                          />
+                      <div className="flex h-full w-full flex-col justify-between rounded-xl border border-[#F8FAFC]/15 bg-[#F8FAFC]/[0.04] p-3">
+                        <div className="flex items-center justify-between gap-2 text-xs text-[#F8FAFC]/80">
+                          <span className="truncate font-semibold">{previewDoc.file.name}</span>
+                          <span className="shrink-0 font-mono text-xs text-[#F8FAFC]/65">
+                            {(previewDoc.file.size / 1024).toFixed(1)} KB
+                          </span>
+                        </div>
+
+                        {previewDoc.isImage && previewDoc.previewUrl ? (
+                          <div className="mt-2 flex flex-1 items-center justify-center overflow-hidden rounded-lg bg-[#0B1528]">
+                            <img
+                              src={previewDoc.previewUrl}
+                              alt={`Preview of ${previewDoc.file.name}`}
+                              className="max-h-full max-w-full object-contain"
+                            />
+                          </div>
                         ) : (
-                          <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-[#0B1528]/20 bg-[#0B1528] text-[#F8FAFC]">
-                            <FileText className="h-5 w-5" />
+                          <div className="mt-2 flex flex-1 flex-col items-center justify-center rounded-lg border border-[#F8FAFC]/10 bg-[#F8FAFC] p-5 text-[#0B1528]">
+                            <FileText className="h-10 w-10 text-[#047857]" aria-hidden="true" />
+                            <p className="mt-2 text-center font-display text-sm font-bold text-[#0B1528] break-all">
+                              {previewDoc.file.name}
+                            </p>
+                            <p className="mt-1 text-xs text-[#0B1528]/65">
+                              PDF Document Ready for In-Memory Analysis
+                            </p>
                           </div>
                         )}
-                        <div className="min-w-0">
-                          <p className="truncate font-display text-xs font-bold text-[#0B1528]">
-                            {item.file.name}
-                          </p>
-                          <p className="text-xs font-medium text-[#047857]">
-                            {(item.file.size / 1024).toFixed(1)} KB · {item.file.type || 'document'}
-                          </p>
-                        </div>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => removeStagedFile(item.id)}
-                        aria-label={`Remove ${item.file.name}`}
-                        className="relative z-10 rounded-lg p-1.5 text-[#047857] hover:bg-[#0B1528]/10 hover:text-[#0B1528] cursor-pointer"
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </button>
                     </div>
-                  ))}
+                  )
+                })()
+              )}
+            </div>
+
+            {/* Thumbnail Navigation Strip + Quick Add Actions */}
+            {stagedFiles.length > 0 && (
+              <div className="space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-xs font-semibold uppercase tracking-wider text-[#F8FAFC]/80">
+                    Staged Batch ({stagedFiles.length}/{MAX_FILES})
+                  </h3>
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => fileInputRef.current?.click()}
+                      className="text-xs font-semibold text-[#F8FAFC] underline decoration-[#047857] underline-offset-4 hover:text-[#F8FAFC]/80 cursor-pointer"
+                    >
+                      + Add Files
+                    </button>
+                    <button
+                      type="button"
+                      onClick={clearAll}
+                      className="text-xs font-semibold text-[#F8FAFC]/70 hover:text-[#F8FAFC] cursor-pointer"
+                    >
+                      {t.documentsPage.clearResultsBtn}
+                    </button>
+                  </div>
+                </div>
+
+                <div className="flex gap-2.5 overflow-x-auto pb-1">
+                  {stagedFiles.map((item, idx) => {
+                    const selected = idx === Math.min(activeDocIdx, stagedFiles.length - 1)
+                    return (
+                      <div
+                        key={item.id}
+                        className={`relative flex w-36 shrink-0 items-center justify-between gap-2 rounded-xl border p-2 transition-colors ${
+                          selected
+                            ? 'border-[#047857] bg-[#047857]/25'
+                            : 'border-[#F8FAFC]/15 bg-[#F8FAFC]/[0.04] hover:border-[#F8FAFC]/35'
+                        }`}
+                      >
+                        <button
+                          type="button"
+                          onClick={() => setActiveDocIdx(idx)}
+                          className="flex min-w-0 flex-1 items-center gap-2 text-left cursor-pointer"
+                        >
+                          {item.isImage && item.previewUrl ? (
+                            <img
+                              src={item.previewUrl}
+                              alt=""
+                              className="h-8 w-8 shrink-0 rounded object-cover"
+                            />
+                          ) : (
+                            <FileText className="h-5 w-5 shrink-0 text-[#F8FAFC]/80" aria-hidden="true" />
+                          )}
+                          <span className="truncate text-xs font-medium text-[#F8FAFC]">
+                            {item.file.name}
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => removeStagedFile(item.id)}
+                          aria-label={`Remove ${item.file.name}`}
+                          className="rounded p-1 text-[#F8FAFC]/65 hover:text-[#F8FAFC] cursor-pointer"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                    )
+                  })}
                 </div>
               </div>
             )}
 
-            {/* Consent & Adaption Switches */}
-            <div className="space-y-3 rounded-xl border border-[#0B1528]/25 bg-[#F8FAFC] p-4 text-xs text-[#0B1528]">
+            {/* Consent & Adaption Switches inside Scanning Bay */}
+            <div className="space-y-3 rounded-xl border border-[#F8FAFC]/15 bg-[#F8FAFC]/[0.05] p-4 text-xs text-[#F8FAFC]/90">
               <label className="flex items-start gap-2.5 cursor-pointer">
                 <input
                   type="checkbox"
@@ -729,7 +801,7 @@ export function DocumentsPage() {
                 <span className="font-medium leading-relaxed">{t.documentsPage.consentLabel}</span>
               </label>
 
-              <label className="flex items-start gap-2.5 border-t border-[#0B1528]/15 pt-2.5 cursor-pointer">
+              <label className="flex items-start gap-2.5 border-t border-[#F8FAFC]/12 pt-2.5 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={includeAdaptionPlan}
@@ -746,7 +818,7 @@ export function DocumentsPage() {
             {fileError && (
               <p
                 role="alert"
-                className="rounded-xl border border-[#0B1528] bg-[#0B1528]/[0.06] px-3.5 py-2.5 text-xs font-semibold text-[#0B1528]"
+                className="rounded-xl border border-[#F8FAFC]/25 bg-[#F8FAFC] px-3.5 py-2.5 text-xs font-semibold text-[#0B1528]"
               >
                 {fileError}
               </p>
@@ -769,7 +841,7 @@ export function DocumentsPage() {
               <button
                 type="button"
                 onClick={() => void handleCheckEmptyReadiness()}
-                className="w-full rounded-full border border-[#0B1528]/40 px-4 py-2 text-xs font-bold text-[#0B1528] transition-colors hover:border-[#0B1528] cursor-pointer"
+                className="w-full rounded-full border border-[#F8FAFC]/25 px-4 py-2 text-xs font-semibold text-[#F8FAFC] transition-colors hover:border-[#047857] cursor-pointer"
               >
                 Inspect Checklist Without Uploading Files
               </button>
@@ -1073,7 +1145,7 @@ export function DocumentsPage() {
                             </span>
                           </div>
 
-                          <p className="font-display text-sm font-extrabold text-[#0B1528] break-all">
+                          <p className="font-display text-sm font-extrabold text-[#0B1528] [overflow-wrap:anywhere]">
                             {doc.file_name}
                           </p>
 

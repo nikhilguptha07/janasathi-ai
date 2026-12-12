@@ -1,0 +1,322 @@
+import { useEffect, useRef, useState } from 'react'
+import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
+import { AnimatePresence, motion } from 'motion/react'
+import Lenis from 'lenis'
+import {
+  Compass,
+  ExternalLink,
+  FileCheck2,
+  Globe,
+  LayoutDashboard,
+  LogIn,
+  LogOut,
+  Map as MapIcon,
+  Menu,
+  Scale,
+  Settings,
+  Sparkles,
+  X,
+} from 'lucide-react'
+import { IrisLogo } from '../brand/IrisLogo'
+import { useLanguage, useMotionPreference, useSession } from '../../context/contextStore'
+import type { SupportedLanguage } from '../../types'
+
+const LANGUAGE_TABS: readonly { code: SupportedLanguage; short: string; label: string }[] = [
+  { code: 'en', short: 'EN', label: 'English' },
+  { code: 'te', short: 'తె', label: 'తెలుగు' },
+  { code: 'hi', short: 'हि', label: 'हिन्दी' },
+]
+
+export function WorkspaceLayout() {
+  const { language, setLanguage, t } = useLanguage()
+  const { prefersReducedMotion } = useMotionPreference()
+  const { isAuthenticated, citizenName, citizenEmail, signOut } = useSession()
+  const location = useLocation()
+  const navigate = useNavigate()
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false)
+  const lenisRef = useRef<Lenis | null>(null)
+
+  const workspaceLinks = [
+    { to: '/dashboard', label: t.nav.dashboard, icon: LayoutDashboard },
+    { to: '/schemes', label: t.nav.schemes, icon: Compass },
+    { to: '/eligibility', label: t.nav.eligibility, icon: Scale },
+    { to: '/documents', label: t.nav.documents, icon: FileCheck2 },
+    { to: '/assistant', label: t.nav.assistant, icon: Sparkles },
+    { to: '/journey', label: t.nav.journey, icon: MapIcon },
+    { to: '/settings', label: t.nav.settings, icon: Settings },
+  ]
+
+  useEffect(() => {
+    setMobileDrawerOpen(false)
+  }, [location.pathname])
+
+  useEffect(() => {
+    if (prefersReducedMotion) return
+    const lenis = new Lenis({ duration: 0.95, smoothWheel: true, touchMultiplier: 1.1 })
+    lenisRef.current = lenis
+    let rafId = 0
+    const loop = (time: number) => {
+      lenis.raf(time)
+      rafId = window.requestAnimationFrame(loop)
+    }
+    rafId = window.requestAnimationFrame(loop)
+    return () => {
+      window.cancelAnimationFrame(rafId)
+      lenis.destroy()
+      lenisRef.current = null
+    }
+  }, [prefersReducedMotion])
+
+  useEffect(() => {
+    if (lenisRef.current) {
+      lenisRef.current.scrollTo(0, { immediate: true })
+    } else {
+      window.scrollTo(0, 0)
+    }
+  }, [location.pathname])
+
+  useEffect(() => {
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setMobileDrawerOpen(false)
+    }
+    document.addEventListener('keydown', onEsc)
+    return () => document.removeEventListener('keydown', onEsc)
+  }, [])
+
+  const handleSignOut = async () => {
+    setMobileDrawerOpen(false)
+    await signOut()
+    navigate('/login')
+  }
+
+  const citizenLabel = citizenName || citizenEmail?.split('@')[0] || 'Guest Session'
+
+  const renderSidebarContent = () => (
+    <div className="flex h-full flex-col justify-between">
+      {/* Brand + Nav Links */}
+      <div className="space-y-6 p-5">
+        <div className="flex items-center justify-between gap-2">
+          <Link to="/" className="group flex items-center gap-2.5 text-[#F8FAFC]">
+            <IrisLogo size={32} surface="navy" className="shrink-0" />
+            <div>
+              <span className="block font-display text-sm font-bold tracking-[0.06em] text-[#F8FAFC]">
+                {t.brandName}
+              </span>
+              <span className="block text-xs text-[#F8FAFC]/55">Citizen Workspace</span>
+            </div>
+          </Link>
+        </div>
+
+        <nav aria-label="Workspace Navigation">
+          <ul className="space-y-1">
+            {workspaceLinks.map((item) => {
+              const Icon = item.icon
+              return (
+                <li key={item.to}>
+                  <NavLink
+                    to={item.to}
+                    className={({ isActive }) =>
+                      `flex min-h-[42px] items-center gap-3 rounded-xl px-3.5 py-2 text-sm font-medium transition-colors ${
+                        isActive
+                          ? 'bg-[#047857] font-semibold text-[#F8FAFC] shadow-xs'
+                          : 'text-[#F8FAFC]/75 hover:bg-[#F8FAFC]/[0.08] hover:text-[#F8FAFC]'
+                      }`
+                    }
+                  >
+                    <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
+                    <span className="truncate">{item.label}</span>
+                  </NavLink>
+                </li>
+              )
+            })}
+          </ul>
+        </nav>
+      </div>
+
+      {/* Lower Sculptural Iris Ambiance + Language + Auth Dock */}
+      <div className="relative flex flex-col justify-end overflow-hidden border-t border-[#F8FAFC]/10 px-5 pb-5 pt-4">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none mx-auto mb-3 hidden h-28 w-28 overflow-hidden rounded-full lg:block"
+        >
+          <img
+            src="/assets/visuals/sculptural-iris.webp"
+            alt=""
+            className="h-full w-full object-cover opacity-85 mix-blend-lighten"
+          />
+        </div>
+
+        {/* Language Segmented Pill */}
+        <div className="space-y-2">
+          <div className="flex items-center justify-between text-xs text-[#F8FAFC]/60">
+            <span className="inline-flex items-center gap-1.5">
+              <Globe className="h-3.5 w-3.5 text-[#047857]" aria-hidden="true" />
+              <span>Language</span>
+            </span>
+            <Link to="/" className="inline-flex items-center gap-1 text-[#F8FAFC]/70 hover:text-[#F8FAFC]">
+              <span>Home</span>
+              <ExternalLink className="h-3 w-3" aria-hidden="true" />
+            </Link>
+          </div>
+          <div className="grid grid-cols-3 gap-1 rounded-xl border border-[#F8FAFC]/15 bg-[#F8FAFC]/[0.04] p-1">
+            {LANGUAGE_TABS.map((tab) => (
+              <button
+                key={tab.code}
+                type="button"
+                onClick={() => setLanguage(tab.code)}
+                aria-label={`Switch workspace language to ${tab.label}`}
+                aria-pressed={language === tab.code}
+                className={`rounded-lg py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                  language === tab.code
+                    ? 'bg-[#047857] text-[#F8FAFC]'
+                    : 'text-[#F8FAFC]/75 hover:text-[#F8FAFC]'
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        {/* Session Footer */}
+        <div className="mt-3.5 flex items-center justify-between gap-2 border-t border-[#F8FAFC]/10 pt-3">
+          <div className="min-w-0">
+            <p className="truncate text-xs font-semibold text-[#F8FAFC]">{citizenLabel}</p>
+            <p className="text-xs text-[#F8FAFC]/55">
+              {isAuthenticated ? 'Authenticated RLS' : 'Public Guest Mode'}
+            </p>
+          </div>
+
+          {isAuthenticated ? (
+            <button
+              type="button"
+              onClick={() => void handleSignOut()}
+              aria-label="Sign out of JANASATHI AI"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#F8FAFC]/20 text-[#F8FAFC] transition-colors hover:border-[#047857] hover:bg-[#047857] cursor-pointer"
+            >
+              <LogOut className="h-4 w-4" aria-hidden="true" />
+            </button>
+          ) : (
+            <Link
+              to="/login"
+              className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-[#047857] px-3 text-xs font-semibold text-[#F8FAFC] transition-colors hover:bg-[#047857]/90"
+            >
+              <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{t.nav.login}</span>
+            </Link>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+
+  return (
+    <div className="flex min-h-screen flex-col bg-[#F8FAFC] text-[#0B1528] lg:flex-row">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-[#047857] focus:px-4 focus:py-2 focus:text-xs focus:font-bold focus:text-[#F8FAFC]"
+      >
+        Skip to workspace content
+      </a>
+
+      {/* Desktop Midnight Navy Navigation Sidebar */}
+      <aside
+        aria-label="Application Sidebar"
+        className="sticky top-0 hidden h-screen w-[256px] shrink-0 overflow-y-auto border-r border-[#F8FAFC]/10 bg-[#0B1528] text-[#F8FAFC] lg:block xl:w-[272px]"
+      >
+        {renderSidebarContent()}
+      </aside>
+
+      {/* Mobile & Tablet Top Header Bar */}
+      <header className="sticky top-0 z-40 flex h-16 items-center justify-between border-b border-[#F8FAFC]/10 bg-[#0B1528] px-4 text-[#F8FAFC] lg:hidden">
+        <Link to="/" className="flex items-center gap-2.5 text-[#F8FAFC]">
+          <IrisLogo size={28} surface="navy" />
+          <span className="font-display text-sm font-bold tracking-[0.06em]">{t.brandName}</span>
+        </Link>
+
+        <div className="flex items-center gap-2">
+          <div className="flex items-center rounded-lg border border-[#F8FAFC]/15 p-0.5">
+            {LANGUAGE_TABS.map((tab) => (
+              <button
+                key={tab.code}
+                type="button"
+                onClick={() => setLanguage(tab.code)}
+                aria-label={`Set language to ${tab.label}`}
+                className={`rounded-md px-2 py-1 text-xs font-semibold cursor-pointer ${
+                  language === tab.code ? 'bg-[#047857] text-[#F8FAFC]' : 'text-[#F8FAFC]/75'
+                }`}
+              >
+                {tab.short}
+              </button>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            onClick={() => setMobileDrawerOpen((prev) => !prev)}
+            aria-expanded={mobileDrawerOpen}
+            aria-label={mobileDrawerOpen ? 'Close workspace menu' : 'Open workspace menu'}
+            className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#F8FAFC]/20 text-[#F8FAFC] cursor-pointer"
+          >
+            {mobileDrawerOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+          </button>
+        </div>
+      </header>
+
+      {/* Mobile Slide-Over Midnight Navy Navigation Drawer */}
+      <AnimatePresence>
+        {mobileDrawerOpen && (
+          <div className="fixed inset-0 z-50 flex lg:hidden">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setMobileDrawerOpen(false)}
+              className="fixed inset-0 bg-[#0B1528]/60 backdrop-blur-xs"
+            />
+            <motion.aside
+              initial={{ x: '-100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '-100%' }}
+              transition={{ duration: 0.24, ease: 'easeOut' }}
+              className="relative z-10 h-full w-72 overflow-y-auto bg-[#0B1528] text-[#F8FAFC] shadow-2xl"
+            >
+              {renderSidebarContent()}
+            </motion.aside>
+          </div>
+        )}
+      </AnimatePresence>
+
+      {/* Main Spacious Porcelain Content Canvas */}
+      <div className="flex min-w-0 flex-1 flex-col bg-[#F8FAFC]">
+        <main id="main-content" className="flex-1">
+          <motion.div
+            key={location.pathname}
+            initial={prefersReducedMotion ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: prefersReducedMotion ? 0 : 0.22, ease: 'easeOut' }}
+          >
+            <Outlet />
+          </motion.div>
+        </main>
+
+        <footer className="border-t border-[#0B1528]/10 bg-[#F8FAFC] px-6 py-4 text-xs text-[#0B1528]/65 lg:px-10">
+          <div className="mx-auto flex max-w-[1440px] flex-wrap items-center justify-between gap-3">
+            <span>{t.footer.disclaimer}</span>
+            <div className="flex flex-wrap items-center gap-4">
+              <Link to="/about" className="font-medium hover:text-[#047857]">
+                {t.footer.about}
+              </Link>
+              <Link to="/privacy" className="font-medium hover:text-[#047857]">
+                {t.footer.privacy}
+              </Link>
+              <Link to="/" className="font-medium hover:text-[#047857]">
+                Public Home
+              </Link>
+            </div>
+          </div>
+        </footer>
+      </div>
+    </div>
+  )
+}

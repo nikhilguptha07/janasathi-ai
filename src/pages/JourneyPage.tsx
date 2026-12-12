@@ -62,8 +62,9 @@ export function JourneyPage() {
             : 'Guest milestones save in your browser without mandatory sign-in. Sign in anytime to synchronize checklist states across sessions.'}
         </PhaseNotice>
 
-        {/* Top Summary Navy Anchor Card */}
-        <EditorialCard surface="navy" className="space-y-5">
+        {/* Top Summary Navy Anchor Card + Architectural Pathway Art */}
+        <div className="grid gap-6 lg:grid-cols-12">
+          <EditorialCard surface="navy" className="space-y-5 lg:col-span-8">
           <div className="flex flex-wrap items-center justify-between gap-4">
             <div>
               <p className="text-xs font-semibold uppercase tracking-[0.14em] text-[#F8FAFC]/70">
@@ -109,6 +110,15 @@ export function JourneyPage() {
             </div>
           </div>
         </EditorialCard>
+
+        <div className="overflow-hidden rounded-2xl border border-[#0B1528]/12 bg-[#F8FAFC] lg:col-span-4">
+          <img
+            src="/assets/visuals/journey-pathway.webp"
+            alt="Four-stage application progression pathway"
+            className="h-full min-h-[200px] w-full object-cover"
+          />
+        </div>
+        </div>
 
         {/* Visual Vertical Connected Timeline */}
         <section aria-label="Application preparation stages" className="relative space-y-5">

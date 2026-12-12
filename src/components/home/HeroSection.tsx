@@ -1,31 +1,31 @@
-import { useEffect, useRef } from 'react'
-import { motion } from 'motion/react'
+import { useEffect, useRef, useState } from 'react'
+import { Link } from 'react-router-dom'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import { ArrowRight } from 'lucide-react'
+import { ArrowRight, CheckCircle2, FileWarning } from 'lucide-react'
 import { useLanguage, useMotionPreference } from '../../context/contextStore'
 import { MagneticButton } from '../ui/MagneticButton'
 
 gsap.registerPlugin(ScrollTrigger)
 
-function segmentUnits(text: string): string[] {
-  if (typeof Intl !== 'undefined' && 'Segmenter' in Intl) {
-    const segmenter = new Intl.Segmenter(undefined, { granularity: 'grapheme' })
-    return Array.from(segmenter.segment(text), (s) => s.segment)
-  }
-  return Array.from(text)
-}
+const INCOMING_DOCS = [
+  { id: 'in-1', title: 'Fee Reimbursement Circular', status: 'UNORGANIZED', pos: 'left-[2%] top-[12%] -rotate-6' },
+  { id: 'in-2', title: 'Income & Caste Rules', status: 'FRAGMENTED', pos: 'left-[6%] bottom-[16%] rotate-4' },
+] as const
 
-function splitEditorialTokens(text: string, isIndicScript: boolean): string[] {
-  if (isIndicScript) {
-    // Animate Indic scripts strictly at whole-word granularity to protect conjuncts and matras
-    return text.split(/(\s+)/)
-  }
-  return text.split(' ').flatMap((word, idx, arr) => {
-    const chars = segmentUnits(word)
-    return idx < arr.length - 1 ? [...chars, ' '] : chars
-  })
-}
+const EMERGING_GUIDANCE = [
+  { label: 'ELIGIBILITY CHECKED', detail: 'Rule-by-rule evaluation', pos: 'right-[4%] top-[10%]' },
+  { label: 'CHECKLIST READY', detail: 'Verified mandatory paperwork', pos: 'right-[1%] top-[36%]' },
+  { label: 'NEXT STEP CLEAR', detail: 'Priority portal actions', pos: 'right-[3%] bottom-[24%]' },
+  { label: 'APPLICATION GUIDANCE', detail: 'English, తెలుగు & हिन्दी', pos: 'right-[8%] bottom-[5%]' },
+] as const
+
+const HERO_CAPABILITY_STRIP = [
+  { code: '01', label: 'Verified Schemes', detail: '9 Central & AP records', to: '/schemes' },
+  { code: '02', label: 'Deterministic Eligibility', detail: 'No guessed approvals', to: '/eligibility' },
+  { code: '03', label: 'Document Readiness', detail: 'In-memory inspection', to: '/documents' },
+  { code: '04', label: 'Multilingual Copilot', detail: 'Grounded official sources', to: '/assistant' },
+] as const
 
 export function HeroSection() {
   const { language, t } = useLanguage()
@@ -33,10 +33,10 @@ export function HeroSection() {
   const sectionRef = useRef<HTMLElement | null>(null)
   const line1Ref = useRef<HTMLDivElement | null>(null)
   const line2Ref = useRef<HTMLDivElement | null>(null)
+  const stageRef = useRef<HTMLDivElement | null>(null)
+  const [parallax, setParallax] = useState({ x: 0, y: 0 })
 
   const isIndic = language === 'te' || language === 'hi'
-  const line1Tokens = splitEditorialTokens(t.hero.line1, isIndic)
-  const line2Tokens = splitEditorialTokens(t.hero.line2, isIndic)
 
   useEffect(() => {
     if (prefersReducedMotion) return
@@ -47,34 +47,21 @@ export function HeroSection() {
 
     const ctx = gsap.context(() => {
       gsap.fromTo(
-        line1El.querySelectorAll('.hero-token'),
-        { y: 36, opacity: 0 },
-        {
-          y: 0,
-          opacity: 1,
-          duration: 0.65,
-          stagger: isIndic ? 0.08 : 0.025,
-          ease: 'power3.out',
-        },
-      )
-
-      gsap.fromTo(
-        line2El.querySelectorAll('.hero-token'),
-        { y: 36, opacity: 0 },
+        '.hero-reveal-item',
+        { y: 26, opacity: 0 },
         {
           y: 0,
           opacity: 1,
           duration: 0.7,
-          delay: 0.22,
-          stagger: isIndic ? 0.08 : 0.025,
+          stagger: 0.09,
           ease: 'power3.out',
         },
       )
 
-      // Smooth reversible scroll-driven opposing split without empty dead zone
+      // Smooth reversible scroll-driven opposing horizontal motion
       gsap.to(line1El, {
-        x: '-18vw',
-        opacity: 0.2,
+        x: '-12vw',
+        opacity: 0.25,
         ease: 'none',
         scrollTrigger: {
           trigger: section,
@@ -86,8 +73,8 @@ export function HeroSection() {
       })
 
       gsap.to(line2El, {
-        x: '18vw',
-        opacity: 0.2,
+        x: '12vw',
+        opacity: 0.25,
         ease: 'none',
         scrollTrigger: {
           trigger: section,
@@ -97,96 +84,218 @@ export function HeroSection() {
           invalidateOnRefresh: true,
         },
       })
+
+      gsap.to(stageRef.current, {
+        scale: 1.06,
+        y: -24,
+        ease: 'none',
+        scrollTrigger: {
+          trigger: section,
+          start: 'top top',
+          end: 'bottom top',
+          scrub: 0.7,
+        },
+      })
     }, sectionRef)
 
     return () => ctx.revert()
-  }, [prefersReducedMotion, isIndic, language])
+  }, [prefersReducedMotion, language])
+
+  const handleMouseMove = (e: React.PointerEvent<HTMLElement>) => {
+    if (prefersReducedMotion || !sectionRef.current) return
+    const rect = sectionRef.current.getBoundingClientRect()
+    const x = ((e.clientX - rect.left) / rect.width - 0.5) * 2
+    const y = ((e.clientY - rect.top) / rect.height - 0.5) * 2
+    setParallax({ x, y })
+  }
 
   return (
     <section
       ref={sectionRef}
+      onPointerMove={handleMouseMove}
+      onPointerLeave={() => setParallax({ x: 0, y: 0 })}
       aria-label="JANASATHI AI Hero"
-      className="hairline-grid-dark relative flex min-h-[84vh] w-full flex-col justify-center overflow-hidden bg-[#0B1528] text-[#F8FAFC] sm:min-h-[88vh]"
+      className="relative flex min-h-[calc(100vh-4.25rem)] w-full flex-col justify-between overflow-hidden bg-[#0B1528] text-[#F8FAFC]"
     >
-      {/* Subtle architectural radial depth */}
+      {/* Ambient Radial Illumination behind Black Hole */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0"
         style={{
           background:
-            'radial-gradient(ellipse 68% 58% at 50% 42%, rgba(4, 120, 87, 0.14) 0%, rgba(11, 21, 40, 0) 72%)',
+            'radial-gradient(circle at 72% 45%, rgba(4, 120, 87, 0.22) 0%, rgba(11, 21, 40, 0.92) 48%, rgba(11, 21, 40, 1) 100%)',
         }}
       />
 
-      <div className="relative z-10 mx-auto w-full max-w-[1380px] px-4 py-16 sm:px-6 sm:py-20 lg:px-8">
-        <div className="mx-auto max-w-5xl text-center">
-          <h1
-            className={`font-display font-bold tracking-tight ${
-              isIndic
-                ? 'text-[clamp(2.35rem,6.4vw,5.4rem)] leading-[1.24]'
-                : 'text-[clamp(3.25rem,7.8vw,6.875rem)] leading-[1.03]'
-            }`}
-          >
-            <span className="sr-only">
-              {t.hero.line1} {t.hero.line2}
-            </span>
-
-            <div
-              ref={line1Ref}
-              aria-hidden="true"
-              className="will-change-transform select-none text-[#F8FAFC]"
+      <div className="relative z-10 mx-auto flex w-full max-w-[1440px] flex-1 items-center px-4 py-12 sm:px-6 lg:px-10 lg:py-16">
+        <div className="grid w-full items-center gap-10 lg:grid-cols-12 lg:gap-8">
+          {/* Left 45% (5 cols): Editorial Serif Headline & Primary Actions */}
+          <div className="space-y-6 lg:col-span-5">
+            <h1
+              className={`hero-reveal-item font-bold tracking-tight ${
+                isIndic
+                  ? 'font-display text-[clamp(2.4rem,4.6vw,4rem)] leading-[1.2]'
+                  : 'font-editorial text-[clamp(3.35rem,6.1vw,5.75rem)] leading-[0.98]'
+              }`}
             >
-              {line1Tokens.map((token, idx) => (
-                <span
-                  key={`l1-${idx}-${token}`}
-                  className="hero-token inline-block whitespace-pre"
-                >
-                  {token}
+              <div ref={line1Ref} className="will-change-transform text-[#F8FAFC]">
+                {t.hero.line1}
+              </div>
+
+              <div
+                ref={line2Ref}
+                className={`mt-1.5 will-change-transform sm:mt-2 ${
+                  isIndic ? '' : 'italic font-semibold'
+                }`}
+              >
+                <span className="inline-block border-b-[3px] border-[#047857] pb-1.5 text-[#F8FAFC]">
+                  {t.hero.line2}
                 </span>
-              ))}
-            </div>
+              </div>
+            </h1>
 
+            <p className="hero-reveal-item max-w-lg text-base leading-relaxed text-[#F8FAFC]/80 sm:text-[17px]">
+              {t.hero.supporting}
+            </p>
+
+            <div className="hero-reveal-item flex flex-wrap items-center gap-3.5 pt-2">
+              <MagneticButton to="/schemes" variant="primary" className="gap-2 px-6 py-3.5 text-sm">
+                <span>{t.hero.primaryCta}</span>
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </MagneticButton>
+
+              <MagneticButton to="/eligibility" variant="outline-dark" className="px-6 py-3.5 text-sm">
+                {t.hero.secondaryCta}
+              </MagneticButton>
+            </div>
+          </div>
+
+          {/* Right 55% (7 cols): Cinematic Emerald Black Hole + Incoming Docs + Emerging Guidance */}
+          <div className="hero-reveal-item relative lg:col-span-7">
             <div
-              ref={line2Ref}
-              aria-hidden="true"
-              className="mt-2 will-change-transform select-none text-[#F8FAFC] sm:mt-3"
+              ref={stageRef}
+              className="relative mx-auto aspect-[16/11] w-full max-w-[780px] overflow-hidden rounded-3xl border border-[#F8FAFC]/10 bg-[#0B1528] shadow-2xl"
+              style={{
+                transform: prefersReducedMotion
+                  ? undefined
+                  : `perspective(1200px) rotateY(${parallax.x * 2.5}deg) rotateX(${-parallax.y * 2}deg)`,
+                transition: 'transform 180ms ease-out',
+              }}
             >
-              <span className="inline-block border-b-[4px] border-[#047857] pb-2">
-                {line2Tokens.map((token, idx) => (
+              {/* High-resolution Emerald Black Hole Studio Visual */}
+              <img
+                src="/assets/visuals/emerald-black-hole.webp"
+                alt="Cinematic emerald gravitational black hole transforming citizen paperwork into clear guidance"
+                className="h-full w-full object-cover object-center opacity-95"
+                style={{
+                  transform: prefersReducedMotion
+                    ? undefined
+                    : `scale(1.06) translate(${parallax.x * -10}px, ${parallax.y * -8}px)`,
+                  transition: 'transform 220ms ease-out',
+                }}
+              />
+
+              {/* Dark gradient edge vignette for seamless typography contrast */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0"
+                style={{
+                  background:
+                    'linear-gradient(90deg, rgba(11,21,40,0.68) 0%, rgba(11,21,40,0.08) 42%, rgba(11,21,40,0.65) 100%)',
+                }}
+              />
+
+              {/* Floating Scattered Application Papers Moving Toward Black Hole */}
+              {INCOMING_DOCS.map((doc) => (
+                <div
+                  key={doc.id}
+                  aria-hidden="true"
+                  className={`hidden sm:block absolute w-44 rounded-xl border border-[#F8FAFC]/20 bg-[#F8FAFC]/95 p-3 text-[#0B1528] shadow-xl backdrop-blur-sm ${doc.pos}`}
+                  style={{
+                    transform: prefersReducedMotion
+                      ? undefined
+                      : `translate(${parallax.x * 14}px, ${parallax.y * 10}px)`,
+                    transition: 'transform 260ms ease-out',
+                  }}
+                >
+                  <div className="flex items-center justify-between gap-1.5">
+                    <span className="truncate text-xs font-bold text-[#0B1528]">{doc.title}</span>
+                    <FileWarning className="h-3.5 w-3.5 shrink-0 text-[#0B1528]/70" />
+                  </div>
+                  <div className="mt-1.5 h-1.5 w-4/5 rounded bg-[#0B1528]/20" />
+                  <span className="mt-2 inline-block rounded border border-dashed border-[#0B1528]/60 px-2 py-0.5 text-xs font-bold uppercase tracking-wider text-[#0B1528]">
+                    {doc.status}
+                  </span>
+                </div>
+              ))}
+
+              {/* Organized Guidance Panels Emerging Opposite Side */}
+              {EMERGING_GUIDANCE.map((card, i) => (
+                <div
+                  key={card.label}
+                  className={`hidden sm:flex absolute items-center gap-2.5 rounded-xl border border-[#047857]/75 bg-[#0B1528]/92 px-3.5 py-2.5 text-[#F8FAFC] shadow-xl backdrop-blur-md ${card.pos}`}
+                  style={{
+                    transform: prefersReducedMotion
+                      ? undefined
+                      : `translate(${parallax.x * (-12 - i * 2)}px, ${parallax.y * (-8 - i)}px)`,
+                    transition: 'transform 240ms ease-out',
+                  }}
+                >
+                  <span className="inline-flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-[#047857] text-[#F8FAFC]">
+                    <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                  </span>
+                  <div className="min-w-0">
+                    <p className="whitespace-nowrap text-xs font-bold tracking-wider text-[#F8FAFC]">
+                      {card.label}
+                    </p>
+                    <p className="whitespace-nowrap text-xs text-[#F8FAFC]/75">
+                      {card.detail}
+                    </p>
+                  </div>
+                </div>
+              ))}
+
+              {/* Mobile clean stacked guidance summary strip inside visual box */}
+              <div className="absolute inset-x-3 bottom-3 flex flex-wrap gap-1.5 sm:hidden">
+                {EMERGING_GUIDANCE.slice(0, 2).map((card) => (
                   <span
-                    key={`l2-${idx}-${token}`}
-                    className="hero-token inline-block whitespace-pre"
+                    key={card.label}
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#047857]/70 bg-[#0B1528]/90 px-2.5 py-1 text-xs font-semibold text-[#F8FAFC]"
                   >
-                    {token}
+                    <CheckCircle2 className="h-3 w-3 text-[#047857]" aria-hidden="true" />
+                    <span>{card.label}</span>
                   </span>
                 ))}
-              </span>
+              </div>
             </div>
-          </h1>
+          </div>
+        </div>
+      </div>
 
-          <motion.p
-            initial={prefersReducedMotion ? false : { opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.55, delay: 0.35 }}
-            className="mx-auto mt-8 max-w-2xl text-base leading-relaxed text-[#F8FAFC]/80 sm:text-lg"
-          >
-            {t.hero.supporting}
-          </motion.p>
-
-          <motion.div
-            initial={prefersReducedMotion ? false : { opacity: 0, y: 14 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.55, delay: 0.45 }}
-            className="mt-9 flex flex-wrap items-center justify-center gap-4"
-          >
-            <MagneticButton to="/schemes" variant="primary" className="gap-2 px-6 py-3.5 text-sm">
-              <span>{t.hero.primaryCta}</span>
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
-            </MagneticButton>
-            <MagneticButton to="/eligibility" variant="outline-dark" className="px-6 py-3.5 text-sm">
-              {t.hero.secondaryCta}
-            </MagneticButton>
-          </motion.div>
+      {/* Bottom Compact Four-Capability Strip (No Scroll Indicators) */}
+      <div className="relative z-10 border-t border-[#F8FAFC]/12 bg-[#0B1528]/90">
+        <div className="mx-auto grid max-w-[1440px] grid-cols-1 divide-y divide-[#F8FAFC]/10 sm:grid-cols-2 sm:divide-y-0 sm:divide-x lg:grid-cols-4">
+          {HERO_CAPABILITY_STRIP.map((cap) => (
+            <Link
+              key={cap.code}
+              to={cap.to}
+              className="group flex items-center justify-between gap-3 px-5 py-4 transition-colors hover:bg-[#F8FAFC]/[0.04] lg:px-7"
+            >
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <span className="font-mono text-xs font-bold text-[#047857]">{cap.code}</span>
+                  <p className="truncate font-display text-sm font-semibold text-[#F8FAFC] group-hover:underline group-hover:decoration-[#047857] group-hover:underline-offset-4">
+                    {cap.label}
+                  </p>
+                </div>
+                <p className="mt-0.5 truncate text-xs text-[#F8FAFC]/65">{cap.detail}</p>
+              </div>
+              <ArrowRight
+                className="h-4 w-4 shrink-0 text-[#F8FAFC]/50 transition-transform group-hover:translate-x-1 group-hover:text-[#047857]"
+                aria-hidden="true"
+              />
+            </Link>
+          ))}
         </div>
       </div>
     </section>

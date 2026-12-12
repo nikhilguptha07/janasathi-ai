@@ -26,19 +26,19 @@ export function PageShell({
     <div
       className={
         isLight
-          ? 'min-h-[calc(100vh-4.5rem)] bg-[#F8FAFC] text-[#0B1528]'
-          : 'min-h-[calc(100vh-4.5rem)] bg-[#0B1528] text-[#F8FAFC]'
+          ? 'min-h-full bg-[#F8FAFC] text-[#0B1528]'
+          : 'min-h-full bg-[#0B1528] text-[#F8FAFC]'
       }
     >
       <section
-        className={`relative overflow-hidden border-b pt-10 pb-8 sm:pt-12 sm:pb-10 ${
+        className={`relative border-b pt-7 pb-6 sm:pt-9 sm:pb-7 ${
           isLight
-            ? 'hairline-grid-light border-[#0B1528]/10 bg-[#F8FAFC]'
-            : 'hairline-grid-dark border-[#F8FAFC]/12 bg-[#0B1528]'
+            ? 'border-[#0B1528]/10 bg-[#F8FAFC]'
+            : 'border-[#F8FAFC]/12 bg-[#0B1528]'
         }`}
       >
-        <div className="mx-auto max-w-[1380px] px-4 sm:px-6 lg:px-8">
-          <div className="flex flex-wrap items-center gap-3">
+        <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10">
+          <div className="flex flex-wrap items-center gap-2.5">
             {isLight ? (
               <span className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.12em] text-[#047857]">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#047857]" aria-hidden="true" />
@@ -53,10 +53,10 @@ export function PageShell({
             {badge && <StatusBadge tone={isLight ? 'emerald' : 'navy'}>{badge}</StatusBadge>}
           </div>
 
-          <div className="mt-4 flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
+          <div className="mt-3 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
             <div className="max-w-3xl">
               <h1
-                className={`font-display text-3xl font-bold tracking-tight sm:text-4xl lg:text-[46px] lg:leading-[1.08] ${
+                className={`font-display text-3xl font-bold tracking-tight sm:text-4xl lg:text-[42px] lg:leading-[1.08] ${
                   isLight ? 'text-[#0B1528]' : 'text-[#F8FAFC]'
                 }`}
               >
@@ -64,7 +64,7 @@ export function PageShell({
               </h1>
 
               <p
-                className={`mt-3 text-base leading-relaxed sm:text-[17px] ${
+                className={`mt-2.5 text-sm leading-relaxed sm:text-base ${
                   isLight ? 'text-[#0B1528]/75' : 'text-[#F8FAFC]/80'
                 }`}
               >
@@ -77,7 +77,7 @@ export function PageShell({
         </div>
       </section>
 
-      <div className="mx-auto max-w-[1380px] px-4 py-8 sm:px-6 sm:py-10 lg:px-8 lg:py-12">
+      <div className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 sm:py-8 lg:px-10 lg:py-9">
         {children}
       </div>
     </div>

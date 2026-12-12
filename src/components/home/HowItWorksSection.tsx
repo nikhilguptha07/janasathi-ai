@@ -42,24 +42,35 @@ export function HowItWorksSection() {
       aria-label="How JANASATHI Works"
       className="border-t border-[#0B1528]/10 bg-[#F8FAFC] py-20 text-[#0B1528] sm:py-28"
     >
-      <div className="mx-auto max-w-[1380px] px-4 sm:px-6 lg:px-8">
-        <div className="flex flex-col justify-between gap-6 border-b border-[#0B1528]/12 pb-8 lg:flex-row lg:items-end">
-          <div className="max-w-2xl">
+      <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10">
+        {/* Top Architectural Illustration & Editorial Heading */}
+        <div className="grid items-center gap-10 border-b border-[#0B1528]/12 pb-12 lg:grid-cols-12">
+          <div className="lg:col-span-6">
+            <div className="overflow-hidden rounded-3xl border border-[#0B1528]/10 bg-[#F8FAFC] shadow-sm">
+              <img
+                src="/assets/visuals/journey-pathway.webp"
+                alt="Architectural illustration of four rising Porcelain steps with translucent Emerald glass archways"
+                className="aspect-[16/10] w-full object-cover"
+              />
+            </div>
+          </div>
+
+          <div className="space-y-4 lg:col-span-6">
             <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-[#047857]">
               <span className="h-1.5 w-1.5 rounded-full bg-[#047857]" aria-hidden="true" />
               How JANASATHI Works
             </p>
-            <h2 className="mt-3 font-display text-3xl font-bold tracking-tight text-[#0B1528] sm:text-4xl lg:text-[40px]">
+            <h2 className="font-editorial text-4xl font-bold tracking-tight text-[#0B1528] sm:text-5xl lg:leading-[1.06]">
               From search to submission readiness in four clear stages.
             </h2>
+            <p className="max-w-lg text-base leading-relaxed text-[#0B1528]/75">
+              Select any stage below to open the live module directly—built cleanly for first-time applicants and signed-in citizens alike.
+            </p>
           </div>
-          <p className="max-w-sm text-sm leading-relaxed text-[#0B1528]/70">
-            Select any stage to jump directly into the live tool—available to guests and signed-in citizens alike.
-          </p>
         </div>
 
+        {/* Four Interactive Steps */}
         <div className="relative mt-12">
-          {/* Desktop horizontal sequence line */}
           <div
             aria-hidden="true"
             className="pointer-events-none absolute left-8 right-8 top-8 hidden h-[2px] bg-[#0B1528]/12 lg:block"

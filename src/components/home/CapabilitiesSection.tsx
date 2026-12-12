@@ -10,7 +10,7 @@ const CAPABILITIES = [
     summary:
       'Search curated Central Government and Andhra Pradesh scholarship programmes backed by documented Ministry URLs and last-verified records.',
     detail:
-      'Structured summaries surface benefit amounts, region scope, and honest deadline confirmation without clutter.',
+      'Structured summaries surface verified benefit caps, region scope, and honest deadline confirmation without clutter.',
     route: '/schemes',
     cta: 'Open Scheme Explorer',
     icon: Compass,
@@ -64,52 +64,65 @@ export function CapabilitiesSection() {
       aria-label="Product Capabilities"
       className="border-t border-[#0B1528]/10 bg-[#F8FAFC] py-20 text-[#0B1528] sm:py-28"
     >
-      <div className="mx-auto max-w-[1380px] px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10">
         <div className="grid gap-12 lg:grid-cols-12 lg:gap-16">
-          {/* Left Sticky Editorial Anchor + Interactive Preview */}
+          {/* Left Sticky Editorial Anchor + Flowing Intelligence Waves Visual */}
           <div className="lg:col-span-5">
             <div className="lg:sticky lg:top-24">
               <p className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-[#047857]">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#047857]" aria-hidden="true" />
                 Product Capabilities
               </p>
-              <h2 className="mt-3 font-display text-3xl font-bold tracking-tight text-[#0B1528] sm:text-4xl lg:text-[42px] lg:leading-[1.12]">
-                Four tools built to turn policy text into next steps.
+              <h2 className="mt-3 font-editorial text-4xl font-bold tracking-tight text-[#0B1528] sm:text-5xl lg:leading-[1.06]">
+                Four tools turning policy text into action.
               </h2>
               <p className="mt-4 text-base leading-relaxed text-[#0B1528]/75">
-                Every workflow keeps official government requirements verifiable while reducing reading friction across languages.
+                Every workflow keeps official government requirements verifiable while removing reading friction across languages.
               </p>
 
-              {/* Selected Capability Interactive Preview Panel */}
-              <div className="mt-8 rounded-2xl border border-[#0B1528]/15 bg-[#0B1528] p-6 text-[#F8FAFC] shadow-lg">
-                <div className="flex items-center justify-between gap-3">
-                  <span className="inline-flex items-center gap-2 rounded-md bg-[#047857] px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-[#F8FAFC]">
-                    Module {active.num}
-                  </span>
-                  <ActiveIcon className="h-5 w-5 text-[#F8FAFC]/80" aria-hidden="true" />
-                </div>
+              {/* Active Module Preview Frame layered cleanly over Intelligence Waves Artwork */}
+              <div className="relative mt-8 overflow-hidden rounded-3xl border border-[#0B1528]/15 bg-[#0B1528] p-6 text-[#F8FAFC] shadow-xl">
+                <img
+                  src="/assets/visuals/intelligence-waves.webp"
+                  alt=""
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-30"
+                />
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 bg-[#0B1528]/75"
+                />
 
-                <h3 className="mt-4 font-display text-xl font-bold text-[#F8FAFC]">
-                  {active.title}
-                </h3>
-                <p className="mt-2 text-sm leading-relaxed text-[#F8FAFC]/80">
-                  {active.detail}
-                </p>
+                <div className="relative z-10">
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="inline-flex items-center gap-2 rounded-md bg-[#047857] px-2.5 py-1 text-xs font-bold uppercase tracking-wider text-[#F8FAFC]">
+                      Module {active.num}
+                    </span>
+                    <ActiveIcon className="h-5 w-5 text-[#F8FAFC]/85" aria-hidden="true" />
+                  </div>
 
-                <ul className="mt-5 space-y-2 border-t border-[#F8FAFC]/12 pt-4">
-                  {active.highlights.map((pt) => (
-                    <li key={pt} className="flex items-center gap-2.5 text-xs text-[#F8FAFC]/90">
-                      <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#047857]" aria-hidden="true" />
-                      <span>{pt}</span>
-                    </li>
-                  ))}
-                </ul>
+                  <h3 className="mt-4 font-display text-xl font-bold text-[#F8FAFC]">
+                    {active.title}
+                  </h3>
+                  <p className="mt-2 text-sm leading-relaxed text-[#F8FAFC]/85">
+                    {active.detail}
+                  </p>
 
-                <div className="mt-6">
-                  <MagneticButton to={active.route} variant="primary" className="gap-2 text-xs">
-                    <span>{active.cta}</span>
-                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-                  </MagneticButton>
+                  <ul className="mt-5 space-y-2 border-t border-[#F8FAFC]/15 pt-4">
+                    {active.highlights.map((pt) => (
+                      <li key={pt} className="flex items-center gap-2.5 text-xs text-[#F8FAFC]/90">
+                        <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#047857]" aria-hidden="true" />
+                        <span>{pt}</span>
+                      </li>
+                    ))}
+                  </ul>
+
+                  <div className="mt-6">
+                    <MagneticButton to={active.route} variant="primary" className="gap-2 text-xs">
+                      <span>{active.cta}</span>
+                      <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                    </MagneticButton>
+                  </div>
                 </div>
               </div>
             </div>
@@ -132,18 +145,16 @@ export function CapabilitiesSection() {
                   <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                     <div className="flex items-start gap-5">
                       <span
-                        className={`font-display text-2xl font-bold tabular-nums sm:text-3xl ${
+                        className={`font-editorial text-3xl font-bold tabular-nums sm:text-4xl ${
                           isSelected ? 'text-[#047857]' : 'text-[#0B1528]/35'
                         }`}
                       >
                         {item.num}
                       </span>
                       <div className="max-w-xl">
-                        <div className="flex items-center gap-2.5">
-                          <h3 className="font-display text-xl font-bold text-[#0B1528] sm:text-2xl">
-                            {item.title}
-                          </h3>
-                        </div>
+                        <h3 className="font-display text-xl font-bold text-[#0B1528] sm:text-2xl">
+                          {item.title}
+                        </h3>
                         <p className="mt-2.5 text-sm leading-relaxed text-[#0B1528]/75 sm:text-base">
                           {item.summary}
                         </p>

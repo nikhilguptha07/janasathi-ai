@@ -7,10 +7,12 @@ import { IrisFlowerAssembly } from './IrisFlowerAssembly'
 gsap.registerPlugin(ScrollTrigger)
 
 export function PurposeSection() {
-  const { t } = useLanguage()
+  const { language, t } = useLanguage()
   const { prefersReducedMotion } = useMotionPreference()
   const sectionRef = useRef<HTMLElement | null>(null)
   const [assemblyProgress, setAssemblyProgress] = useState(0)
+
+  const isIndic = language === 'te' || language === 'hi'
 
   useEffect(() => {
     if (prefersReducedMotion) {
@@ -41,9 +43,9 @@ export function PurposeSection() {
     <section
       ref={sectionRef}
       aria-label="Intelligence With Purpose"
-      className="hairline-grid-dark relative overflow-hidden border-t border-[#F8FAFC]/10 bg-[#0B1528] py-20 text-[#F8FAFC] sm:py-28"
+      className="relative overflow-hidden border-t border-[#F8FAFC]/10 bg-[#0B1528] py-20 text-[#F8FAFC] sm:py-28"
     >
-      <div className="mx-auto max-w-[1380px] px-4 sm:px-6 lg:px-8">
+      <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10">
         <div className="grid items-center gap-12 lg:grid-cols-12 lg:gap-16">
           {/* Left Narrative */}
           <div className="space-y-6 lg:col-span-6">
@@ -53,7 +55,13 @@ export function PurposeSection() {
                 {cleanEyebrow}
               </span>
 
-              <h2 className="mt-4 font-display text-3xl font-bold tracking-tight text-[#F8FAFC] sm:text-4xl lg:text-[44px] lg:leading-[1.1]">
+              <h2
+                className={`mt-4 font-bold tracking-tight text-[#F8FAFC] ${
+                  isIndic
+                    ? 'font-display text-3xl sm:text-4xl'
+                    : 'font-editorial text-4xl sm:text-5xl lg:text-[54px] lg:leading-[1.06]'
+                }`}
+              >
                 {t.purpose.heading}
               </h2>
 
@@ -78,8 +86,8 @@ export function PurposeSection() {
             </div>
           </div>
 
-          {/* Right: 3D Assembling Emerald & Porcelain Iris */}
-          <div className="lg:col-span-6">
+          {/* Right: Interactive 3D Assembling Iris + Sculptural Glass Aura */}
+          <div className="relative lg:col-span-6">
             <IrisFlowerAssembly progress={assemblyProgress} />
           </div>
         </div>

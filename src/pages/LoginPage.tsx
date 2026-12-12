@@ -86,26 +86,29 @@ export function LoginPage() {
         />
 
         <div className="relative z-10">
-          <Link to="/" className="inline-flex items-center gap-2.5 text-[#F8FAFC]">
+          <Link to="/" className="inline-flex items-center gap-2.5 text-[#F8FAFC] lg:hidden">
             <IrisLogo size={36} variant="navy" />
             <span className="font-display text-sm font-bold tracking-[0.08em]">JANASATHI AI</span>
           </Link>
 
-          <div className="mt-8 hidden lg:flex lg:justify-center lg:py-6">
-            <div className="relative flex h-56 w-56 items-center justify-center rounded-full border border-[#047857]/45 bg-[#0B1528]/80 shadow-[0_0_60px_rgba(4,120,87,0.2)]">
+          <div className="mt-8 hidden lg:flex lg:justify-center lg:py-4">
+            <div className="relative flex h-64 w-64 items-center justify-center overflow-hidden rounded-full border border-[#047857]/45 bg-[#0B1528] shadow-[0_0_70px_rgba(4,120,87,0.28)]">
               <div
-                className={`absolute inset-3 rounded-full border border-dashed border-[#F8FAFC]/25 ${
-                  prefersReducedMotion ? '' : 'animate-[spin_32s_linear_infinite]'
+                className={`pointer-events-none absolute inset-2 z-10 rounded-full border border-dashed border-[#F8FAFC]/25 ${
+                  prefersReducedMotion ? '' : 'animate-[spin_36s_linear_infinite]'
                 }`}
               />
-              <div className="absolute inset-8 rounded-full border border-[#047857]/60" />
-              <IrisLogo size={92} variant="navy" />
+              <img
+                src="/assets/visuals/sculptural-iris.webp"
+                alt="JANASATHI AI sculptural translucent emerald iris artwork"
+                className="h-full w-full scale-105 object-cover"
+              />
             </div>
           </div>
 
           <div className="mt-6 lg:mt-4">
             <StatusBadge tone="emerald">Citizen Portal Access</StatusBadge>
-            <h1 className="mt-4 font-display text-3xl font-bold leading-tight text-[#F8FAFC] sm:text-4xl">
+            <h1 className="mt-4 font-editorial text-4xl font-bold leading-tight text-[#F8FAFC] sm:text-5xl">
               Discover opportunities tailored to your profile.
             </h1>
             <p className="mt-3 text-sm leading-relaxed text-[#F8FAFC]/75 sm:text-base">

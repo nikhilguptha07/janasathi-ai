@@ -15,9 +15,10 @@ const RIBBONS = [
 ]
 
 export function NextStepSection() {
-  const { t } = useLanguage()
+  const { language, t } = useLanguage()
   const { prefersReducedMotion } = useMotionPreference()
   const sectionRef = useRef<HTMLElement | null>(null)
+  const isIndic = language === 'te' || language === 'hi'
 
   useEffect(() => {
     if (prefersReducedMotion) return
@@ -54,7 +55,7 @@ export function NextStepSection() {
       aria-label="Your Next Step"
       className="relative flex min-h-[72vh] w-full flex-col justify-center overflow-hidden border-t border-[#F8FAFC]/10 bg-[#0B1528] py-28 text-[#F8FAFC] sm:min-h-[78vh] sm:py-36"
     >
-      {/* Peripheral Diagonal Ribbons placed cleanly above & below center */}
+      {/* Parallel Non-Crossing Diagonal Ribbons */}
       {RIBBONS.map((ribbon, idx) => {
         const repeatedText = Array.from({ length: 12 }, () => ribbon.word).join('   •   ')
         return (
@@ -82,7 +83,13 @@ export function NextStepSection() {
             Begin With Confidence
           </p>
 
-          <h2 className="mt-5 font-display text-3xl font-bold tracking-tight text-[#F8FAFC] sm:text-5xl">
+          <h2
+            className={`mt-5 font-bold tracking-tight text-[#F8FAFC] ${
+              isIndic
+                ? 'font-display text-3xl sm:text-5xl'
+                : 'font-editorial text-4xl sm:text-6xl'
+            }`}
+          >
             {t.nextStep.heading}
           </h2>
 

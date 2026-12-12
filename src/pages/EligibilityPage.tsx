@@ -444,15 +444,18 @@ export function EligibilityPage() {
               </button>
             </div>
 
-            {/* Step Progress Track */}
+            {/* Connected Four-Step Progress Track */}
             <div className="space-y-3">
-              <div className="h-2 w-full overflow-hidden rounded-full bg-[#0B1528]/10">
+              <div className="relative flex items-center justify-between px-2">
                 <div
-                  style={{ width: `${stepProgressPct}%` }}
-                  className="h-full rounded-full bg-[#047857] transition-all duration-300"
+                  aria-hidden="true"
+                  className="absolute left-5 right-5 top-4 h-0.5 bg-[#0B1528]/15"
                 />
-              </div>
-              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-2">
+                <div
+                  aria-hidden="true"
+                  style={{ width: `calc(${((currentStep) / (WIZARD_STEPS.length - 1)) * 100}% - 1.25rem)` }}
+                  className="absolute left-5 top-4 h-0.5 bg-[#047857] transition-all duration-300"
+                />
                 {WIZARD_STEPS.map((st) => {
                   const active = currentStep === st.id
                   const done = st.id < currentStep
@@ -461,21 +464,33 @@ export function EligibilityPage() {
                       key={st.id}
                       type="button"
                       onClick={() => setCurrentStep(st.id)}
-                      className={`flex items-center gap-2 rounded-xl border px-3 py-2 text-left text-xs font-bold transition-colors cursor-pointer ${
-                        active
-                          ? 'border-[#047857] bg-[#047857] text-[#F8FAFC]'
-                          : done
-                            ? 'border-[#047857]/35 bg-[#047857]/[0.08] text-[#0B1528]'
-                            : 'border-[#0B1528]/15 bg-[#F8FAFC] text-[#0B1528]/75 hover:border-[#047857]'
-                      }`}
+                      aria-label={`Step ${st.id + 1}: ${st.label}`}
+                      aria-current={active ? 'step' : undefined}
+                      className="relative z-10 flex flex-col items-center gap-1.5 cursor-pointer"
                     >
-                      <span className={active ? 'text-[#F8FAFC]' : 'text-[#047857]'}>
+                      <span
+                        className={`flex h-8 w-8 items-center justify-center rounded-full border-2 text-xs font-bold transition-colors ${
+                          active
+                            ? 'border-[#047857] bg-[#047857] text-[#F8FAFC]'
+                            : done
+                              ? 'border-[#047857] bg-[#F8FAFC] text-[#047857]'
+                              : 'border-[#0B1528]/20 bg-[#F8FAFC] text-[#0B1528]/60 hover:border-[#047857]'
+                        }`}
+                      >
                         {st.code}
                       </span>
-                      <span className="truncate">{st.label}</span>
                     </button>
                   )
                 })}
+              </div>
+
+              <div className="flex items-center justify-between rounded-xl border border-[#0B1528]/10 bg-[#0B1528]/[0.03] px-3.5 py-2 text-xs">
+                <span className="font-semibold text-[#0B1528]">
+                  Step {WIZARD_STEPS[currentStep]?.code}: {WIZARD_STEPS[currentStep]?.label}
+                </span>
+                <span className="font-mono text-xs text-[#047857]">
+                  {Math.round(stepProgressPct)}%
+                </span>
               </div>
             </div>
 
