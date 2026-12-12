@@ -280,7 +280,7 @@ export function SchemesPage() {
                 <EditorialCard
                   key={scheme.id}
                   surface="porcelain"
-                  className="flex flex-col justify-between transition-all duration-200 hover:border-[#047857] hover:shadow-md"
+                  className="group flex flex-col justify-between transition-all duration-200 hover:-translate-y-0.5 hover:border-[#047857] hover:shadow-md"
                 >
                   <div className="space-y-3.5">
                     <div className="flex items-start justify-between gap-2">
@@ -319,7 +319,7 @@ export function SchemesPage() {
                         type="button"
                         onClick={() => void toggleSavedScheme(scheme.slug, scheme.id)}
                         aria-label={isSaved ? `Remove ${scheme.title} from saved schemes` : `Save ${scheme.title}`}
-                        className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border transition-colors cursor-pointer ${
+                        className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border transition-all duration-150 active:scale-95 cursor-pointer ${
                           isSaved
                             ? 'border-[#047857] bg-[#047857] text-[#F8FAFC]'
                             : 'border-[#0B1528]/15 text-[#0B1528]/70 hover:border-[#047857] hover:text-[#047857]'

@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
+import { motion } from 'motion/react'
 import {
+  ArrowUpRight,
   CheckCircle2,
   Cpu,
   ExternalLink,
@@ -10,6 +12,7 @@ import {
   SlidersHorizontal,
   Sparkles,
 } from 'lucide-react'
+import { IrisLogo } from '../components/brand/IrisLogo'
 import { FormattedProse } from '../components/ui/FormattedProse'
 import { StatusBadge } from '../components/ui/StatusBadge'
 import { useLanguage, useMotionPreference, useSession } from '../context/contextStore'
@@ -315,30 +318,39 @@ export function AssistantPage() {
         <div className="mx-auto max-w-4xl space-y-6">
           {renderedThread.map((msg) => {
             const isCitizen = msg.role === 'citizen'
+            const isWelcome = msg.id === 'welcome-entry'
             return (
-              <div
+              <motion.div
                 key={msg.id}
+                initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: prefersReducedMotion ? 0 : 0.24, ease: 'easeOut' }}
                 className={`flex flex-col ${isCitizen ? 'items-end' : 'items-start'}`}
               >
                 <div
                   className={`rounded-2xl p-5 sm:p-6 ${
                     isCitizen
                       ? 'max-w-[90%] bg-[#0B1528] text-[#F8FAFC] shadow-sm sm:max-w-[78%]'
-                      : 'w-full border border-[#0B1528]/12 bg-[#F8FAFC] text-[#0B1528] shadow-xs'
+                      : isWelcome
+                        ? 'w-full border border-[#0B1528]/10 bg-[#0B1528]/[0.025] text-[#0B1528]'
+                        : 'w-full border border-[#0B1528]/12 border-l-4 border-l-[#047857] bg-[#F8FAFC] text-[#0B1528] shadow-xs'
                   }`}
                 >
                   {!isCitizen && (
                     <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[#0B1528]/10 pb-2.5">
-                      <StatusBadge
-                        tone={
-                          msg.engine === 'gemini-via-fastapi' ||
-                          msg.engine === 'adaption-ai-via-fastapi'
-                            ? 'emerald'
-                            : 'navy'
-                        }
-                      >
-                        {msg.modelUsed || 'Verified Registry Grounded'}
-                      </StatusBadge>
+                      <div className="flex items-center gap-2.5">
+                        {isWelcome && <IrisLogo size={22} surface="porcelain" />}
+                        <StatusBadge
+                          tone={
+                            msg.engine === 'gemini-via-fastapi' ||
+                            msg.engine === 'adaption-ai-via-fastapi'
+                              ? 'emerald'
+                              : 'navy'
+                          }
+                        >
+                          {msg.modelUsed || 'Verified Registry Grounded'}
+                        </StatusBadge>
+                      </div>
                       <span className="text-xs text-[#0B1528]/60">{msg.timestamp}</span>
                     </div>
                   )}
@@ -348,11 +360,11 @@ export function AssistantPage() {
                       {msg.content}
                     </p>
                   ) : (
-                    <FormattedProse text={msg.content} className="text-[15px] text-[#0B1528]/90" />
+                    <FormattedProse text={msg.content} className="text-[15px] leading-relaxed text-[#0B1528]/90" />
                   )}
 
                   {!isCitizen && msg.providerNotice && (
-                    <p className="mt-3 rounded-xl border border-dashed border-[#0B1528]/30 bg-[#0B1528]/[0.04] px-3.5 py-2 text-xs text-[#0B1528]">
+                    <p className="mt-3 rounded-xl border border-dashed border-[#0B1528]/25 bg-[#0B1528]/[0.04] px-3.5 py-2 text-xs text-[#0B1528]">
                       {msg.providerNotice}
                     </p>
                   )}
@@ -370,7 +382,7 @@ export function AssistantPage() {
                   )}
 
                   {!isCitizen && msg.actionSteps && msg.actionSteps.length > 0 && (
-                    <div className="mt-4 border-t border-[#0B1528]/10 pt-3">
+                    <div className="mt-4 rounded-xl border border-[#0B1528]/10 bg-[#0B1528]/[0.02] p-4">
                       <p className="flex items-center gap-1.5 text-xs font-bold text-[#047857]">
                         <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
                         <span>{t.assistantPage.actionStepsHeading}</span>
@@ -395,7 +407,7 @@ export function AssistantPage() {
                         {msg.citations.map((cit) => (
                           <div
                             key={`${cit.slug}-${cit.official_page_url}`}
-                            className="flex items-center justify-between gap-2 rounded-xl border border-[#0B1528]/15 bg-[#F8FAFC] px-3.5 py-2.5 text-xs"
+                            className="flex items-center justify-between gap-2 rounded-xl border border-[#0B1528]/15 bg-[#F8FAFC] px-3.5 py-2.5 text-xs transition-colors hover:border-[#047857]"
                           >
                             <Link
                               to={`/schemes/${cit.slug}`}
@@ -418,7 +430,7 @@ export function AssistantPage() {
                     </div>
                   )}
                 </div>
-              </div>
+              </motion.div>
             )
           })}
 
@@ -434,9 +446,13 @@ export function AssistantPage() {
                     key={prompt}
                     type="button"
                     onClick={() => void submitPrompt(prompt)}
-                    className="rounded-2xl border border-[#0B1528]/15 bg-[#F8FAFC] p-4 text-left text-sm font-medium leading-relaxed text-[#0B1528] transition-colors hover:border-[#047857] hover:bg-[#047857]/[0.05] cursor-pointer"
+                    className="group flex flex-col justify-between gap-3 rounded-2xl border border-[#0B1528]/15 bg-[#F8FAFC] p-4 text-left text-sm font-medium leading-relaxed text-[#0B1528] transition-all duration-150 hover:-translate-y-0.5 hover:border-[#047857] hover:bg-[#047857]/[0.05] hover:shadow-xs cursor-pointer"
                   >
-                    {prompt}
+                    <span>{prompt}</span>
+                    <span className="inline-flex items-center gap-1 text-xs font-semibold text-[#047857]">
+                      <span>Ask Assistant</span>
+                      <ArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
+                    </span>
                   </button>
                 ))}
               </div>
@@ -444,9 +460,13 @@ export function AssistantPage() {
           )}
 
           {isLoading && (
-            <div className="flex items-center gap-3 rounded-2xl border border-[#0B1528]/12 bg-[#F8FAFC] px-5 py-3.5 text-sm font-medium text-[#0B1528]">
-              <span className="h-2.5 w-2.5 animate-pulse rounded-full bg-[#047857]" />
-              <span>Retrieving verified scheme records and generating response...</span>
+            <div className="flex items-center gap-3 rounded-2xl border border-[#047857]/30 bg-[#047857]/[0.04] px-5 py-3.5 text-sm font-medium text-[#0B1528]">
+              <span className="flex items-center gap-1" aria-hidden="true">
+                <span className={`h-2 w-2 rounded-full bg-[#047857] ${prefersReducedMotion ? '' : 'animate-bounce [animation-delay:0ms]'}`} />
+                <span className={`h-2 w-2 rounded-full bg-[#047857] ${prefersReducedMotion ? '' : 'animate-bounce [animation-delay:120ms]'}`} />
+                <span className={`h-2 w-2 rounded-full bg-[#047857] ${prefersReducedMotion ? '' : 'animate-bounce [animation-delay:240ms]'}`} />
+              </span>
+              <span>Retrieving verified scheme records and drafting grounded reply...</span>
             </div>
           )}
 

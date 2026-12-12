@@ -152,36 +152,38 @@ export function GovernmentIntelligenceSection() {
             </div>
           </div>
 
-          {/* Right: Enlarged Frameless Circular Sculptural Intelligence Sphere */}
+          {/* Right: Frameless Porcelain Crystalline Intelligence Core on Seamless Canvas */}
           <div className="lg:col-span-6">
             <div
               ref={coreWrapRef}
               onPointerMove={handleCorePointer}
               onPointerLeave={() => setCursorTilt({ x: 0, y: 0 })}
-              className="relative mx-auto aspect-square w-full max-w-[540px]"
+              className="relative mx-auto aspect-square w-full max-w-[560px]"
               style={{
                 transform: prefersReducedMotion
                   ? undefined
-                  : `perspective(1000px) rotateY(${cursorTilt.x * 4}deg) rotateX(${-cursorTilt.y * 4}deg)`,
+                  : `perspective(1000px) rotateY(${cursorTilt.x * 4.5}deg) rotateX(${-cursorTilt.y * 4.5}deg)`,
                 transition: 'transform 180ms ease-out',
               }}
             >
-              <img
-                src="/assets/visuals/ai-intelligence-core.webp"
-                alt="Enlarged 3D crystalline geodesic AI intelligence core"
-                className="h-full w-full rounded-full object-cover object-center shadow-2xl"
-                style={{
-                  WebkitMaskImage:
-                    'radial-gradient(circle, black 56%, rgba(0,0,0,0.9) 70%, transparent 98%)',
-                  maskImage:
-                    'radial-gradient(circle, black 56%, rgba(0,0,0,0.9) 70%, transparent 98%)',
-                }}
-              />
               <div
                 aria-hidden="true"
-                className={`pointer-events-none absolute inset-4 rounded-full border border-[#047857]/35 ${
-                  prefersReducedMotion ? '' : 'animate-[spin_42s_linear_infinite]'
-                }`}
+                className="pointer-events-none absolute inset-10 rounded-full opacity-55"
+                style={{
+                  background:
+                    'radial-gradient(circle, rgba(4, 120, 87, 0.14) 0%, rgba(248, 250, 252, 0) 68%)',
+                }}
+              />
+              <img
+                src="/assets/visuals/ai-intelligence-core.webp"
+                alt="Faceted crystalline AI intelligence core with emerald internal pathways and navy gimbal rings"
+                className="relative z-10 h-full w-full object-contain brightness-[1.03] contrast-[1.02] mix-blend-multiply"
+                style={{
+                  WebkitMaskImage:
+                    'radial-gradient(circle, black 50%, rgba(0,0,0,0.68) 64%, transparent 78%)',
+                  maskImage:
+                    'radial-gradient(circle, black 50%, rgba(0,0,0,0.68) 64%, transparent 78%)',
+                }}
               />
             </div>
           </div>

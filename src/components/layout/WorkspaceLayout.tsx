@@ -116,15 +116,27 @@ export function WorkspaceLayout() {
                   <NavLink
                     to={item.to}
                     className={({ isActive }) =>
-                      `flex min-h-[44px] items-center gap-3.5 rounded-xl px-4 py-2.5 text-[15px] font-medium transition-colors ${
+                      `relative flex min-h-[44px] items-center gap-3.5 overflow-hidden rounded-xl px-4 py-2.5 text-[15px] font-medium transition-colors ${
                         isActive
-                          ? 'bg-[#047857] font-semibold text-[#F8FAFC] shadow-xs'
+                          ? 'font-semibold text-[#F8FAFC]'
                           : 'text-[#F8FAFC]/80 hover:bg-[#F8FAFC]/[0.08] hover:text-[#F8FAFC]'
                       }`
                     }
                   >
-                    <Icon className="h-[18px] w-[18px] shrink-0" aria-hidden="true" />
-                    <span className="truncate">{item.label}</span>
+                    {({ isActive }) => (
+                      <>
+                        {isActive && (
+                          <motion.span
+                            layoutId={prefersReducedMotion ? undefined : 'workspace-sidebar-active'}
+                            transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                            aria-hidden="true"
+                            className="absolute inset-0 rounded-xl bg-[#047857]"
+                          />
+                        )}
+                        <Icon className="relative z-10 h-[18px] w-[18px] shrink-0" aria-hidden="true" />
+                        <span className="relative z-10 truncate">{item.label}</span>
+                      </>
+                    )}
                   </NavLink>
                 </li>
               )
@@ -133,16 +145,20 @@ export function WorkspaceLayout() {
         </nav>
       </div>
 
-      {/* Lower Sculptural Iris Artwork + Language + Auth Dock */}
+      {/* Lower Subordinate Sculptural Iris Artwork + Language + Auth Dock */}
       <div className="relative flex flex-col justify-end overflow-hidden border-t border-[#F8FAFC]/10 px-5 pb-5 pt-4">
         <div
           aria-hidden="true"
-          className="pointer-events-none mx-auto mb-3 hidden h-28 w-28 overflow-hidden rounded-full lg:block"
+          className="pointer-events-none mx-auto mb-2.5 hidden h-24 w-24 overflow-hidden lg:block"
         >
           <img
             src="/assets/visuals/sculptural-iris.webp"
             alt=""
-            className="h-full w-full object-cover opacity-90 mix-blend-lighten"
+            className="h-full w-full object-contain opacity-75 mix-blend-lighten"
+            style={{
+              WebkitMaskImage: 'radial-gradient(circle, black 48%, transparent 86%)',
+              maskImage: 'radial-gradient(circle, black 48%, transparent 86%)',
+            }}
           />
         </div>
 
@@ -217,10 +233,10 @@ export function WorkspaceLayout() {
         Skip to workspace content
       </a>
 
-      {/* Desktop Midnight Navy Sidebar */}
+      {/* Desktop Midnight Navy Sidebar (Compact Footprint Preserving Workspace Width) */}
       <aside
         aria-label="Application Sidebar"
-        className="sticky top-0 hidden h-screen w-[256px] shrink-0 overflow-y-auto border-r border-[#F8FAFC]/10 bg-[#0B1528] text-[#F8FAFC] lg:block xl:w-[272px]"
+        className="sticky top-0 hidden h-screen w-[240px] shrink-0 overflow-y-auto border-r border-[#F8FAFC]/10 bg-[#0B1528] text-[#F8FAFC] lg:block xl:w-[252px]"
       >
         {renderSidebarContent()}
       </aside>

@@ -1,201 +1,152 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { Canvas, useFrame } from '@react-three/fiber'
-import * as THREE from 'three'
+import { useState } from 'react'
 import { useMotionPreference } from '../../context/contextStore'
 
-interface PetalDef {
-  angle: number
-  isOuter: boolean
-  startOffset: [number, number, number]
-  startRotation: [number, number, number]
+interface SculptedPetalLayer {
+  id: string
+  // Radial mask focal region exposing that anatomical iris petal cleanly from sculptural-iris.webp
+  mask: string
+  startX: number
+  startY: number
+  startRot: number
+  startScale: number
 }
 
-const IRIS_PETALS: readonly PetalDef[] = [
-  { angle: Math.PI / 6, isOuter: false, startOffset: [-2.2, 1.8, -0.8], startRotation: [0.5, -0.4, 0.8] },
-  { angle: (5 * Math.PI) / 6, isOuter: false, startOffset: [2.3, 1.6, -0.7], startRotation: [-0.4, 0.5, -0.7] },
-  { angle: (3 * Math.PI) / 2, isOuter: false, startOffset: [0.1, 2.2, 1.4], startRotation: [0.7, 0.2, 0.4] },
-  { angle: Math.PI / 2, isOuter: true, startOffset: [0.0, -2.1, -1.3], startRotation: [-0.6, 0.3, -0.8] },
-  { angle: (7 * Math.PI) / 6, isOuter: true, startOffset: [-2.4, -1.6, 1.2], startRotation: [0.4, -0.6, 0.6] },
-  { angle: (11 * Math.PI) / 6, isOuter: true, startOffset: [2.4, -1.5, 1.1], startRotation: [-0.5, 0.4, -0.5] },
+const PETAL_LAYERS: readonly SculptedPetalLayer[] = [
+  {
+    id: 'std-left',
+    mask: 'radial-gradient(ellipse 30% 34% at 39% 35%, black 38%, transparent 86%)',
+    startX: -88,
+    startY: -62,
+    startRot: -22,
+    startScale: 0.84,
+  },
+  {
+    id: 'std-center',
+    mask: 'radial-gradient(ellipse 30% 36% at 50% 28%, black 38%, transparent 86%)',
+    startX: 0,
+    startY: -88,
+    startRot: 4,
+    startScale: 0.86,
+  },
+  {
+    id: 'std-right',
+    mask: 'radial-gradient(ellipse 30% 34% at 62% 35%, black 38%, transparent 86%)',
+    startX: 88,
+    startY: -62,
+    startRot: 22,
+    startScale: 0.84,
+  },
+  {
+    id: 'fall-left',
+    mask: 'radial-gradient(ellipse 32% 28% at 28% 62%, black 38%, transparent 86%)',
+    startX: -102,
+    startY: 54,
+    startRot: -28,
+    startScale: 0.82,
+  },
+  {
+    id: 'fall-center',
+    mask: 'radial-gradient(ellipse 32% 34% at 50% 72%, black 42%, transparent 86%)',
+    startX: 0,
+    startY: 96,
+    startRot: 8,
+    startScale: 0.84,
+  },
+  {
+    id: 'fall-right',
+    mask: 'radial-gradient(ellipse 32% 28% at 74% 62%, black 38%, transparent 86%)',
+    startX: 102,
+    startY: 54,
+    startRot: 28,
+    startScale: 0.82,
+  },
 ]
 
-function createIrisPetalGeometry(isOuter: boolean): THREE.ExtrudeGeometry {
-  const shape = new THREE.Shape()
-  const scale = isOuter ? 1.0 : 0.78
-  shape.moveTo(0, 0)
-  shape.bezierCurveTo(0.42 * scale, 0.36 * scale, 0.78 * scale, 0.96 * scale, 0.52 * scale, 1.64 * scale)
-  shape.bezierCurveTo(0.28 * scale, 2.1 * scale, 0.08 * scale, 2.28 * scale, 0, 2.34 * scale)
-  shape.bezierCurveTo(-0.08 * scale, 2.28 * scale, -0.28 * scale, 2.1 * scale, -0.52 * scale, 1.64 * scale)
-  shape.bezierCurveTo(-0.78 * scale, 0.96 * scale, -0.42 * scale, 0.36 * scale, 0, 0)
-
-  return new THREE.ExtrudeGeometry(shape, {
-    depth: 0.06,
-    bevelEnabled: true,
-    bevelThickness: 0.025,
-    bevelSize: 0.025,
-    bevelSegments: 4,
-    curveSegments: 24,
-  })
-}
-
-function IrisFlowerGroup({
-  progress,
-  reducedMotion,
-}: {
-  progress: number
-  reducedMotion: boolean
-}) {
-  const rootRef = useRef<THREE.Group>(null)
-  const petalRefs = useRef<(THREE.Group | null)[]>([])
-
-  const outerGeom = useMemo(() => createIrisPetalGeometry(true), [])
-  const innerGeom = useMemo(() => createIrisPetalGeometry(false), [])
-
-  useEffect(() => {
-    return () => {
-      outerGeom.dispose()
-      innerGeom.dispose()
-    }
-  }, [outerGeom, innerGeom])
-
-  useFrame(({ clock }) => {
-    const t = clock.getElapsedTime()
-    const assembled = reducedMotion ? 1 : THREE.MathUtils.clamp(progress, 0, 1)
-
-    if (rootRef.current && !reducedMotion) {
-      rootRef.current.rotation.y = Math.sin(t * 0.28) * 0.22 + assembled * 0.25
-    }
-
-    IRIS_PETALS.forEach((petal, idx) => {
-      const node = petalRefs.current[idx]
-      if (!node) return
-
-      const radiusTarget = petal.isOuter ? 0.3 : 0.16
-      const tx = Math.cos(petal.angle) * radiusTarget
-      const tz = Math.sin(petal.angle) * radiusTarget
-      const ty = petal.isOuter ? -0.35 : -0.08
-
-      node.position.x = THREE.MathUtils.lerp(petal.startOffset[0], tx, assembled)
-      node.position.y = THREE.MathUtils.lerp(petal.startOffset[1], ty, assembled)
-      node.position.z = THREE.MathUtils.lerp(petal.startOffset[2], tz, assembled)
-
-      const targetTiltX = petal.isOuter ? 0.72 : 0.24
-      node.rotation.order = 'YXZ'
-      node.rotation.y = -petal.angle + Math.PI / 2
-      node.rotation.x = THREE.MathUtils.lerp(petal.startRotation[0], targetTiltX, assembled)
-      node.rotation.z = THREE.MathUtils.lerp(petal.startRotation[2], 0, assembled)
-    })
-  })
-
-  return (
-    <group ref={rootRef} position={[0, -0.5, 0]} scale={1.26}>
-      {IRIS_PETALS.map((petal, idx) => (
-        <group
-          key={idx}
-          ref={(el) => {
-            petalRefs.current[idx] = el
-          }}
-        >
-          <mesh geometry={petal.isOuter ? outerGeom : innerGeom} castShadow receiveShadow>
-            <meshStandardMaterial
-              color={petal.isOuter ? '#047857' : '#F8FAFC'}
-              roughness={0.3}
-              metalness={0.2}
-              emissive="#047857"
-              emissiveIntensity={petal.isOuter ? 0.26 : 0.08}
-            />
-          </mesh>
-          <mesh position={[0, petal.isOuter ? 0.95 : 0.78, 0.08]}>
-            <boxGeometry args={[0.045, petal.isOuter ? 1.15 : 0.9, 0.03]} />
-            <meshStandardMaterial
-              color={petal.isOuter ? '#F8FAFC' : '#047857'}
-              roughness={0.35}
-              metalness={0.15}
-            />
-          </mesh>
-        </group>
-      ))}
-
-      <mesh position={[0, 0.3, 0]}>
-        <sphereGeometry args={[0.16, 24, 24]} />
-        <meshStandardMaterial
-          color="#F8FAFC"
-          emissive="#047857"
-          emissiveIntensity={0.45}
-          roughness={0.22}
-          metalness={0.3}
-        />
-      </mesh>
-    </group>
-  )
-}
-
+/**
+ * Scroll-driven optical petal assembly rendering the sculpted translucent frosted porcelain
+ * and veined emerald Iris artwork with anatomical petal separation and lock-in convergence.
+ */
 export function IrisFlowerAssembly({ progress }: { progress: number }) {
   const { prefersReducedMotion } = useMotionPreference()
-  const wrapperRef = useRef<HTMLDivElement | null>(null)
-  const [inView, setInView] = useState(true)
-  const [webglReady, setWebglReady] = useState(true)
+  const [tilt, setTilt] = useState({ x: 0, y: 0 })
 
-  useEffect(() => {
-    try {
-      const testCanvas = document.createElement('canvas')
-      const gl = testCanvas.getContext('webgl') || testCanvas.getContext('experimental-webgl')
-      if (!gl) setWebglReady(false)
-    } catch {
-      setWebglReady(false)
-    }
-  }, [])
+  const clamped = prefersReducedMotion ? 1 : Math.min(1, Math.max(0, progress))
+  const eased = 1 - Math.pow(1 - clamped, 3)
+  const bloomBlend = Math.max(0, (eased - 0.55) / 0.45)
 
-  useEffect(() => {
-    const el = wrapperRef.current
-    if (!el || typeof IntersectionObserver === 'undefined') return
-    const observer = new IntersectionObserver(
-      (entries) => {
-        if (entries[0]) setInView(entries[0].isIntersecting)
-      },
-      { rootMargin: '180px' },
-    )
-    observer.observe(el)
-    return () => observer.disconnect()
-  }, [])
+  const handlePointer = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (prefersReducedMotion) return
+    const rect = e.currentTarget.getBoundingClientRect()
+    const x = ((e.clientX - rect.left) / rect.width - 0.5) * 2
+    const y = ((e.clientY - rect.top) / rect.height - 0.5) * 2
+    setTilt({ x, y })
+  }
 
   return (
     <div
-      ref={wrapperRef}
-      className="relative h-[430px] w-full sm:h-[520px] lg:h-[560px]"
-      aria-label="Interactive 3D Emerald Iris flower assembly"
+      onPointerMove={handlePointer}
+      onPointerLeave={() => setTilt({ x: 0, y: 0 })}
+      className="relative flex h-[430px] w-full items-center justify-center sm:h-[520px] lg:h-[580px]"
+      aria-label="Scroll-assembled sculptural translucent Emerald Iris flower"
     >
+      {/* Ambient Emerald Core Luminance Behind Iris Sculpture */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0"
         style={{
-          background:
-            'radial-gradient(circle at 50% 48%, rgba(4, 120, 87, 0.24) 0%, rgba(11, 21, 40, 0) 64%)',
+          background: `radial-gradient(circle at 50% 50%, rgba(4, 120, 87, ${(0.16 + eased * 0.14).toFixed(3)}) 0%, rgba(11, 21, 40, 0) 64%)`,
         }}
       />
 
-      {webglReady ? (
-        <Canvas
-          shadows
-          camera={{ position: [0, 1.65, 5.2], fov: 40 }}
-          dpr={[1, 1.5]}
-          frameloop={inView && !prefersReducedMotion ? 'always' : 'demand'}
-          gl={{ antialias: true, alpha: true, powerPreference: 'high-performance' }}
-        >
-          <ambientLight intensity={0.65} color="#F8FAFC" />
-          <directionalLight position={[4, 6, 4]} intensity={1.8} color="#F8FAFC" castShadow />
-          <pointLight position={[-3.5, 2, -2]} intensity={1} color="#047857" />
-          <IrisFlowerGroup progress={progress} reducedMotion={prefersReducedMotion} />
-        </Canvas>
-      ) : (
-        <div className="flex h-full items-center justify-center">
-          <img
-            src="/assets/visuals/sculptural-iris.webp"
-            alt="Sculptural translucent emerald iris bloom"
-            className="h-80 w-80 rounded-full object-cover"
-          />
-        </div>
-      )}
+      <div
+        className="relative aspect-square w-full max-w-[540px]"
+        style={{
+          transform: prefersReducedMotion
+            ? undefined
+            : `perspective(1200px) rotateY(${tilt.x * 5.5}deg) rotateX(${-tilt.y * 5.5}deg)`,
+          transition: 'transform 180ms ease-out',
+        }}
+      >
+        {/* 6 Separated Anatomical Petals Converging on Scroll */}
+        {PETAL_LAYERS.map((petal) => {
+          const tx = petal.startX * (1 - eased)
+          const ty = petal.startY * (1 - eased)
+          const rot = petal.startRot * (1 - eased)
+          const sc = petal.startScale + (1 - petal.startScale) * eased
+
+          return (
+            <img
+              key={petal.id}
+              src="/assets/visuals/sculptural-iris.webp"
+              alt=""
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-0 h-full w-full object-contain mix-blend-lighten"
+              style={{
+                WebkitMaskImage: petal.mask,
+                maskImage: petal.mask,
+                opacity: 0.72 + eased * 0.28,
+                transform: `translate3d(${tx.toFixed(1)}px, ${ty.toFixed(1)}px, 0) rotate(${rot.toFixed(1)}deg) scale(${sc.toFixed(3)})`,
+                willChange: 'transform, opacity',
+              }}
+            />
+          )
+        })}
+
+        {/* Full Crisp Sculptural Iris Lock-In Layer (Zero seam at full scroll convergence) */}
+        <img
+          src="/assets/visuals/sculptural-iris.webp"
+          alt="Translucent frosted porcelain and veined emerald sculptural Iris blossom"
+          className="pointer-events-none relative z-10 h-full w-full object-contain mix-blend-lighten"
+          style={{
+            WebkitMaskImage:
+              'radial-gradient(circle, black 54%, rgba(0,0,0,0.85) 72%, transparent 94%)',
+            maskImage:
+              'radial-gradient(circle, black 54%, rgba(0,0,0,0.85) 72%, transparent 94%)',
+            opacity: bloomBlend,
+            transform: `scale(${(0.95 + eased * 0.05).toFixed(3)})`,
+          }}
+        />
+      </div>
     </div>
   )
 }

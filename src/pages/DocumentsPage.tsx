@@ -7,7 +7,7 @@ import {
   type DragEvent,
 } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
-import { motion } from 'motion/react'
+import { AnimatePresence, motion } from 'motion/react'
 import {
   AlertTriangle,
   ArrowRight,
@@ -32,6 +32,7 @@ import { EditorialCard } from '../components/ui/EditorialCard'
 import { FormattedProse } from '../components/ui/FormattedProse'
 import { MagneticButton } from '../components/ui/MagneticButton'
 import { PhaseNotice } from '../components/ui/PhaseNotice'
+import { ReadinessRing } from '../components/ui/ReadinessRing'
 import { StatusBadge } from '../components/ui/StatusBadge'
 import {
   useLanguage,
@@ -181,47 +182,6 @@ const MANUAL_CATEGORY_OPTIONS: readonly DocumentCategory[] = [
   'disability_certificate',
   'other_supporting_document',
 ]
-
-function ReadinessCircularGauge({ percentage }: { percentage: number }) {
-  const radius = 44
-  const circumference = 2 * Math.PI * radius
-  const strokeOffset = circumference - (Math.max(0, Math.min(100, percentage)) / 100) * circumference
-
-  return (
-    <div className="relative flex h-36 w-36 shrink-0 items-center justify-center">
-      <svg viewBox="0 0 108 108" className="h-full w-full -rotate-90" aria-hidden="true">
-        <circle
-          cx="54"
-          cy="54"
-          r={radius}
-          fill="none"
-          stroke="rgba(11, 21, 40, 0.14)"
-          strokeWidth="9"
-        />
-        <circle
-          cx="54"
-          cy="54"
-          r={radius}
-          fill="none"
-          stroke="#047857"
-          strokeWidth="9"
-          strokeLinecap="round"
-          strokeDasharray={circumference}
-          strokeDashoffset={strokeOffset}
-          className="transition-all duration-500"
-        />
-      </svg>
-      <div className="absolute text-center">
-        <span className="block font-display text-3xl font-extrabold text-[#0B1528] tabular-nums">
-          {percentage}%
-        </span>
-        <span className="block text-xs font-semibold text-[#0B1528]/65">
-          Ready
-        </span>
-      </div>
-    </div>
-  )
-}
 
 export function DocumentsPage() {
   const [searchParams] = useSearchParams()
@@ -691,54 +651,98 @@ export function DocumentsPage() {
                   const previewDoc = stagedFiles[safeIdx]
                   return (
                     <div className="relative aspect-[16/11] w-full overflow-hidden p-4">
-                      {/* Emerald Laser Scanning Line Strictly During Actual Analysis */}
+                      {/* Illuminated Calibration Reticle Corners */}
+                      <span
+                        aria-hidden="true"
+                        className={`pointer-events-none absolute left-2 top-2 z-20 h-4 w-4 rounded-tl-md border-l-2 border-t-2 transition-colors ${
+                          analyzing ? 'border-[#047857]' : 'border-[#F8FAFC]/30'
+                        }`}
+                      />
+                      <span
+                        aria-hidden="true"
+                        className={`pointer-events-none absolute right-2 top-2 z-20 h-4 w-4 rounded-tr-md border-r-2 border-t-2 transition-colors ${
+                          analyzing ? 'border-[#047857]' : 'border-[#F8FAFC]/30'
+                        }`}
+                      />
+                      <span
+                        aria-hidden="true"
+                        className={`pointer-events-none absolute bottom-2 left-2 z-20 h-4 w-4 rounded-bl-md border-b-2 border-l-2 transition-colors ${
+                          analyzing ? 'border-[#047857]' : 'border-[#F8FAFC]/30'
+                        }`}
+                      />
+                      <span
+                        aria-hidden="true"
+                        className={`pointer-events-none absolute bottom-2 right-2 z-20 h-4 w-4 rounded-br-md border-b-2 border-r-2 transition-colors ${
+                          analyzing ? 'border-[#047857]' : 'border-[#F8FAFC]/30'
+                        }`}
+                      />
+
+                      {/* Emerald Optical Scanning Beam Strictly During Actual Processing */}
                       {analyzing && (
                         <>
                           {!prefersReducedMotion && (
                             <motion.div
                               aria-hidden="true"
-                              initial={{ top: '0%' }}
-                              animate={{ top: ['0%', '96%', '0%'] }}
-                              transition={{ duration: 2.1, repeat: Infinity, ease: 'easeInOut' }}
-                              className="pointer-events-none absolute inset-x-0 z-20 h-1 bg-[#047857] shadow-[0_0_24px_rgba(4,120,87,0.95)]"
-                            />
+                              initial={{ top: '2%' }}
+                              animate={{ top: ['2%', '90%', '2%'] }}
+                              transition={{ duration: 2.0, repeat: Infinity, ease: 'easeInOut' }}
+                              className="pointer-events-none absolute inset-x-3 z-20"
+                            >
+                              <div className="h-0.5 w-full bg-[#047857] shadow-[0_0_24px_rgba(4,120,87,0.95)]" />
+                              <div
+                                className="h-12 w-full"
+                                style={{
+                                  background:
+                                    'linear-gradient(to bottom, rgba(4, 120, 87, 0.28), rgba(4, 120, 87, 0))',
+                                }}
+                              />
+                            </motion.div>
                           )}
                           <div className="pointer-events-none absolute inset-0 z-10 bg-[#047857]/10" />
-                          <span className="absolute right-3 top-3 z-30 inline-flex items-center gap-1.5 rounded-full bg-[#047857] px-3 py-1 text-xs font-bold text-[#F8FAFC]">
+                          <span className="absolute right-4 top-4 z-30 inline-flex items-center gap-1.5 rounded-full bg-[#047857] px-3 py-1 text-xs font-bold text-[#F8FAFC] shadow-lg">
                             <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
                             <span>Scanning with Gemini...</span>
                           </span>
                         </>
                       )}
 
-                      <div className="flex h-full w-full flex-col justify-between rounded-xl border border-[#F8FAFC]/15 bg-[#F8FAFC]/[0.04] p-3">
-                        <div className="flex items-center justify-between gap-2 text-xs text-[#F8FAFC]/80">
-                          <span className="truncate font-semibold">{previewDoc.file.name}</span>
-                          <span className="shrink-0 font-mono text-xs text-[#F8FAFC]/65">
-                            {(previewDoc.file.size / 1024).toFixed(1)} KB
-                          </span>
-                        </div>
+                      <AnimatePresence mode="wait">
+                        <motion.div
+                          key={previewDoc.id}
+                          initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.985 }}
+                          animate={{ opacity: 1, scale: 1 }}
+                          exit={prefersReducedMotion ? undefined : { opacity: 0, scale: 0.985 }}
+                          transition={{ duration: prefersReducedMotion ? 0 : 0.2 }}
+                          className="flex h-full w-full flex-col justify-between rounded-xl border border-[#F8FAFC]/15 bg-[#F8FAFC]/[0.04] p-3"
+                        >
+                          <div className="flex items-center justify-between gap-2 text-xs text-[#F8FAFC]/80">
+                            <span className="truncate font-semibold">{previewDoc.file.name}</span>
+                            <span className="shrink-0 font-mono text-xs text-[#F8FAFC]/65">
+                              {(previewDoc.file.size / 1024).toFixed(1)} KB
+                            </span>
+                          </div>
 
-                        {previewDoc.isImage && previewDoc.previewUrl ? (
-                          <div className="mt-2 flex flex-1 items-center justify-center overflow-hidden rounded-lg bg-[#0B1528]">
-                            <img
-                              src={previewDoc.previewUrl}
-                              alt={`Preview of ${previewDoc.file.name}`}
-                              className="max-h-full max-w-full object-contain"
-                            />
-                          </div>
-                        ) : (
-                          <div className="mt-2 flex flex-1 flex-col items-center justify-center rounded-lg border border-[#F8FAFC]/10 bg-[#F8FAFC] p-5 text-[#0B1528]">
-                            <FileText className="h-10 w-10 text-[#047857]" aria-hidden="true" />
-                            <p className="mt-2 text-center font-display text-sm font-bold text-[#0B1528] break-all">
-                              {previewDoc.file.name}
-                            </p>
-                            <p className="mt-1 text-xs text-[#0B1528]/65">
-                              PDF Document Ready for In-Memory Analysis
-                            </p>
-                          </div>
-                        )}
-                      </div>
+                          {previewDoc.isImage && previewDoc.previewUrl ? (
+                            <div className="mt-2 flex flex-1 items-center justify-center overflow-hidden rounded-lg bg-[#0B1528]">
+                              <img
+                                src={previewDoc.previewUrl}
+                                alt={`Preview of ${previewDoc.file.name}`}
+                                className="max-h-full max-w-full object-contain"
+                              />
+                            </div>
+                          ) : (
+                            <div className="mt-2 flex flex-1 flex-col items-center justify-center rounded-lg border border-[#F8FAFC]/10 bg-[#F8FAFC] p-5 text-[#0B1528]">
+                              <FileText className="h-10 w-10 text-[#047857]" aria-hidden="true" />
+                              <p className="mt-2 text-center font-display text-sm font-bold text-[#0B1528] break-all">
+                                {previewDoc.file.name}
+                              </p>
+                              <p className="mt-1 text-xs text-[#0B1528]/65">
+                                PDF Document Ready for In-Memory Analysis
+                              </p>
+                            </div>
+                          )}
+                        </motion.div>
+                      </AnimatePresence>
                     </div>
                   )
                 })()
@@ -930,7 +934,12 @@ export function DocumentsPage() {
                         </p>
                       </div>
 
-                      <ReadinessCircularGauge percentage={activeReadiness.readiness_percentage} />
+                      <ReadinessRing
+                        percentage={activeReadiness.readiness_percentage}
+                        surface="porcelain"
+                        size="lg"
+                        label="Ready"
+                      />
                     </div>
 
                     <div
@@ -1175,23 +1184,29 @@ export function DocumentsPage() {
                             {doc.file_name}
                           </p>
 
-                          <dl className="space-y-1 text-[#0B1528]/85">
-                            <div>
-                              <dt className="inline font-bold text-[#0B1528]">Authority: </dt>
-                              <dd className="inline">{doc.issuing_authority ?? 'Not detected'}</dd>
-                            </div>
-                            <div>
-                              <dt className="inline font-bold text-[#0B1528]">Academic Year: </dt>
-                              <dd className="inline">{doc.academic_year ?? 'Uncertain / N/A'}</dd>
-                            </div>
-                            <div>
-                              <dt className="inline font-bold text-[#0B1528]">Valid Until: </dt>
-                              <dd className="inline">{doc.valid_until ?? 'Not specified'}</dd>
-                            </div>
-                          </dl>
+                          <details className="group rounded-xl bg-[#0B1528]/[0.03] px-3 py-2">
+                            <summary className="flex cursor-pointer list-none items-center justify-between font-semibold text-[#0B1528]/80">
+                              <span>Inspect Extracted Metadata Fields</span>
+                              <ChevronDown className="h-3.5 w-3.5 text-[#047857] transition-transform group-open:rotate-180" />
+                            </summary>
+                            <dl className="mt-2 space-y-1 border-t border-[#0B1528]/10 pt-2 text-[#0B1528]/85">
+                              <div>
+                                <dt className="inline font-bold text-[#0B1528]">Authority: </dt>
+                                <dd className="inline">{doc.issuing_authority ?? 'Not detected'}</dd>
+                              </div>
+                              <div>
+                                <dt className="inline font-bold text-[#0B1528]">Academic Year: </dt>
+                                <dd className="inline">{doc.academic_year ?? 'Uncertain / N/A'}</dd>
+                              </div>
+                              <div>
+                                <dt className="inline font-bold text-[#0B1528]">Valid Until: </dt>
+                                <dd className="inline">{doc.valid_until ?? 'Not specified'}</dd>
+                              </div>
+                            </dl>
+                          </details>
 
                           {doc.uncertainty_reason && (
-                            <p className="rounded-lg border border-dashed border-[#0B1528]/40 bg-[#0B1528]/[0.04] px-2.5 py-1.5 text-xs font-medium text-[#0B1528]">
+                            <p className="rounded-lg bg-[#0B1528]/[0.04] px-2.5 py-1.5 text-xs font-medium text-[#0B1528]/80">
                               {doc.uncertainty_reason}
                             </p>
                           )}
@@ -1209,12 +1224,12 @@ export function DocumentsPage() {
                           {!doc.sensitive_document_warning &&
                             (doc.manual_review_needed ||
                               doc.provider_used === 'manual-user-confirmed') && (
-                              <div className="space-y-1.5 rounded-xl border border-[#0B1528]/30 bg-[#F8FAFC] p-2.5">
+                              <div className="space-y-1.5 rounded-xl border border-[#047857]/35 bg-[#047857]/[0.045] p-3">
                                 <label
                                   htmlFor={`manual-doc-select-${docIndex}`}
-                                  className="block text-xs font-bold uppercase tracking-wider text-[#047857]"
+                                  className="block text-xs font-bold text-[#047857]"
                                 >
-                                  Manual Confirmation (Not AI Output)
+                                  Manual Confirmation Workflow (Not AI Extraction)
                                 </label>
                                 <select
                                   id={`manual-doc-select-${docIndex}`}
@@ -1225,7 +1240,7 @@ export function DocumentsPage() {
                                       e.target.value as DocumentCategory,
                                     )
                                   }
-                                  className="w-full rounded-lg border border-[#0B1528]/35 bg-[#F8FAFC] px-2.5 py-1.5 text-xs font-medium text-[#0B1528] focus:border-[#0B1528] focus:outline-none"
+                                  className="w-full rounded-lg border border-[#0B1528]/25 bg-[#F8FAFC] px-3 py-2 text-xs font-semibold text-[#0B1528] focus:border-[#047857] focus:outline-none cursor-pointer"
                                 >
                                   {MANUAL_CATEGORY_OPTIONS.map((option) => (
                                     <option key={option} value={option}>

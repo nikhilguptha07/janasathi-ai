@@ -23,6 +23,7 @@ import { DashboardCopilotPanel } from '../components/dashboard/DashboardCopilotP
 import { EditorialCard } from '../components/ui/EditorialCard'
 import { MagneticButton } from '../components/ui/MagneticButton'
 import { PhaseNotice } from '../components/ui/PhaseNotice'
+import { ReadinessRing } from '../components/ui/ReadinessRing'
 import { StatusBadge } from '../components/ui/StatusBadge'
 import { useLanguage, useSession } from '../context/contextStore'
 import { evaluateEligibility, fetchVerifiedSchemeDetail } from '../services/apiClient'
@@ -421,61 +422,58 @@ export function DashboardPage() {
       <div className="mt-7 grid gap-8 xl:grid-cols-12 xl:items-start">
         <div className={`space-y-8 ${copilotOpen ? 'xl:col-span-8' : 'xl:col-span-12'}`}>
           {/* Large Navy Application Readiness Anchor Panel */}
-          <EditorialCard surface="navy" className="relative overflow-hidden">
+          <EditorialCard surface="navy" className="relative overflow-hidden p-7 sm:p-8">
             <img
               src="/assets/visuals/sculptural-iris.webp"
               alt=""
               aria-hidden="true"
-              className="pointer-events-none absolute -bottom-10 -right-10 h-56 w-56 opacity-25 mix-blend-lighten"
+              className="pointer-events-none -bottom-12 -right-8 absolute h-64 w-64 opacity-20 mix-blend-lighten"
+              style={{
+                WebkitMaskImage: 'radial-gradient(circle, black 45%, transparent 78%)',
+                maskImage: 'radial-gradient(circle, black 45%, transparent 78%)',
+              }}
             />
 
-            <div className="relative z-10 space-y-5">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-2 rounded-full border border-[#047857]/60 bg-[#047857]/25 px-3 py-1 text-xs font-semibold text-[#F8FAFC]">
-                  Application Readiness Anchor
-                </span>
-                <span className="text-xs text-[#F8FAFC]/70">
-                  {isAuthenticated ? 'Synced Account' : 'Guest Mode'}
-                </span>
+            <div className="relative z-10 flex flex-col justify-between gap-7 sm:flex-row sm:items-center">
+              <div className="min-w-0 flex-1 space-y-4">
+                <div className="flex flex-wrap items-center gap-2.5">
+                  <span className="inline-flex items-center gap-2 text-xs font-semibold text-[#F8FAFC]/80">
+                    <span className="h-2 w-2 rounded-full bg-[#047857]" aria-hidden="true" />
+                    Application Readiness
+                  </span>
+                  <span className="text-xs text-[#F8FAFC]/55">
+                    · {isAuthenticated ? 'Synced Account' : 'Guest Mode'}
+                  </span>
+                </div>
+
+                <h2 className="font-editorial text-3xl font-bold leading-tight text-[#F8FAFC] sm:text-4xl">
+                  {savedSchemeSlugs.length > 0
+                    ? `${savedSchemeSlugs.length} Active Scholarship Track${savedSchemeSlugs.length === 1 ? '' : 's'}`
+                    : 'Bookmark a verified scholarship to begin'}
+                </h2>
+
+                <p className="max-w-xl text-sm leading-relaxed text-[#F8FAFC]/75 sm:text-base">
+                  {docStats.totalDocs > 0
+                    ? `${docStats.completedDocs} of ${docStats.totalDocs} checklist certificates verified across saved opportunities. Review missing items before visiting official portals.`
+                    : 'Evaluate deterministic rule eligibility or stage redacted certificates to compute real application readiness.'}
+                </p>
+
+                <div className="flex flex-wrap items-center gap-4 pt-2">
+                  <MagneticButton to={nextActionRoute} variant="primary" className="gap-2 px-6 py-3 text-sm font-semibold">
+                    <span>{nextActionLabel}</span>
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </MagneticButton>
+                  <Link
+                    to="/journey"
+                    className="text-sm font-semibold text-[#F8FAFC]/80 underline decoration-[#047857] underline-offset-4 hover:text-[#F8FAFC]"
+                  >
+                    Open Journey Timeline
+                  </Link>
+                </div>
               </div>
 
-              <div className="grid gap-6 sm:grid-cols-12 sm:items-end">
-                <div className="sm:col-span-8">
-                  <h2 className="font-display text-2xl font-bold text-[#F8FAFC] sm:text-3xl">
-                    {savedSchemeSlugs.length > 0
-                      ? `${savedSchemeSlugs.length} Saved Opportunity Track${savedSchemeSlugs.length === 1 ? '' : 's'}`
-                      : 'Start by bookmarking a verified scholarship'}
-                  </h2>
-                  <p className="mt-2 text-sm leading-relaxed text-[#F8FAFC]/75">
-                    {docStats.totalDocs > 0
-                      ? `${docStats.completedDocs} of ${docStats.totalDocs} checklist certificates verified (${docReadinessPct}%). Track remaining documents before applying externally.`
-                      : 'Evaluate rule eligibility or inspect sample certificates to compute genuine preparation readiness.'}
-                  </p>
-                </div>
-                <div className="sm:col-span-4 sm:text-right">
-                  <p className="font-display text-4xl font-bold text-[#F8FAFC] tabular-nums">
-                    {docReadinessPct}%
-                  </p>
-                  <p className="text-xs text-[#F8FAFC]/65">Checklist completion</p>
-                </div>
-              </div>
-
-              <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#F8FAFC]/15">
-                <div
-                  className="h-full rounded-full bg-[#047857] transition-all duration-300"
-                  style={{ width: `${Math.max(docReadinessPct, savedSchemeSlugs.length > 0 ? 4 : 0)}%` }}
-                />
-              </div>
-
-              <div className="flex flex-wrap items-center justify-between gap-4 border-t border-[#F8FAFC]/15 pt-5">
-                <div>
-                  <p className="text-xs font-medium text-[#F8FAFC]/65">Recommended next step</p>
-                  <p className="mt-0.5 text-base font-semibold text-[#F8FAFC]">{nextActionLabel}</p>
-                </div>
-                <MagneticButton to={nextActionRoute} variant="primary" className="gap-2 px-5 py-2.5 text-sm">
-                  <span>Continue</span>
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </MagneticButton>
+              <div className="flex shrink-0 justify-center sm:pr-2">
+                <ReadinessRing percentage={docReadinessPct} surface="navy" size="lg" label="Readiness" />
               </div>
             </div>
           </EditorialCard>
@@ -795,36 +793,50 @@ export function DashboardPage() {
                         </div>
 
                         {docs.length > 0 && (
-                          <ul className="space-y-1 rounded-xl border border-[#0B1528]/10 bg-[#F8FAFC] p-3 text-xs">
-                            {docs.map((doc) => {
-                              const docKey = doc.document_code ?? doc.id
-                              const checked = Boolean(checklistState[docKey])
-                              return (
-                                <li key={doc.id}>
-                                  <label className="flex cursor-pointer items-center gap-2 text-[#0B1528]">
-                                    <input
-                                      type="checkbox"
-                                      checked={checked}
-                                      onChange={(e) =>
-                                        void updateSchemeProgress(slug, {
-                                          scheme_id: detail?.id ?? null,
-                                          status: currentStatus,
-                                          checklist_state: {
-                                            ...checklistState,
-                                            [docKey]: e.target.checked,
-                                          },
-                                        })
-                                      }
-                                      className="h-3.5 w-3.5 accent-[#047857]"
-                                    />
-                                    <span className={checked ? 'line-through text-[#0B1528]/50' : ''}>
-                                      {doc.document_name}
-                                    </span>
-                                  </label>
-                                </li>
-                              )
-                            })}
-                          </ul>
+                          <details className="group rounded-xl bg-[#0B1528]/[0.03] px-3.5 py-2.5 text-xs">
+                            <summary className="flex cursor-pointer list-none items-center justify-between font-semibold text-[#0B1528]">
+                              <span>
+                                Document Checklist (
+                                {
+                                  docs.filter((doc) =>
+                                    Boolean(checklistState[doc.document_code ?? doc.id]),
+                                  ).length
+                                }
+                                /{docs.length} ready)
+                              </span>
+                              <ChevronDown className="h-3.5 w-3.5 text-[#047857] transition-transform group-open:rotate-180" />
+                            </summary>
+                            <ul className="mt-2.5 space-y-1.5 border-t border-[#0B1528]/10 pt-2.5">
+                              {docs.map((doc) => {
+                                const docKey = doc.document_code ?? doc.id
+                                const checked = Boolean(checklistState[docKey])
+                                return (
+                                  <li key={doc.id}>
+                                    <label className="flex cursor-pointer items-center gap-2 text-[#0B1528]">
+                                      <input
+                                        type="checkbox"
+                                        checked={checked}
+                                        onChange={(e) =>
+                                          void updateSchemeProgress(slug, {
+                                            scheme_id: detail?.id ?? null,
+                                            status: currentStatus,
+                                            checklist_state: {
+                                              ...checklistState,
+                                              [docKey]: e.target.checked,
+                                            },
+                                          })
+                                        }
+                                        className="h-3.5 w-3.5 accent-[#047857]"
+                                      />
+                                      <span className={checked ? 'line-through text-[#0B1528]/50' : ''}>
+                                        {doc.document_name}
+                                      </span>
+                                    </label>
+                                  </li>
+                                )
+                              })}
+                            </ul>
+                          </details>
                         )}
 
                         <div className="flex items-center justify-between pt-1 text-xs">

@@ -5,19 +5,34 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { ArrowRight, CheckCircle2, FileWarning } from 'lucide-react'
 import { useLanguage, useMotionPreference } from '../../context/contextStore'
 import { MagneticButton } from '../ui/MagneticButton'
+import { GravitationalDustCanvas } from './GravitationalDustCanvas'
 
 gsap.registerPlugin(ScrollTrigger)
 
 const INCOMING_DOCS = [
-  { id: 'in-1', title: 'Fee Reimbursement Circular', status: 'PENDING', pos: 'left-[2%] top-[10%] -rotate-6' },
-  { id: 'in-2', title: 'Income & Caste Rules', status: 'INCOMPLETE', pos: 'left-[4%] bottom-[14%] rotate-5' },
+  {
+    id: 'in-1',
+    title: 'Fee Reimbursement Circular',
+    subtitle: 'AP Jnanabhumi · AY Rule Clause 4',
+    status: 'PENDING',
+    pos: 'left-[2%] top-[9%]',
+    tilt: '-rotate-6',
+  },
+  {
+    id: 'in-2',
+    title: 'Income & Caste Verification',
+    subtitle: 'MeeSeva Annex · Boundary Check',
+    status: 'INCOMPLETE',
+    pos: 'left-[3%] bottom-[13%]',
+    tilt: 'rotate-6',
+  },
 ] as const
 
 const EMERGING_GUIDANCE = [
-  { label: 'ELIGIBILITY CHECKED', detail: 'Rule-by-rule evaluation', pos: 'right-[2%] top-[8%]' },
-  { label: 'CHECKLIST READY', detail: 'Verified mandatory paperwork', pos: 'right-[0%] top-[34%]' },
-  { label: 'NEXT STEP CLEAR', detail: 'Priority portal actions', pos: 'right-[2%] bottom-[22%]' },
-  { label: 'APPLICATION GUIDANCE', detail: 'English, తెలుగు & हिन्दी', pos: 'right-[7%] bottom-[4%]' },
+  { label: 'ELIGIBILITY CHECKED', detail: 'Rule-by-rule verification', pos: 'right-[1%] top-[7%]' },
+  { label: 'CHECKLIST READY', detail: 'Mandatory paperwork mapped', pos: 'right-[0%] top-[33%]' },
+  { label: 'NEXT STEP CLEAR', detail: 'Verified official portals', pos: 'right-[2%] bottom-[22%]' },
+  { label: 'APPLICATION GUIDANCE', detail: 'English, తెలుగు & हिन्दी', pos: 'right-[6%] bottom-[4%]' },
 ] as const
 
 const HERO_CAPABILITY_STRIP = [
@@ -48,40 +63,42 @@ export function HeroSection() {
     const ctx = gsap.context(() => {
       gsap.fromTo(
         '.hero-reveal-item',
-        { y: 24, opacity: 0 },
+        { y: 22, opacity: 0 },
         {
           y: 0,
           opacity: 1,
-          duration: 0.7,
+          duration: 0.72,
           stagger: 0.08,
           ease: 'power3.out',
         },
       )
 
-      // Continuous subtle gravitational drift of incoming documents toward event horizon
+      // Incoming papers pull subtly inward toward the gravitational accretion horizon
       gsap.to('.hero-doc-float', {
-        y: -10,
-        x: 8,
-        duration: 3.4,
+        y: -12,
+        x: 20,
+        rotation: 2,
+        duration: 3.6,
         repeat: -1,
         yoyo: true,
-        stagger: 0.6,
+        stagger: 0.55,
         ease: 'sine.inOut',
       })
 
       gsap.to('.hero-guidance-float', {
-        y: 8,
-        duration: 3.8,
+        y: -9,
+        x: -6,
+        duration: 4.1,
         repeat: -1,
         yoyo: true,
-        stagger: 0.4,
+        stagger: 0.35,
         ease: 'sine.inOut',
       })
 
-      // Reversible scroll choreography
+      // Smooth reversible horizontal typography separation on scroll
       gsap.to(line1El, {
-        x: '-12vw',
-        opacity: 0.25,
+        x: '-13vw',
+        opacity: 0.22,
         ease: 'none',
         scrollTrigger: {
           trigger: section,
@@ -93,8 +110,8 @@ export function HeroSection() {
       })
 
       gsap.to(line2El, {
-        x: '12vw',
-        opacity: 0.25,
+        x: '13vw',
+        opacity: 0.22,
         ease: 'none',
         scrollTrigger: {
           trigger: section,
@@ -106,8 +123,8 @@ export function HeroSection() {
       })
 
       gsap.to(visualRef.current, {
-        scale: 1.07,
-        y: -28,
+        scale: 1.09,
+        y: -34,
         ease: 'none',
         scrollTrigger: {
           trigger: section,
@@ -137,25 +154,34 @@ export function HeroSection() {
       aria-label="JANASATHI AI Hero"
       className="relative flex min-h-[calc(100vh-4.25rem)] w-full flex-col justify-between overflow-hidden bg-[#0B1528] text-[#F8FAFC]"
     >
-      {/* Seamless Full-Screen Atmospheric Radial Lighting */}
+      {/* Multi-depth particle field spiraling toward the black-hole focal horizon */}
+      <div className="pointer-events-none absolute inset-0 opacity-75">
+        <GravitationalDustCanvas
+          centerXRatio={0.72}
+          centerYRatio={0.47}
+          reducedMotion={prefersReducedMotion}
+        />
+      </div>
+
+      {/* Seamless ambient gravitational halo */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0"
         style={{
           background:
-            'radial-gradient(circle at 73% 46%, rgba(4, 120, 87, 0.24) 0%, rgba(11, 21, 40, 0.9) 46%, rgba(11, 21, 40, 1) 100%)',
+            'radial-gradient(circle at 73% 47%, rgba(4, 120, 87, 0.22) 0%, rgba(11, 21, 40, 0.72) 48%, rgba(11, 21, 40, 0.98) 100%)',
         }}
       />
 
       <div className="relative z-10 mx-auto flex w-full max-w-[1440px] flex-1 items-center px-4 py-10 sm:px-6 lg:px-10 lg:py-12">
-        <div className="grid w-full items-center gap-10 lg:grid-cols-12 lg:gap-4">
-          {/* Left 45% (5 cols): Editorial Serif Headline (2-line desktop target) + Prominent CTAs */}
-          <div className="relative z-20 space-y-6 lg:col-span-5">
+        <div className="grid w-full items-center gap-8 lg:grid-cols-12 lg:gap-4">
+          {/* Left 45% (5 cols): Editorial Two-Line Display Headline + Elevated CTAs */}
+          <div className="relative z-20 space-y-7 lg:col-span-5">
             <h1
               className={`hero-reveal-item font-bold tracking-tight ${
                 isIndic
-                  ? 'font-display text-[clamp(2.3rem,4.4vw,3.75rem)] leading-[1.2]'
-                  : 'font-editorial text-[clamp(3.15rem,5.2vw,5.1rem)] leading-[0.98]'
+                  ? 'font-display text-[clamp(2.35rem,4.4vw,3.8rem)] leading-[1.2]'
+                  : 'font-editorial text-[clamp(3.25rem,5.4vw,5.35rem)] leading-[0.96]'
               }`}
             >
               <div ref={line1Ref} className="will-change-transform text-[#F8FAFC] lg:whitespace-nowrap">
@@ -179,11 +205,11 @@ export function HeroSection() {
               {t.hero.supporting}
             </p>
 
-            <div className="hero-reveal-item flex flex-wrap items-center gap-4 pt-3">
+            <div className="hero-reveal-item flex flex-wrap items-center gap-4 pt-2">
               <MagneticButton
                 to="/schemes"
                 variant="primary"
-                className="gap-2.5 px-8 py-4 text-base font-bold shadow-lg"
+                className="gap-2.5 px-8 py-4 text-base font-bold shadow-[0_12px_34px_rgba(4,120,87,0.34)] hover:shadow-[0_14px_38px_rgba(4,120,87,0.48)]"
               >
                 <span>{t.hero.primaryCta}</span>
                 <ArrowRight className="h-5 w-5" aria-hidden="true" />
@@ -199,70 +225,82 @@ export function HeroSection() {
             </div>
           </div>
 
-          {/* Right 55% (7 cols): Seamless Borderless Enlarged Cinematic Black Hole Stage */}
+          {/* Right 55% (7 cols): Expanded Frameless Volumetric Black-Hole Horizon */}
           <div className="hero-reveal-item relative lg:col-span-7">
             <div
               ref={visualRef}
-              className="relative mx-auto aspect-[16/11] w-full max-w-[920px] lg:-mr-10 lg:scale-[1.08]"
+              className="relative mx-auto aspect-[16/10] w-full max-w-[820px]"
               style={{
                 transform: prefersReducedMotion
                   ? undefined
-                  : `perspective(1200px) rotateY(${parallax.x * 2.5}deg) rotateX(${-parallax.y * 2}deg)`,
+                  : `perspective(1200px) rotateY(${parallax.x * 2.4}deg) rotateX(${-parallax.y * 2}deg)`,
                 transition: 'transform 180ms ease-out',
               }}
             >
-              {/* Borderless Feathered Black Hole directly integrated into Navy canvas */}
+              {/* Upgraded 16:9 volumetric singularity overflowing dynamically right without clipping overlay cards */}
               <img
                 src="/assets/visuals/emerald-black-hole.webp"
-                alt="Cinematic emerald gravitational black hole transforming citizen paperwork into clear guidance"
-                className="h-full w-full object-cover object-center opacity-100"
+                alt="Volumetric emerald gravitational black hole transforming citizen circulars into clear guidance"
+                className="h-full w-full scale-[1.14] object-cover object-center opacity-100 lg:translate-x-8"
                 style={{
                   WebkitMaskImage:
-                    'radial-gradient(ellipse 68% 66% at 58% 50%, black 42%, transparent 88%)',
+                    'radial-gradient(ellipse 68% 66% at 54% 50%, black 42%, transparent 90%)',
                   maskImage:
-                    'radial-gradient(ellipse 68% 66% at 58% 50%, black 42%, transparent 88%)',
+                    'radial-gradient(ellipse 68% 66% at 54% 50%, black 42%, transparent 90%)',
                   transform: prefersReducedMotion
                     ? undefined
-                    : `scale(1.1) translate(${parallax.x * -12}px, ${parallax.y * -8}px)`,
+                    : `scale(1.16) translate(${32 + parallax.x * -14}px, ${parallax.y * -10}px)`,
                   transition: 'transform 220ms ease-out',
                 }}
               />
 
-              {/* Larger Perspective Floating Documents Moving Toward Horizon */}
+              {/* Perspective Folded Circular Papers Moving Into Horizon */}
               {INCOMING_DOCS.map((doc) => (
                 <div
                   key={doc.id}
                   aria-hidden="true"
-                  className={`hero-doc-float hidden sm:block absolute w-48 rounded-xl border border-[#F8FAFC]/25 bg-[#F8FAFC] p-3.5 text-[#0B1528] shadow-2xl md:w-52 ${doc.pos}`}
+                  className={`hero-doc-float hidden sm:block absolute w-52 overflow-hidden rounded-xl border border-[#F8FAFC]/30 bg-[#F8FAFC] p-3.5 text-[#0B1528] shadow-[0_20px_50px_rgba(11,21,40,0.65)] ${doc.pos} ${doc.tilt}`}
                   style={{
                     transform: prefersReducedMotion
                       ? undefined
-                      : `perspective(800px) rotateY(10deg) translate(${parallax.x * 16}px, ${parallax.y * 12}px)`,
+                      : `perspective(820px) rotateY(14deg) translate(${parallax.x * 16}px, ${parallax.y * 12}px)`,
                   }}
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <span className="truncate text-xs font-bold text-[#0B1528]">{doc.title}</span>
+                  {/* Folded corner ear accent strictly using navy-tinted Porcelain */}
+                  <span
+                    className="pointer-events-none absolute right-0 top-0 h-4 w-4 bg-[#0B1528]/10"
+                    style={{ clipPath: 'polygon(0 0, 100% 100%, 0 100%)' }}
+                  />
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <span className="block truncate text-xs font-bold text-[#0B1528]">
+                        {doc.title}
+                      </span>
+                      <span className="mt-0.5 block truncate text-xs text-[#0B1528]/60">
+                        {doc.subtitle}
+                      </span>
+                    </div>
                     <FileWarning className="h-4 w-4 shrink-0 text-[#0B1528]/70" />
                   </div>
-                  <div className="mt-2 space-y-1 opacity-30">
+                  <div className="mt-2.5 space-y-1 opacity-25">
                     <div className="h-1.5 w-full rounded bg-[#0B1528]" />
-                    <div className="h-1.5 w-3/5 rounded bg-[#0B1528]" />
+                    <div className="h-1.5 w-2/3 rounded bg-[#0B1528]" />
                   </div>
-                  <span className="mt-2.5 inline-block rounded border border-dashed border-[#0B1528]/70 px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider text-[#0B1528]">
+                  <span className="mt-2.5 inline-block rounded border border-dashed border-[#0B1528]/75 px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider text-[#0B1528]">
                     {doc.status}
                   </span>
                 </div>
               ))}
 
-              {/* Organized Guidance Panels Emerging Opposite Side */}
+              {/* Organized Emerald-Rimmed Guidance Panels Emerging Opposite Side */}
               {EMERGING_GUIDANCE.map((card, i) => (
                 <div
                   key={card.label}
-                  className={`hero-guidance-float hidden sm:flex absolute items-center gap-3 rounded-xl border border-[#047857]/80 bg-[#0B1528]/92 px-4 py-3 text-[#F8FAFC] shadow-2xl backdrop-blur-md ${card.pos}`}
+                  className={`hero-guidance-float hidden sm:flex absolute items-center gap-3 rounded-xl border border-[#047857]/85 bg-[#0B1528]/90 px-4 py-3 text-[#F8FAFC] shadow-[0_18px_40px_rgba(11,21,40,0.65)] backdrop-blur-md ${card.pos}`}
                   style={{
                     transform: prefersReducedMotion
                       ? undefined
-                      : `translate(${parallax.x * (-12 - i * 2)}px, ${parallax.y * (-8 - i)}px)`,
+                      : `translate(${parallax.x * (-13 - i * 2)}px, ${parallax.y * (-9 - i)}px)`,
                   }}
                 >
                   <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#047857] text-[#F8FAFC]">
@@ -279,8 +317,8 @@ export function HeroSection() {
                 </div>
               ))}
 
-              {/* Compact Mobile Guidance Chips inside Stage */}
-              <div className="mt-2 flex flex-wrap justify-center gap-2 sm:hidden">
+              {/* Mobile Guidance Chips */}
+              <div className="mt-3 flex flex-wrap justify-center gap-2 sm:hidden">
                 {EMERGING_GUIDANCE.slice(0, 2).map((card) => (
                   <span
                     key={card.label}

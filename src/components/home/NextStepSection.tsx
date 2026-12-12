@@ -75,16 +75,29 @@ export function NextStepSection() {
         )
       })}
 
-      {/* Unobstructed Central CTA Frame */}
+      {/* Seamless Dark Scrim Keeping Central Headline Crisp Above Ribbons Without Harsh Box Border */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-10"
+        style={{
+          background:
+            'radial-gradient(ellipse 46% 42% at 50% 50%, rgba(11, 21, 40, 0.94) 48%, rgba(11, 21, 40, 0.25) 85%, rgba(11, 21, 40, 0) 100%)',
+        }}
+      />
+
+      {/* Unobstructed Central CTA Content */}
       <div className="relative z-20 mx-auto max-w-3xl px-4 text-center sm:px-6">
-        <div className="rounded-3xl border border-[#F8FAFC]/15 bg-[#0B1528]/95 px-6 py-10 shadow-2xl backdrop-blur-md sm:px-14 sm:py-14">
-          <p className="inline-flex items-center gap-2 rounded-full border border-[#047857]/60 bg-[#047857]/20 px-3 py-1 text-xs font-semibold uppercase tracking-[0.14em] text-[#F8FAFC]">
-            <span className="h-1.5 w-1.5 rounded-full bg-[#047857]" aria-hidden="true" />
+        <div className="px-4 py-8 sm:px-10 sm:py-12">
+          <p
+            className="inline-flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em]"
+            style={{ color: 'color-mix(in srgb, #047857 52%, #F8FAFC 48%)' }}
+          >
+            <span className="h-2 w-2 rounded-full bg-[#047857]" aria-hidden="true" />
             Begin With Confidence
           </p>
 
           <h2
-            className={`mt-5 font-bold tracking-tight text-[#F8FAFC] ${
+            className={`mt-4 font-bold tracking-tight text-[#F8FAFC] ${
               isIndic
                 ? 'font-display text-3xl sm:text-5xl'
                 : 'font-editorial text-4xl sm:text-6xl'
@@ -93,16 +106,20 @@ export function NextStepSection() {
             {t.nextStep.heading}
           </h2>
 
-          <p className="mx-auto mt-4 max-w-xl text-base leading-relaxed text-[#F8FAFC]/80 sm:text-lg">
+          <p className="mx-auto mt-4 max-w-xl text-base leading-relaxed text-[#F8FAFC]/85 sm:text-lg">
             {t.nextStep.subtext}
           </p>
 
           <div className="mt-8 flex flex-wrap items-center justify-center gap-4">
-            <MagneticButton to="/schemes" variant="primary" className="gap-2 px-7 py-3.5 text-sm">
+            <MagneticButton
+              to="/schemes"
+              variant="primary"
+              className="gap-2.5 px-8 py-4 text-base font-bold shadow-[0_12px_34px_rgba(4,120,87,0.34)]"
+            >
               <span>{t.nextStep.cta}</span>
-              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              <ArrowRight className="h-5 w-5" aria-hidden="true" />
             </MagneticButton>
-            <MagneticButton to="/eligibility" variant="outline-dark" className="px-7 py-3.5 text-sm">
+            <MagneticButton to="/eligibility" variant="outline-dark" className="px-7 py-4 text-base font-semibold">
               {t.nextStep.secondaryCta}
             </MagneticButton>
           </div>

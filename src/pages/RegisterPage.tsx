@@ -1,16 +1,15 @@
 import { useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { ArrowRight, Eye, EyeOff, ShieldCheck, UserPlus } from 'lucide-react'
-import { IrisLogo } from '../components/brand/IrisLogo'
+import { Eye, EyeOff, ShieldCheck, UserPlus } from 'lucide-react'
+import { AuthShowcasePanel } from '../components/auth/AuthShowcasePanel'
 import { MagneticButton } from '../components/ui/MagneticButton'
 import { PhaseNotice } from '../components/ui/PhaseNotice'
-import { StatusBadge } from '../components/ui/StatusBadge'
-import { useLanguage, useMotionPreference, useSession } from '../context/contextStore'
+import { useLanguage, useSession } from '../context/contextStore'
 import { signUpCitizen, supabaseBoundary } from '../services/supabaseClient'
 import { updateCitizenProfile } from '../services/apiClient'
 
 const INPUT_CLASS =
-  'w-full rounded-xl border border-[#0B1528]/20 bg-[#F8FAFC] px-4 py-3 text-sm text-[#0B1528] placeholder:text-[#0B1528]/45 focus:border-[#047857] focus:outline-none'
+  'w-full min-h-[48px] rounded-xl border border-[#0B1528]/20 bg-[#F8FAFC] px-4 py-3 text-base text-[#0B1528] placeholder:text-[#0B1528]/45 transition-all focus:border-[#047857] focus:ring-2 focus:ring-[#047857]/20 focus:outline-none'
 
 function formatRegistrationError(raw: string): string {
   const lower = raw.toLowerCase()
@@ -30,7 +29,6 @@ export function RegisterPage() {
   const navigate = useNavigate()
   const { language } = useLanguage()
   const { startLocalGuestSession } = useSession()
-  const { prefersReducedMotion } = useMotionPreference()
   const [fullName, setFullName] = useState('')
   const [stateUt, setStateUt] = useState('')
   const [email, setEmail] = useState('')
@@ -92,66 +90,19 @@ export function RegisterPage() {
 
   return (
     <div className="min-h-[calc(100vh-4.25rem)] bg-[#F8FAFC] text-[#0B1528] lg:grid lg:grid-cols-12">
-      {/* Desktop Left Panel: Royal Midnight Navy + Procedural Emerald Iris */}
-      <div className="hairline-grid-dark relative flex flex-col justify-between overflow-hidden bg-[#0B1528] px-6 py-10 text-[#F8FAFC] sm:px-10 lg:col-span-5 lg:min-h-[calc(100vh-4.25rem)] lg:px-12 lg:py-14">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-0"
-          style={{
-            background:
-              'radial-gradient(circle at 70% 35%, rgba(4, 120, 87, 0.22) 0%, rgba(11, 21, 40, 0) 65%)',
-          }}
-        />
-
-        <div className="relative z-10">
-          <Link to="/" className="inline-flex items-center gap-2.5 text-[#F8FAFC] lg:hidden">
-            <IrisLogo size={36} variant="navy" />
-            <span className="font-display text-sm font-bold tracking-[0.08em]">JANASATHI AI</span>
-          </Link>
-
-          <div className="mt-8 hidden lg:flex lg:justify-center lg:py-4">
-            <div className="relative flex h-64 w-64 items-center justify-center overflow-hidden rounded-full border border-[#047857]/45 bg-[#0B1528] shadow-[0_0_70px_rgba(4,120,87,0.28)]">
-              <div
-                className={`pointer-events-none absolute inset-2 z-10 rounded-full border border-dashed border-[#F8FAFC]/25 ${
-                  prefersReducedMotion ? '' : 'animate-[spin_36s_linear_infinite_reverse]'
-                }`}
-              />
-              <img
-                src="/assets/visuals/sculptural-iris.webp"
-                alt="JANASATHI AI sculptural translucent emerald iris artwork"
-                className="h-full w-full scale-105 object-cover"
-              />
-            </div>
-          </div>
-
-          <div className="mt-6 lg:mt-4">
-            <StatusBadge tone="emerald">Create Account</StatusBadge>
-            <h1 className="mt-4 font-editorial text-4xl font-bold leading-tight text-[#F8FAFC] sm:text-5xl">
-              Build your private scholarship readiness workspace.
-            </h1>
-            <p className="mt-3 text-sm leading-relaxed text-[#F8FAFC]/75 sm:text-base">
-              Keep your verified checklists, regional language preference, and saved schemes organized under Row-Level Security.
-            </p>
-          </div>
-        </div>
-
-        <div className="relative z-10 mt-8 border-t border-[#F8FAFC]/12 pt-6">
-          <p className="text-xs leading-relaxed text-[#F8FAFC]/65">
-            Prefer exploring first? Browse schemes, check eligibility, and ask the AI assistant immediately without registering.
-          </p>
-          <button
-            type="button"
-            onClick={() => {
-              startLocalGuestSession('Citizen Guest')
-              navigate('/schemes')
-            }}
-            className="mt-4 inline-flex items-center gap-2 rounded-full border border-[#F8FAFC]/25 px-4 py-2 text-xs font-semibold text-[#F8FAFC] transition-colors hover:border-[#047857] hover:bg-[#047857] cursor-pointer"
-          >
-            <span>Continue as Guest</span>
-            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-          </button>
-        </div>
-      </div>
+      {/* Desktop Left Panel: Royal Midnight Navy + Frameless Sculptural Emerald Iris */}
+      <AuthShowcasePanel
+        badgeText="Create Account"
+        heading="Build your private scholarship readiness workspace."
+        description="Keep your verified checklists, regional language preference, and saved schemes organized under Row-Level Security."
+        guestNote="Prefer exploring first? Browse schemes, check eligibility, and ask the AI assistant without registering."
+        guestButtonLabel="Continue as Guest"
+        onGuestContinue={() => {
+          startLocalGuestSession('Citizen Guest')
+          navigate('/schemes')
+        }}
+        glowAlignment="right"
+      />
 
       {/* Right Panel: Porcelain Registration Form */}
       <div className="flex items-center justify-center px-4 py-10 sm:px-8 lg:col-span-7 lg:py-16">

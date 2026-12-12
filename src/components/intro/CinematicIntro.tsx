@@ -4,6 +4,7 @@ import gsap from 'gsap'
 import { CheckCircle2, FileWarning } from 'lucide-react'
 import { IrisLogo } from '../brand/IrisLogo'
 import { useLanguage, useMotionPreference } from '../../context/contextStore'
+import { GravitationalDustCanvas } from '../home/GravitationalDustCanvas'
 
 const UNORGANIZED_PAPERS = [
   { id: 'doc-1', title: 'Scholarship Form', stamp: 'PENDING', x: -32, y: -22, rot: -15 },
@@ -164,11 +165,14 @@ export function CinematicIntro() {
         Skip Intro
       </button>
 
-      {/* Enlarged Full-Stage Seamless Black-Hole Visual (2.5x scale on desktop) */}
+      {/* Enlarged Full-Stage Seamless Black-Hole Visual with Gravitational Dust */}
       <div className="relative flex h-full w-full items-center justify-center">
         {!prefersReducedMotion && (
           <>
-            <div className="intro-core relative flex h-[min(90vw,540px)] w-[min(90vw,540px)] items-center justify-center sm:h-[680px] sm:w-[680px] lg:h-[820px] lg:w-[820px]">
+            <div className="pointer-events-none absolute inset-0 opacity-75">
+              <GravitationalDustCanvas centerXRatio={0.5} centerYRatio={0.5} />
+            </div>
+            <div className="intro-core relative flex h-[min(94vw,560px)] w-[min(94vw,560px)] items-center justify-center sm:h-[740px] sm:w-[740px] lg:h-[920px] lg:w-[920px]">
               <img
                 src="/assets/visuals/emerald-black-hole.webp"
                 alt=""

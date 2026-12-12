@@ -13,21 +13,19 @@ export function PurposeSection() {
   const [assemblyProgress, setAssemblyProgress] = useState(0)
 
   const isIndic = language === 'te' || language === 'hi'
+  const effectiveProgress = prefersReducedMotion ? 1 : assemblyProgress
 
   useEffect(() => {
-    if (prefersReducedMotion) {
-      setAssemblyProgress(1)
-      return
-    }
+    if (prefersReducedMotion) return
     const section = sectionRef.current
     if (!section) return
 
     const ctx = gsap.context(() => {
       ScrollTrigger.create({
         trigger: section,
-        start: 'top 78%',
+        start: 'top 80%',
         end: 'center center',
-        scrub: 0.5,
+        scrub: 0.45,
         onUpdate: (self) => {
           setAssemblyProgress(self.progress)
         },
@@ -43,7 +41,7 @@ export function PurposeSection() {
     <section
       ref={sectionRef}
       aria-label="Intelligence With Purpose"
-      className="relative overflow-hidden border-t border-[#F8FAFC]/10 bg-[#0B1528] py-20 text-[#F8FAFC] sm:py-28"
+      className="relative overflow-hidden bg-[#0B1528] py-20 text-[#F8FAFC] sm:py-28"
     >
       <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10">
         <div className="grid items-center gap-12 lg:grid-cols-12 lg:gap-16">
@@ -86,9 +84,9 @@ export function PurposeSection() {
             </div>
           </div>
 
-          {/* Right: Interactive 3D Assembling Iris + Sculptural Glass Aura */}
+          {/* Right: Interactive Sculptural Assembling Iris */}
           <div className="relative lg:col-span-6">
-            <IrisFlowerAssembly progress={assemblyProgress} />
+            <IrisFlowerAssembly progress={effectiveProgress} />
           </div>
         </div>
       </div>
