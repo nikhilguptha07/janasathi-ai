@@ -17,9 +17,9 @@ Eligible students and citizens across India frequently miss government scholarsh
 
 ## Core Features
 
-- **Editorial Landing & Storytelling Experience:**
-  - Skippable 6-second procedural HTML5 Canvas intro transforming scattered stamped circulars (`PENDING`, `REJECTED`, `INCOMPLETE`, `UNSOLVED`) through a black-hole-to-white-hole sequence into organized clarity (`CHECKLIST READY`, `UNDERSTOOD`, `NEXT STEP IDENTIFIED`, `ACTION READY`).
-  - Scroll-choreographed typography Hero, interactive Civic Ontology Word Cloud paired with a GLSL shader Three.js AI Intelligence Sphere, scroll-assembled 3D Iris Blossom emblem, opposing diagonal typography ribbons, and reduced-motion accessibility support.
+- **Editorial Landing & Storytelling Experience (60:30:10 Porcelain / Midnight Navy / Emerald System):**
+  - Skippable 6-second GSAP-choreographed intro transforming scattered stamped circulars (`PENDING`, `INCOMPLETE`, `UNRESOLVED`, `UNCLEAR`) through an emerald black-hole-to-white-hole transition into organized clarity (`ELIGIBILITY CHECKED`, `CHECKLIST READY`, `NEXT STEP CLEAR`, `APPLICATION GUIDANCE`) and the sculptural Iris emblem.
+  - Asymmetric Hero (`Complexity ends. Possibilities begin.`), interactive Civic Ontology constellation paired with the studio AI Intelligence Core, 4 capability showcases, scroll-assembled React Three Fiber 3D Iris blossom, 4-stage workflow pathway (`Discover -> Evaluate -> Prepare -> Proceed`), opposing diagonal typography ribbons, and `prefers-reduced-motion` support.
 - **Verified Scheme Discovery (`/schemes`, `/schemes/:slug`):**
   - Live Supabase-backed catalog of **9 curated Andhra Pradesh (Jnanabhumi) & Central Government (NSP / myScheme / AICTE) scholarships**, searchable and filterable by region and category with benefit summaries, documented deadlines (`Unknown` flagged explicitly where official dates are unpublished), required documents, and clickable portal links.
 - **Deterministic Eligibility Transparency Engine (`/eligibility`):**
