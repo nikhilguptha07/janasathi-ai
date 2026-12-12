@@ -5,6 +5,7 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { ArrowRight } from 'lucide-react'
 import { WORD_CLOUD_TERMS } from '../../data/officialSources'
 import { useLanguage, useMotionPreference } from '../../context/contextStore'
+import { GravitationalDustCanvas } from './GravitationalDustCanvas'
 
 gsap.registerPlugin(ScrollTrigger)
 
@@ -35,6 +36,23 @@ export function GovernmentIntelligenceSection() {
     if (!section) return
 
     const ctx = gsap.context(() => {
+      gsap.fromTo(
+        section.querySelector('.intelligence-reveal-mask'),
+        { clipPath: 'inset(6% 0% 0% 0%)', opacity: 0.45, y: 20 },
+        {
+          clipPath: 'inset(0% 0% 0% 0%)',
+          opacity: 1,
+          y: 0,
+          duration: 0.75,
+          ease: 'power3.out',
+          scrollTrigger: {
+            trigger: section,
+            start: 'top 80%',
+            once: true,
+          },
+        },
+      )
+
       gsap.fromTo(
         '.civic-term-node',
         { opacity: 0, y: 14 },
@@ -90,7 +108,7 @@ export function GovernmentIntelligenceSection() {
       aria-label="Civic Intelligence Architecture"
       className="relative overflow-hidden border-t border-[#0B1528]/10 bg-[#F8FAFC] py-16 text-[#0B1528] sm:py-22"
     >
-      <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10">
+      <div className="intelligence-reveal-mask mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10">
         <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
           {/* Left: Porcelain Editorial Typographic Constellation */}
           <div className="space-y-6 lg:col-span-6">
@@ -174,6 +192,15 @@ export function GovernmentIntelligenceSection() {
                     'radial-gradient(circle, rgba(4, 120, 87, 0.14) 0%, rgba(248, 250, 252, 0) 68%)',
                 }}
               />
+              {/* Converging Emerald & Navy Intelligence Particles Feeding Core */}
+              <div className="pointer-events-none absolute -inset-6 opacity-80">
+                <GravitationalDustCanvas
+                  variant="light"
+                  centerXRatio={0.5}
+                  centerYRatio={0.5}
+                  reducedMotion={prefersReducedMotion}
+                />
+              </div>
               <img
                 src="/assets/visuals/ai-intelligence-core.webp"
                 alt="Faceted crystalline AI intelligence core with emerald internal pathways and navy gimbal rings"

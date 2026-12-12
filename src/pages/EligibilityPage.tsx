@@ -185,7 +185,14 @@ export function EligibilityPage() {
   } = useSession()
   const [translatedMap, setTranslatedMap] = useState<Record<string, string>>({})
   const [currentStep, setCurrentStep] = useState(0)
+  const [stepDirection, setStepDirection] = useState<1 | -1>(1)
   const [verdictFilter, setVerdictFilter] = useState<'all' | SchemeVerdict>('all')
+
+  const goToStep = (nextStep: number) => {
+    const bounded = Math.max(0, Math.min(WIZARD_STEPS.length - 1, nextStep))
+    setStepDirection(bounded >= currentStep ? 1 : -1)
+    setCurrentStep(bounded)
+  }
 
   const [ageStr, setAgeStr] = useState(
     eligibilityInput.age !== undefined && eligibilityInput.age !== null
@@ -444,17 +451,24 @@ export function EligibilityPage() {
               </button>
             </div>
 
-            {/* Connected Four-Step Progress Track */}
+            {/* Connected Four-Step Progress Track with Animated Connector */}
             <div className="space-y-4">
               <div className="relative flex items-center justify-between px-2">
                 <div
                   aria-hidden="true"
                   className="absolute left-6 right-6 top-5 h-1 rounded-full bg-[#0B1528]/12"
                 />
-                <div
+                <motion.div
                   aria-hidden="true"
-                  style={{ width: `calc(${((currentStep) / (WIZARD_STEPS.length - 1)) * 100}% - 1.5rem)` }}
-                  className="absolute left-6 top-5 h-1 rounded-full bg-[#047857] transition-all duration-300"
+                  initial={false}
+                  animate={{ scaleX: currentStep / (WIZARD_STEPS.length - 1) }}
+                  transition={
+                    prefersReducedMotion
+                      ? { duration: 0 }
+                      : { type: 'spring', stiffness: 320, damping: 32 }
+                  }
+                  style={{ transformOrigin: 'left center' }}
+                  className="absolute left-6 right-6 top-5 h-1 rounded-full bg-[#047857]"
                 />
                 {WIZARD_STEPS.map((st) => {
                   const active = currentStep === st.id
@@ -463,15 +477,15 @@ export function EligibilityPage() {
                     <button
                       key={st.id}
                       type="button"
-                      onClick={() => setCurrentStep(st.id)}
+                      onClick={() => goToStep(st.id)}
                       aria-label={`Step ${st.id + 1}: ${st.label}`}
                       aria-current={active ? 'step' : undefined}
                       className="relative z-10 flex flex-col items-center gap-1.5 cursor-pointer"
                     >
                       <span
-                        className={`flex h-10 w-10 items-center justify-center rounded-full border-2 text-sm font-bold transition-colors ${
+                        className={`flex h-10 w-10 items-center justify-center rounded-full border-2 text-sm font-bold transition-all duration-200 ${
                           active
-                            ? 'border-[#047857] bg-[#047857] text-[#F8FAFC]'
+                            ? 'scale-105 border-[#047857] bg-[#047857] text-[#F8FAFC] shadow-sm'
                             : done
                               ? 'border-[#047857] bg-[#F8FAFC] text-[#047857]'
                               : 'border-[#0B1528]/20 bg-[#F8FAFC] text-[#0B1528]/60 hover:border-[#047857]'
@@ -495,14 +509,14 @@ export function EligibilityPage() {
             </div>
 
             <form onSubmit={handleSubmit} className="space-y-6">
-              <AnimatePresence mode="wait">
+              <AnimatePresence mode="wait" custom={stepDirection}>
                 {currentStep === 0 && (
                   <motion.div
                     key="step-0"
-                    initial={prefersReducedMotion ? false : { opacity: 0, x: 10 }}
+                    initial={prefersReducedMotion ? false : { opacity: 0, x: stepDirection * 24 }}
                     animate={{ opacity: 1, x: 0 }}
-                    exit={prefersReducedMotion ? undefined : { opacity: 0, x: -10 }}
-                    transition={{ duration: prefersReducedMotion ? 0 : 0.18 }}
+                    exit={prefersReducedMotion ? undefined : { opacity: 0, x: stepDirection * -24 }}
+                    transition={{ duration: prefersReducedMotion ? 0 : 0.22, ease: 'easeOut' }}
                     className="space-y-5"
                   >
                     <p className="text-base font-medium leading-relaxed text-[#0B1528]/80">
@@ -619,10 +633,10 @@ export function EligibilityPage() {
                 {currentStep === 1 && (
                   <motion.div
                     key="step-1"
-                    initial={prefersReducedMotion ? false : { opacity: 0, x: 10 }}
+                    initial={prefersReducedMotion ? false : { opacity: 0, x: stepDirection * 24 }}
                     animate={{ opacity: 1, x: 0 }}
-                    exit={prefersReducedMotion ? undefined : { opacity: 0, x: -10 }}
-                    transition={{ duration: prefersReducedMotion ? 0 : 0.18 }}
+                    exit={prefersReducedMotion ? undefined : { opacity: 0, x: stepDirection * -24 }}
+                    transition={{ duration: prefersReducedMotion ? 0 : 0.22, ease: 'easeOut' }}
                     className="space-y-5"
                   >
                     <p className="text-base font-medium leading-relaxed text-[#0B1528]/80">
@@ -736,10 +750,10 @@ export function EligibilityPage() {
                 {currentStep === 2 && (
                   <motion.div
                     key="step-2"
-                    initial={prefersReducedMotion ? false : { opacity: 0, x: 10 }}
+                    initial={prefersReducedMotion ? false : { opacity: 0, x: stepDirection * 24 }}
                     animate={{ opacity: 1, x: 0 }}
-                    exit={prefersReducedMotion ? undefined : { opacity: 0, x: -10 }}
-                    transition={{ duration: prefersReducedMotion ? 0 : 0.18 }}
+                    exit={prefersReducedMotion ? undefined : { opacity: 0, x: stepDirection * -24 }}
+                    transition={{ duration: prefersReducedMotion ? 0 : 0.22, ease: 'easeOut' }}
                     className="space-y-5"
                   >
                     <p className="text-base font-medium leading-relaxed text-[#0B1528]/80">
@@ -797,10 +811,10 @@ export function EligibilityPage() {
                 {currentStep === 3 && (
                   <motion.div
                     key="step-3"
-                    initial={prefersReducedMotion ? false : { opacity: 0, x: 10 }}
+                    initial={prefersReducedMotion ? false : { opacity: 0, x: stepDirection * 24 }}
                     animate={{ opacity: 1, x: 0 }}
-                    exit={prefersReducedMotion ? undefined : { opacity: 0, x: -10 }}
-                    transition={{ duration: prefersReducedMotion ? 0 : 0.18 }}
+                    exit={prefersReducedMotion ? undefined : { opacity: 0, x: stepDirection * -24 }}
+                    transition={{ duration: prefersReducedMotion ? 0 : 0.22, ease: 'easeOut' }}
                     className="space-y-3"
                   >
                     <p className="text-xs font-medium leading-relaxed text-[#0B1528]/80">
@@ -859,8 +873,8 @@ export function EligibilityPage() {
                   <button
                     type="button"
                     disabled={currentStep === 0}
-                    onClick={() => setCurrentStep((prev) => Math.max(0, prev - 1))}
-                    className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#0B1528]/35 px-5 py-2.5 text-sm font-semibold text-[#0B1528] disabled:opacity-40 cursor-pointer"
+                    onClick={() => goToStep(currentStep - 1)}
+                    className="inline-flex min-h-[44px] items-center gap-2 rounded-full border border-[#0B1528]/35 px-5 py-2.5 text-sm font-semibold text-[#0B1528] transition-colors hover:border-[#047857] disabled:opacity-40 cursor-pointer"
                   >
                     <ArrowLeft className="h-4 w-4" />
                     <span>Previous</span>
@@ -869,10 +883,8 @@ export function EligibilityPage() {
                   {currentStep < WIZARD_STEPS.length - 1 ? (
                     <button
                       type="button"
-                      onClick={() =>
-                        setCurrentStep((prev) => Math.min(WIZARD_STEPS.length - 1, prev + 1))
-                      }
-                      className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#047857] px-6 py-2.5 text-sm font-semibold text-[#F8FAFC] hover:bg-[#0B1528] cursor-pointer"
+                      onClick={() => goToStep(currentStep + 1)}
+                      className="inline-flex min-h-[44px] items-center gap-2 rounded-full bg-[#047857] px-6 py-2.5 text-sm font-semibold text-[#F8FAFC] transition-colors hover:bg-[#0B1528] cursor-pointer"
                     >
                       <span>Next Step</span>
                       <ArrowRight className="h-4 w-4" />
@@ -1023,9 +1035,9 @@ export function EligibilityPage() {
                   </div>
                 )}
 
-                {/* Scheme Breakdown Cards */}
+                {/* Scheme Breakdown Cards with Staggered Mask Reveal */}
                 <div className="space-y-5">
-                  {filteredResults.map((scheme) => {
+                  {filteredResults.map((scheme, idx) => {
                     const isSaved = savedSchemeSlugs.includes(scheme.slug)
                     const localizedVerdict =
                       scheme.verdict === 'potentially_eligible'
@@ -1034,8 +1046,21 @@ export function EligibilityPage() {
                           ? t.eligibilityPage.verdictNeedsMoreInfo
                           : t.eligibilityPage.verdictNotEligible
                     return (
-                      <EditorialCard
+                      <motion.div
                         key={scheme.slug}
+                        initial={
+                          prefersReducedMotion
+                            ? false
+                            : { clipPath: 'inset(8% 0% 0% 0%)', opacity: 0, y: 14 }
+                        }
+                        animate={{ clipPath: 'inset(0% 0% 0% 0%)', opacity: 1, y: 0 }}
+                        transition={{
+                          duration: prefersReducedMotion ? 0 : 0.34,
+                          delay: prefersReducedMotion ? 0 : Math.min(idx * 0.05, 0.35),
+                          ease: 'easeOut',
+                        }}
+                      >
+                      <EditorialCard
                         surface="porcelain"
                         className={`space-y-5 transition-shadow hover:shadow-md ${
                           scheme.verdict === 'potentially_eligible'
@@ -1178,6 +1203,7 @@ export function EligibilityPage() {
                           </a>
                         </div>
                       </EditorialCard>
+                      </motion.div>
                     )
                   })}
                 </div>

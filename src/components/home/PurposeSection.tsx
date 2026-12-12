@@ -21,6 +21,23 @@ export function PurposeSection() {
     if (!section) return
 
     const ctx = gsap.context(() => {
+      gsap.fromTo(
+        '.purpose-mask-reveal',
+        { clipPath: 'inset(6% 0% 0% 0%)', opacity: 0.35, y: 20 },
+        {
+          clipPath: 'inset(0% 0% 0% 0%)',
+          opacity: 1,
+          y: 0,
+          duration: 0.72,
+          ease: 'power3.out',
+          scrollTrigger: {
+            trigger: section,
+            start: 'top 82%',
+            once: true,
+          },
+        },
+      )
+
       ScrollTrigger.create({
         trigger: section,
         start: 'top 80%',
@@ -46,7 +63,7 @@ export function PurposeSection() {
       <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10">
         <div className="grid items-center gap-12 lg:grid-cols-12 lg:gap-16">
           {/* Left Narrative */}
-          <div className="space-y-6 lg:col-span-6">
+          <div className="purpose-mask-reveal space-y-6 lg:col-span-6">
             <div>
               <span className="inline-flex items-center gap-2 text-sm font-semibold" style={{ color: 'color-mix(in srgb, #047857 52%, #F8FAFC 48%)' }}>
                 <span className="h-2 w-2 rounded-full bg-[#047857]" aria-hidden="true" />

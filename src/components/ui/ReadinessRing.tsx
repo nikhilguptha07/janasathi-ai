@@ -1,3 +1,6 @@
+import { useEffect, useRef, useState } from 'react'
+import { useMotionPreference } from '../../context/contextStore'
+
 interface ReadinessRingProps {
   percentage: number
   surface?: 'navy' | 'porcelain'
@@ -8,8 +11,8 @@ interface ReadinessRingProps {
 const TICK_ANGLES = Array.from({ length: 12 }, (_, idx) => idx * 30)
 
 /**
- * Shared radial readiness indicator with subtle perimeter calibration ticks and accessible contrast
- * parameterized for both dark midnight navy and porcelain light surfaces.
+ * Shared radial readiness indicator animating smoothly toward actual calculated values
+ * with subtle perimeter calibration ticks and accessible contrast on Navy or Porcelain.
  */
 export function ReadinessRing({
   percentage,
@@ -17,16 +20,51 @@ export function ReadinessRing({
   size = 'lg',
   label = 'Ready',
 }: ReadinessRingProps) {
-  const safePct = Math.max(0, Math.min(100, Math.round(percentage)))
+  const { prefersReducedMotion } = useMotionPreference()
+  const safeTarget = Math.max(0, Math.min(100, Math.round(percentage)))
+  const [displayPct, setDisplayPct] = useState(prefersReducedMotion ? safeTarget : 0)
+  const displayRef = useRef(displayPct)
+
+  useEffect(() => {
+    displayRef.current = displayPct
+  }, [displayPct])
+
+  useEffect(() => {
+    let rafId = 0
+    if (prefersReducedMotion) {
+      rafId = window.requestAnimationFrame(() => setDisplayPct(safeTarget))
+      return () => window.cancelAnimationFrame(rafId)
+    }
+
+    const startVal = displayRef.current
+    if (startVal === safeTarget) return
+
+    const duration = 640
+    const startTime = performance.now()
+
+    const step = (now: number) => {
+      const elapsed = Math.min(1, (now - startTime) / duration)
+      const eased = 1 - Math.pow(1 - elapsed, 3)
+      const nextVal = startVal + (safeTarget - startVal) * eased
+      setDisplayPct(nextVal)
+      if (elapsed < 1) {
+        rafId = window.requestAnimationFrame(step)
+      }
+    }
+
+    rafId = window.requestAnimationFrame(step)
+    return () => window.cancelAnimationFrame(rafId)
+  }, [safeTarget, prefersReducedMotion])
+
+  const shownPct = Math.round(displayPct)
   const radius = 43
   const circumference = 2 * Math.PI * radius
-  const strokeOffset = circumference - (safePct / 100) * circumference
+  const strokeOffset = circumference - (displayPct / 100) * circumference
 
   const sizeClass = size === 'lg' ? 'h-40 w-40' : 'h-32 w-32'
   const isNavy = surface === 'navy'
   const trackStroke = isNavy ? 'rgba(248, 250, 252, 0.16)' : 'rgba(11, 21, 40, 0.12)'
   const tickStroke = isNavy ? 'rgba(248, 250, 252, 0.25)' : 'rgba(11, 21, 40, 0.2)'
-  const activeStroke = isNavy ? '#047857' : '#047857'
 
   return (
     <div
@@ -67,7 +105,7 @@ export function ReadinessRing({
           strokeWidth="8.5"
         />
 
-        {isNavy && safePct > 0 && (
+        {isNavy && shownPct > 0 && (
           <circle
             cx="56"
             cy="56"
@@ -79,7 +117,6 @@ export function ReadinessRing({
             strokeDasharray={circumference}
             strokeDashoffset={strokeOffset}
             opacity="0.35"
-            className="transition-all duration-500"
           />
         )}
 
@@ -88,12 +125,11 @@ export function ReadinessRing({
           cy="56"
           r={radius}
           fill="none"
-          stroke={isNavy ? 'color-mix(in srgb, #047857 56%, #F8FAFC 44%)' : activeStroke}
+          stroke={isNavy ? 'color-mix(in srgb, #047857 56%, #F8FAFC 44%)' : '#047857'}
           strokeWidth="8.5"
           strokeLinecap="round"
           strokeDasharray={circumference}
           strokeDashoffset={strokeOffset}
-          className="transition-all duration-500"
         />
       </svg>
 
@@ -103,7 +139,7 @@ export function ReadinessRing({
             isNavy ? 'text-[#F8FAFC]' : 'text-[#0B1528]'
           }`}
         >
-          {safePct}%
+          {shownPct}%
         </span>
         <span
           className={`mt-0.5 block text-xs font-semibold ${

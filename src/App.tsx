@@ -4,6 +4,7 @@ import { LanguageProvider } from './context/LanguageContext'
 import { MotionProvider } from './context/MotionContext'
 import { SessionProvider } from './context/SessionContext'
 import { ProtectedRoute } from './components/auth/ProtectedRoute'
+import { IrisTransitionProvider } from './components/layout/IrisPageTransition'
 import { MainLayout } from './components/layout/MainLayout'
 import { WorkspaceLayout } from './components/layout/WorkspaceLayout'
 import { HomePage } from './pages/HomePage'
@@ -69,38 +70,40 @@ export function App() {
       <MotionProvider>
         <SessionProvider>
           <BrowserRouter>
-            <Suspense fallback={<RouteLoadingFallback />}>
-              <Routes>
-                {/* Public Editorial Pages (Horizontal Navbar) */}
-                <Route element={<MainLayout />}>
-                  <Route path="/" element={<HomePage />} />
-                  <Route path="/login" element={<LoginPage />} />
-                  <Route path="/register" element={<RegisterPage />} />
-                  <Route path="/privacy" element={<PrivacyPage />} />
-                  <Route path="/about" element={<AboutPage />} />
-                  <Route path="*" element={<NotFoundPage />} />
-                </Route>
+            <IrisTransitionProvider>
+              <Suspense fallback={<RouteLoadingFallback />}>
+                <Routes>
+                  {/* Public Editorial Pages (Horizontal Navbar) */}
+                  <Route element={<MainLayout />}>
+                    <Route path="/" element={<HomePage />} />
+                    <Route path="/login" element={<LoginPage />} />
+                    <Route path="/register" element={<RegisterPage />} />
+                    <Route path="/privacy" element={<PrivacyPage />} />
+                    <Route path="/about" element={<AboutPage />} />
+                    <Route path="*" element={<NotFoundPage />} />
+                  </Route>
 
-                {/* Functional Application Workspace Pages (Midnight Navy Sidebar) */}
-                <Route element={<WorkspaceLayout />}>
-                  <Route
-                    path="/dashboard"
-                    element={
-                      <ProtectedRoute>
-                        <DashboardPage />
-                      </ProtectedRoute>
-                    }
-                  />
-                  <Route path="/schemes" element={<SchemesPage />} />
-                  <Route path="/schemes/:slug" element={<SchemeDetailsPage />} />
-                  <Route path="/eligibility" element={<EligibilityPage />} />
-                  <Route path="/documents" element={<DocumentsPage />} />
-                  <Route path="/journey" element={<JourneyPage />} />
-                  <Route path="/assistant" element={<AssistantPage />} />
-                  <Route path="/settings" element={<SettingsPage />} />
-                </Route>
-              </Routes>
-            </Suspense>
+                  {/* Functional Application Workspace Pages (Midnight Navy Sidebar) */}
+                  <Route element={<WorkspaceLayout />}>
+                    <Route
+                      path="/dashboard"
+                      element={
+                        <ProtectedRoute>
+                          <DashboardPage />
+                        </ProtectedRoute>
+                      }
+                    />
+                    <Route path="/schemes" element={<SchemesPage />} />
+                    <Route path="/schemes/:slug" element={<SchemeDetailsPage />} />
+                    <Route path="/eligibility" element={<EligibilityPage />} />
+                    <Route path="/documents" element={<DocumentsPage />} />
+                    <Route path="/journey" element={<JourneyPage />} />
+                    <Route path="/assistant" element={<AssistantPage />} />
+                    <Route path="/settings" element={<SettingsPage />} />
+                  </Route>
+                </Routes>
+              </Suspense>
+            </IrisTransitionProvider>
           </BrowserRouter>
         </SessionProvider>
       </MotionProvider>

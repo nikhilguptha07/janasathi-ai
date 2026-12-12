@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
+import { AnimatePresence, motion } from 'motion/react'
 import {
   AlertCircle,
   ArrowRight,
@@ -25,7 +26,8 @@ import { MagneticButton } from '../components/ui/MagneticButton'
 import { PhaseNotice } from '../components/ui/PhaseNotice'
 import { ReadinessRing } from '../components/ui/ReadinessRing'
 import { StatusBadge } from '../components/ui/StatusBadge'
-import { useLanguage, useSession } from '../context/contextStore'
+import { SubtleTiltSurface } from '../components/ui/SubtleTiltSurface'
+import { useLanguage, useMotionPreference, useSession } from '../context/contextStore'
 import { evaluateEligibility, fetchVerifiedSchemeDetail } from '../services/apiClient'
 import type {
   ApplicationProgressStatus,
@@ -218,6 +220,7 @@ function CitizenProfilePanel({
 
 export function DashboardPage() {
   const { language } = useLanguage()
+  const { prefersReducedMotion } = useMotionPreference()
   const {
     isAuthenticated,
     citizenName,
@@ -418,10 +421,16 @@ export function DashboardPage() {
         </div>
       )}
 
-      {/* Center Main Workspace + Right Collapsible AI Copilot */}
+      {/* Center Main Workspace + Right Smoothly Collapsible AI Copilot */}
       <div className="mt-7 grid gap-8 xl:grid-cols-12 xl:items-start">
-        <div className={`space-y-8 ${copilotOpen ? 'xl:col-span-8' : 'xl:col-span-12'}`}>
-          {/* Large Navy Application Readiness Anchor Panel */}
+        <motion.div
+          initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: prefersReducedMotion ? 0 : 0.42, ease: 'easeOut' }}
+          className={`space-y-8 ${copilotOpen ? 'xl:col-span-8' : 'xl:col-span-12'}`}
+        >
+          {/* Large Navy Application Readiness Anchor Panel with Subtle Desktop Tilt */}
+          <SubtleTiltSurface intensity={1.8}>
           <EditorialCard surface="navy" className="relative overflow-hidden p-7 sm:p-8">
             <img
               src="/assets/visuals/sculptural-iris.webp"
@@ -477,6 +486,7 @@ export function DashboardPage() {
               </div>
             </div>
           </EditorialCard>
+          </SubtleTiltSurface>
 
           {/* Genuine 4-Metric Hairline Strip */}
           <div className="grid divide-y divide-[#0B1528]/10 rounded-2xl bg-[#0B1528]/[0.025] sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4">
@@ -708,7 +718,8 @@ export function DashboardPage() {
                   const deadlineInfo = formatVerifiedDeadline(detail?.application_deadline)
 
                   return (
-                    <EditorialCard key={slug} surface="porcelain" className="flex flex-col justify-between space-y-4">
+                    <SubtleTiltSurface key={slug} intensity={2.2} className="h-full">
+                    <EditorialCard surface="porcelain" className="flex h-full flex-col justify-between space-y-4">
                       <div>
                         <div className="flex items-start justify-between gap-2">
                           <div className="flex flex-wrap items-center gap-1.5">
@@ -855,19 +866,29 @@ export function DashboardPage() {
                         </div>
                       </div>
                     </EditorialCard>
+                    </SubtleTiltSurface>
                   )
                 })}
               </div>
             )}
           </section>
-        </div>
+        </motion.div>
 
-        {/* Right Region: Collapsible AI Copilot */}
-        {copilotOpen && (
-          <div className="xl:col-span-4">
-            <DashboardCopilotPanel onCollapse={() => setCopilotOpen(false)} />
-          </div>
-        )}
+        {/* Right Region: Smoothly Expanding & Collapsing AI Copilot */}
+        <AnimatePresence mode="wait">
+          {copilotOpen && (
+            <motion.div
+              key="dashboard-copilot-drawer"
+              initial={prefersReducedMotion ? false : { opacity: 0, x: 18 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={prefersReducedMotion ? undefined : { opacity: 0, x: 18 }}
+              transition={{ duration: prefersReducedMotion ? 0 : 0.24, ease: 'easeOut' }}
+              className="xl:col-span-4"
+            >
+              <DashboardCopilotPanel onCollapse={() => setCopilotOpen(false)} />
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
     </div>
   )

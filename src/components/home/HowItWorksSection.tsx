@@ -1,5 +1,8 @@
+import { useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, Compass, FileCheck2, Map, Scale } from 'lucide-react'
+import { useMotionPreference } from '../../context/contextStore'
+import { registerSectionMaskReveal } from '../../utils/sectionReveal'
 
 const WORKFLOW_STEPS = [
   {
@@ -37,14 +40,23 @@ const WORKFLOW_STEPS = [
 ] as const
 
 export function HowItWorksSection() {
+  const { prefersReducedMotion } = useMotionPreference()
+  const sectionRef = useRef<HTMLElement | null>(null)
+
+  useEffect(() => {
+    const ctx = registerSectionMaskReveal(sectionRef.current, '.how-mask-reveal', prefersReducedMotion)
+    return () => ctx?.revert()
+  }, [prefersReducedMotion])
+
   return (
     <section
+      ref={sectionRef}
       aria-label="How JANASATHI Works"
       className="border-t border-[#0B1528]/10 bg-[#F8FAFC] py-20 text-[#0B1528] sm:py-28"
     >
       <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10">
         {/* Top Frameless Architectural Illustration & Editorial Heading */}
-        <div className="grid items-center gap-10 border-b border-[#0B1528]/12 pb-10 lg:grid-cols-12">
+        <div className="how-mask-reveal grid items-center gap-10 border-b border-[#0B1528]/12 pb-10 lg:grid-cols-12">
           <div className="lg:col-span-6">
             <img
               src="/assets/visuals/journey-pathway.webp"
@@ -80,7 +92,7 @@ export function HowItWorksSection() {
             className="pointer-events-none absolute left-8 right-8 top-8 hidden h-[2px] bg-[#0B1528]/12 lg:block"
           />
 
-          <ol className="grid gap-6 md:grid-cols-2 lg:grid-cols-4 lg:gap-8">
+          <ol className="how-mask-reveal grid gap-6 md:grid-cols-2 lg:grid-cols-4 lg:gap-8">
             {WORKFLOW_STEPS.map((item) => {
               const StepIcon = item.icon
               return (

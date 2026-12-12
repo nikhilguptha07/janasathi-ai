@@ -1,6 +1,5 @@
 import { useEffect, useRef } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
-import { motion } from 'motion/react'
 import Lenis from 'lenis'
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
@@ -68,14 +67,7 @@ export function MainLayout() {
       <Navbar />
 
       <main id="main-content" className="flex-1">
-        <motion.div
-          key={location.pathname}
-          initial={prefersReducedMotion ? false : { opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ duration: prefersReducedMotion ? 0 : 0.25, ease: 'easeOut' }}
-        >
-          <Outlet />
-        </motion.div>
+        <Outlet />
       </main>
 
       {!hideFooterOnAuth && <Footer />}

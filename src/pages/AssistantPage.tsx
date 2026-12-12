@@ -14,6 +14,33 @@ import {
 } from 'lucide-react'
 import { IrisLogo } from '../components/brand/IrisLogo'
 import { FormattedProse } from '../components/ui/FormattedProse'
+
+const MINI_PETALS = [0, 60, 120, 180, 240, 300] as const
+
+function MiniIrisProcessing({ reducedMotion }: { reducedMotion: boolean }) {
+  return (
+    <span className="relative inline-flex h-6 w-6 shrink-0 items-center justify-center" aria-hidden="true">
+      <svg
+        viewBox="0 0 32 32"
+        className={`h-6 w-6 ${reducedMotion ? '' : 'animate-[spin_2.6s_linear_infinite]'}`}
+      >
+        {MINI_PETALS.map((deg, idx) => (
+          <g key={deg} transform={`rotate(${deg} 16 16)`}>
+            <ellipse
+              cx="16"
+              cy="8"
+              rx="2.3"
+              ry="5.2"
+              fill={idx % 2 === 0 ? '#047857' : '#0B1528'}
+              opacity={idx % 2 === 0 ? 0.92 : 0.72}
+            />
+          </g>
+        ))}
+        <circle cx="16" cy="16" r="2.6" fill="#047857" />
+      </svg>
+    </span>
+  )
+}
 import { StatusBadge } from '../components/ui/StatusBadge'
 import { useLanguage, useMotionPreference, useSession } from '../context/contextStore'
 import { fetchAssistantStatus, sendAssistantMessage } from '../services/apiClient'
@@ -404,9 +431,15 @@ export function AssistantPage() {
                         {t.assistantPage.sourcesHeading}
                       </p>
                       <div className="mt-2.5 grid gap-2 sm:grid-cols-2">
-                        {msg.citations.map((cit) => (
-                          <div
+                        {msg.citations.map((cit, cIdx) => (
+                          <motion.div
                             key={`${cit.slug}-${cit.official_page_url}`}
+                            initial={prefersReducedMotion ? false : { opacity: 0, y: 6 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{
+                              duration: prefersReducedMotion ? 0 : 0.22,
+                              delay: prefersReducedMotion ? 0 : cIdx * 0.045,
+                            }}
                             className="flex items-center justify-between gap-2 rounded-xl border border-[#0B1528]/15 bg-[#F8FAFC] px-3.5 py-2.5 text-xs transition-colors hover:border-[#047857]"
                           >
                             <Link
@@ -424,7 +457,7 @@ export function AssistantPage() {
                               <span>Portal</span>
                               <ExternalLink className="h-3 w-3" aria-hidden="true" />
                             </a>
-                          </div>
+                          </motion.div>
                         ))}
                       </div>
                     </div>
@@ -460,13 +493,9 @@ export function AssistantPage() {
           )}
 
           {isLoading && (
-            <div className="flex items-center gap-3 rounded-2xl border border-[#047857]/30 bg-[#047857]/[0.04] px-5 py-3.5 text-sm font-medium text-[#0B1528]">
-              <span className="flex items-center gap-1" aria-hidden="true">
-                <span className={`h-2 w-2 rounded-full bg-[#047857] ${prefersReducedMotion ? '' : 'animate-bounce [animation-delay:0ms]'}`} />
-                <span className={`h-2 w-2 rounded-full bg-[#047857] ${prefersReducedMotion ? '' : 'animate-bounce [animation-delay:120ms]'}`} />
-                <span className={`h-2 w-2 rounded-full bg-[#047857] ${prefersReducedMotion ? '' : 'animate-bounce [animation-delay:240ms]'}`} />
-              </span>
-              <span>Retrieving verified scheme records and drafting grounded reply...</span>
+            <div className="flex items-center gap-3 rounded-2xl border border-[#047857]/30 bg-[#047857]/[0.045] px-5 py-3.5 text-sm font-medium text-[#0B1528]">
+              <MiniIrisProcessing reducedMotion={prefersReducedMotion} />
+              <span>Consulting verified scheme registry and grounding response...</span>
             </div>
           )}
 
@@ -488,7 +517,7 @@ export function AssistantPage() {
         className="shrink-0 border-t border-[#0B1528]/12 bg-[#F8FAFC] px-4 py-3.5 sm:px-8 sm:py-4"
       >
         <div className="mx-auto flex max-w-4xl items-end gap-3">
-          <div className="flex-1">
+          <div className="flex-1 rounded-xl border border-[#0B1528]/20 bg-[#F8FAFC] transition-all focus-within:border-[#047857] focus-within:ring-2 focus-within:ring-[#047857]/18">
             <label htmlFor="assistant-composer" className="sr-only">
               Ask JANASATHI AI a scheme question
             </label>
@@ -499,14 +528,14 @@ export function AssistantPage() {
               onChange={(e) => setInput(e.target.value)}
               onKeyDown={handleComposerKeyDown}
               placeholder={t.assistantPage.inputPlaceholder}
-              className="w-full resize-none rounded-xl border border-[#0B1528]/20 bg-[#F8FAFC] px-4 py-3 text-sm sm:text-base text-[#0B1528] placeholder:text-[#0B1528]/45 focus:border-[#047857] focus:outline-none"
+              className="w-full resize-none rounded-xl bg-transparent px-4 py-3 text-sm sm:text-base text-[#0B1528] placeholder:text-[#0B1528]/45 focus:outline-none"
             />
           </div>
           <button
             type="submit"
             disabled={isLoading || !input.trim()}
             aria-label="Send message"
-            className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#047857] px-6 text-sm font-semibold text-[#F8FAFC] transition-colors hover:bg-[#047857]/90 disabled:opacity-45 cursor-pointer"
+            className="inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-xl bg-[#047857] px-6 text-sm font-semibold text-[#F8FAFC] transition-all duration-150 hover:bg-[#047857]/90 active:scale-95 disabled:opacity-45 cursor-pointer"
           >
             <span>Send</span>
             <Send className="h-4 w-4" aria-hidden="true" />

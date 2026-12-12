@@ -906,7 +906,13 @@ export function DocumentsPage() {
                 </Link>
               </EditorialCard>
             ) : (
-              <>
+              <motion.div
+                key={`readiness-${activeReadiness?.scheme_slug ?? 'none'}-${analysisResult?.gemini_status ?? 'idle'}`}
+                initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: prefersReducedMotion ? 0 : 0.28, ease: 'easeOut' }}
+                className="space-y-6"
+              >
                 {analysisResult?.provider_notice && (
                   <PhaseNotice
                     surface="porcelain"
@@ -1255,7 +1261,7 @@ export function DocumentsPage() {
                     </div>
                   </EditorialCard>
                 )}
-              </>
+              </motion.div>
             )}
           </div>
         </div>

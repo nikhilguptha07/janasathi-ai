@@ -16,11 +16,13 @@ interface DustParticle {
 export function GravitationalDustCanvas({
   centerXRatio = 0.66,
   centerYRatio = 0.48,
+  variant = 'dark',
   reducedMotion = false,
   className = '',
 }: {
   centerXRatio?: number
   centerYRatio?: number
+  variant?: 'dark' | 'light'
   reducedMotion?: boolean
   className?: string
 }) {
@@ -91,9 +93,15 @@ export function GravitationalDustCanvas({
 
         ctx.beginPath()
         ctx.arc(x, y, p.size * dpr * p.depth, 0, Math.PI * 2)
-        ctx.fillStyle = p.emerald
-          ? `rgba(4, 120, 87, ${(alpha * 1.15).toFixed(3)})`
-          : `rgba(248, 250, 252, ${alpha.toFixed(3)})`
+        if (variant === 'light') {
+          ctx.fillStyle = p.emerald
+            ? `rgba(4, 120, 87, ${(alpha * 0.9).toFixed(3)})`
+            : `rgba(11, 21, 40, ${(alpha * 0.48).toFixed(3)})`
+        } else {
+          ctx.fillStyle = p.emerald
+            ? `rgba(4, 120, 87, ${(alpha * 1.15).toFixed(3)})`
+            : `rgba(248, 250, 252, ${alpha.toFixed(3)})`
+        }
         ctx.fill()
       }
     }
@@ -125,7 +133,7 @@ export function GravitationalDustCanvas({
       window.removeEventListener('resize', onResize)
       observer?.disconnect()
     }
-  }, [centerXRatio, centerYRatio, reducedMotion])
+  }, [centerXRatio, centerYRatio, variant, reducedMotion])
 
   return (
     <canvas

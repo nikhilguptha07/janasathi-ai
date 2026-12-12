@@ -73,21 +73,27 @@ export function HeroSection() {
         },
       )
 
-      // Incoming papers pull subtly inward toward the gravitational accretion horizon
-      gsap.to('.hero-doc-float', {
-        y: -12,
-        x: 20,
-        rotation: 2,
-        duration: 3.6,
-        repeat: -1,
-        yoyo: true,
-        stagger: 0.55,
-        ease: 'sine.inOut',
-      })
+      // Incoming papers visibly bend, rotate, and curve inward toward the gravitational horizon
+      gsap.fromTo(
+        '.hero-doc-float',
+        { transformPerspective: 900, rotateY: 8, rotateX: 0, x: 0, y: 0 },
+        {
+          y: -14,
+          x: 34,
+          rotateY: 24,
+          rotateX: 7,
+          rotate: 4,
+          duration: 3.4,
+          repeat: -1,
+          yoyo: true,
+          stagger: 0.55,
+          ease: 'sine.inOut',
+        },
+      )
 
       gsap.to('.hero-guidance-float', {
         y: -9,
-        x: -6,
+        x: -7,
         duration: 4.1,
         repeat: -1,
         yoyo: true,

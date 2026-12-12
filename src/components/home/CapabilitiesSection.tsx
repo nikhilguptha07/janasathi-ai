@@ -1,6 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, Compass, FileCheck2, Languages, Scale } from 'lucide-react'
+import { useMotionPreference } from '../../context/contextStore'
+import { registerSectionMaskReveal } from '../../utils/sectionReveal'
 import { MagneticButton } from '../ui/MagneticButton'
 
 const CAPABILITIES = [
@@ -55,16 +57,24 @@ const CAPABILITIES = [
 ] as const
 
 export function CapabilitiesSection() {
+  const { prefersReducedMotion } = useMotionPreference()
+  const sectionRef = useRef<HTMLElement | null>(null)
   const [selectedIdx, setSelectedIdx] = useState(0)
   const active = CAPABILITIES[selectedIdx] ?? CAPABILITIES[0]
   const ActiveIcon = active.icon
 
+  useEffect(() => {
+    const ctx = registerSectionMaskReveal(sectionRef.current, '.cap-mask-reveal', prefersReducedMotion)
+    return () => ctx?.revert()
+  }, [prefersReducedMotion])
+
   return (
     <section
+      ref={sectionRef}
       aria-label="Product Capabilities"
       className="border-t border-[#0B1528]/10 bg-[#F8FAFC] py-20 text-[#0B1528] sm:py-28"
     >
-      <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10">
+      <div className="cap-mask-reveal mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10">
         <div className="grid gap-12 lg:grid-cols-12 lg:gap-16">
           {/* Left Sticky Editorial Anchor + Flowing Intelligence Waves Visual */}
           <div className="lg:col-span-5">
