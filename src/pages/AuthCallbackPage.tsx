@@ -1,0 +1,89 @@
+import { useEffect } from 'react'
+import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { ArrowLeft, Loader2, ShieldAlert } from 'lucide-react'
+import { IrisLogo } from '../components/brand/IrisLogo'
+import { AuthErrorAlert } from '../components/auth/AuthFieldControls'
+import { useSession } from '../context/contextStore'
+
+/**
+ * Dedicated authentication callback landing view (`/auth/callback`).
+ * Awaits Supabase URL token/PKCE/OTP session completion, redirects authenticated
+ * citizens to `/dashboard`, and renders actionable error guidance if confirmation failed.
+ */
+export function AuthCallbackPage() {
+  const { isAuthenticated, authLoading, authCallbackStatus, authError, clearAuthError } =
+    useSession()
+  const navigate = useNavigate()
+
+  useEffect(() => {
+    if (!authLoading && isAuthenticated) {
+      navigate('/dashboard', { replace: true })
+    }
+  }, [authLoading, isAuthenticated, navigate])
+
+  if (!authLoading && isAuthenticated) {
+    return <Navigate to="/dashboard" replace />
+  }
+
+  const stillResolving = authLoading || authCallbackStatus === 'processing'
+
+  return (
+    <div className="flex min-h-[100dvh] flex-col items-center justify-center bg-[#F8FAFC] px-4 py-10 text-[#0B1528]">
+      <div className="w-full max-w-[440px] rounded-2xl border border-[#0B1528]/12 bg-[#F8FAFC] p-7 shadow-sm">
+        <div className="flex items-center gap-2.5">
+          <IrisLogo size={30} variant="porcelain" />
+          <span className="font-display text-sm font-bold tracking-[0.07em] text-[#0B1528]">
+            JANASATHI AI
+          </span>
+        </div>
+
+        {stillResolving ? (
+          <div role="status" aria-live="polite" className="mt-6 space-y-3">
+            <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#047857]/10 text-[#047857]">
+              <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />
+            </div>
+            <h1 className="font-editorial text-2xl font-bold text-[#0B1528]">
+              Confirming your account.
+            </h1>
+            <p className="text-sm leading-relaxed text-[#0B1528]/70">
+              Verifying your email link and restoring your citizen workspace session...
+            </p>
+          </div>
+        ) : (
+          <div className="mt-6 space-y-4">
+            <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#991B1B]/10 text-[#991B1B]">
+              <ShieldAlert className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <h1 className="font-editorial text-2xl font-bold text-[#0B1528]">
+              Sign-in confirmation incomplete.
+            </h1>
+            <AuthErrorAlert
+              message={
+                authError ||
+                'No active session was found for this link. If your email is already confirmed, sign in with your password below.'
+              }
+            />
+
+            <div className="flex flex-col gap-2.5 pt-2">
+              <Link
+                to="/login"
+                onClick={clearAuthError}
+                className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl bg-[#047857] px-4 py-2.5 text-sm font-semibold text-[#F8FAFC] transition-colors hover:bg-[#065F46]"
+              >
+                Continue to Sign In
+              </Link>
+              <Link
+                to="/"
+                onClick={clearAuthError}
+                className="inline-flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl border border-[#0B1528]/16 px-4 py-2 text-xs font-semibold text-[#0B1528] transition-colors hover:border-[#047857] hover:text-[#047857]"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Back to Home</span>
+              </Link>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}

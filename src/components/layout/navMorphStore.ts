@@ -40,8 +40,10 @@ export function isWorkspaceRoute(pathname: string): boolean {
 
 export function isPublicNavbarRoute(pathname: string): boolean {
   if (isWorkspaceRoute(pathname)) return false
-  // Login & Register showcase Iris Genesis directly rather than Navbar-to-Sidebar morph
-  if (pathname === '/login' || pathname === '/register') return false
+  // Login, Register & Auth Callback render outside Navbar-to-Sidebar morph
+  if (pathname === '/login' || pathname === '/register' || pathname === '/auth/callback') {
+    return false
+  }
   return true
 }
 

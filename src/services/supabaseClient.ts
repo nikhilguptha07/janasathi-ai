@@ -1,4 +1,4 @@
-import { createClient, type Session, type SupabaseClient } from '@supabase/supabase-js'
+import { createClient, type EmailOtpType, type Session, type SupabaseClient } from '@supabase/supabase-js'
 import { appEnv } from '../config/env'
 import type { SupportedLanguage } from '../types'
 
@@ -31,6 +31,245 @@ export interface AuthActionResult {
   needsEmailConfirmation?: boolean
   possibleExistingAccount?: boolean
   error?: string
+}
+
+export interface AuthUrlInspection {
+  hasAccessToken: boolean
+  hasCode: boolean
+  tokenHash: string | null
+  otpType: EmailOtpType | null
+  errorCode: string | null
+  errorDescription: string | null
+  isCallback: boolean
+}
+
+export interface AuthCallbackOutcome {
+  wasCallback: boolean
+  session: Session | null
+  error: string | null
+}
+
+const VALID_OTP_TYPES: ReadonlySet<string> = new Set([
+  'signup',
+  'invite',
+  'magiclink',
+  'recovery',
+  'email_change',
+  'email',
+])
+
+function isLocalHostname(hostname: string): boolean {
+  return hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '0.0.0.0'
+}
+
+/**
+ * Resolve the full redirect URL sent to Supabase for email confirmations.
+ * In production builds / deployed origins this always uses the non-localhost origin
+ * (VITE_SITE_URL or window.location.origin + `/auth/callback`), never localhost.
+ */
+export function resolveAuthRedirectUrl(targetPath = '/auth/callback'): string | undefined {
+  const normalizedPath = targetPath.startsWith('/') ? targetPath : `/${targetPath}`
+  const configuredSite = appEnv.siteUrl
+
+  if (typeof window === 'undefined') {
+    return configuredSite ? `${configuredSite}${normalizedPath}` : undefined
+  }
+
+  const origin = window.location.origin
+  const onLocalhost = isLocalHostname(window.location.hostname)
+
+  if (!onLocalhost) {
+    // Never fall back to a localhost URL when deployed on production domains.
+    const base =
+      configuredSite && !configuredSite.includes('localhost') && !configuredSite.includes('127.0.0.1')
+        ? configuredSite
+        : origin
+    return `${base.replace(/\/+$/, '')}${normalizedPath}`
+  }
+
+  return `${origin.replace(/\/+$/, '')}${normalizedPath}`
+}
+
+/** Inspect both query string and hash fragment synchronously for Supabase auth callback parameters. */
+export function inspectAuthUrl(): AuthUrlInspection {
+  if (typeof window === 'undefined') {
+    return {
+      hasAccessToken: false,
+      hasCode: false,
+      tokenHash: null,
+      otpType: null,
+      errorCode: null,
+      errorDescription: null,
+      isCallback: false,
+    }
+  }
+
+  const searchParams = new URLSearchParams(window.location.search)
+  const rawHash = window.location.hash.startsWith('#') ? window.location.hash.slice(1) : window.location.hash
+  const hashParams = new URLSearchParams(rawHash)
+
+  const hasAccessToken = hashParams.has('access_token') && hashParams.has('refresh_token')
+  const hasCode = searchParams.has('code')
+  const tokenHash = searchParams.get('token_hash')
+  const rawType = searchParams.get('type') || hashParams.get('type')
+  const otpType = rawType && VALID_OTP_TYPES.has(rawType) ? (rawType as EmailOtpType) : null
+
+  const errorCode =
+    searchParams.get('error_code') ||
+    hashParams.get('error_code') ||
+    searchParams.get('error') ||
+    hashParams.get('error')
+  const errorDescription =
+    searchParams.get('error_description') || hashParams.get('error_description')
+
+  const isCallback = Boolean(
+    hasAccessToken || hasCode || tokenHash || errorCode || errorDescription,
+  )
+
+  return {
+    hasAccessToken,
+    hasCode,
+    tokenHash,
+    otpType,
+    errorCode,
+    errorDescription,
+    isCallback,
+  }
+}
+
+export function formatAuthCallbackError(errorCode: string | null, rawDesc: string | null): string {
+  const combined = `${errorCode ?? ''} ${rawDesc ?? ''}`.toLowerCase()
+  if (combined.includes('otp_expired') || combined.includes('expired')) {
+    return 'Your confirmation link has expired or was already used. Sign in below, or register/resend to receive a fresh confirmation email.'
+  }
+  if (combined.includes('access_denied')) {
+    return 'Email confirmation could not be verified. Please sign in with your password or request a new confirmation email.'
+  }
+  if (combined.includes('code verifier') || combined.includes('pkce')) {
+    return 'Confirmation link was opened from another browser context. Your email may already be confirmed — try signing in below.'
+  }
+  if (rawDesc?.trim()) {
+    return rawDesc.replace(/\+/g, ' ').trim()
+  }
+  return 'Authentication confirmation failed. Please sign in or request a new verification link.'
+}
+
+function clearAuthUrlArtifacts(): void {
+  if (typeof window === 'undefined') return
+  const url = new URL(window.location.href)
+  let changed = false
+  for (const key of ['code', 'token_hash', 'type', 'error', 'error_code', 'error_description']) {
+    if (url.searchParams.has(key)) {
+      url.searchParams.delete(key)
+      changed = true
+    }
+  }
+  if (
+    url.hash &&
+    (url.hash.includes('access_token=') ||
+      url.hash.includes('error=') ||
+      url.hash.includes('error_description='))
+  ) {
+    url.hash = ''
+    changed = true
+  }
+  if (changed) {
+    window.history.replaceState(window.history.state, '', `${url.pathname}${url.search}${url.hash}`)
+  }
+}
+
+/**
+ * Complete initialization & callback restoration cleanly across all Supabase email flows:
+ * - Implicit grant hash (`#access_token=...&refresh_token=...&type=signup`)
+ * - OTP token hash (`?token_hash=...&type=signup`)
+ * - PKCE exchange (`?code=...`) or callback error fragments
+ */
+export async function resolveInitialAuthSession(): Promise<AuthCallbackOutcome> {
+  const urlInfo = inspectAuthUrl()
+  if (!supabase) {
+    return {
+      wasCallback: urlInfo.isCallback,
+      session: null,
+      error: urlInfo.isCallback ? 'Authentication is not configured in this environment.' : null,
+    }
+  }
+
+  if (urlInfo.errorCode || urlInfo.errorDescription) {
+    const message = formatAuthCallbackError(urlInfo.errorCode, urlInfo.errorDescription)
+    clearAuthUrlArtifacts()
+    const { data } = await supabase.auth.getSession()
+    return {
+      wasCallback: true,
+      session: data.session,
+      error: data.session ? null : message,
+    }
+  }
+
+  if (urlInfo.tokenHash && urlInfo.otpType) {
+    const { data, error } = await supabase.auth.verifyOtp({
+      token_hash: urlInfo.tokenHash,
+      type: urlInfo.otpType,
+    })
+    clearAuthUrlArtifacts()
+    if (error) {
+      return {
+        wasCallback: true,
+        session: null,
+        error: formatAuthCallbackError(error.code ?? null, error.message),
+      }
+    }
+    return {
+      wasCallback: true,
+      session: data.session,
+      error: data.session
+        ? null
+        : 'Email confirmed! Sign in below with your email and password to open your dashboard.',
+    }
+  }
+
+  // `getSession()` awaits Supabase `_initialize()`, which parses `#access_token` or `?code=` URL callbacks.
+  const { data, error } = await supabase.auth.getSession()
+
+  if (urlInfo.hasCode && !data.session) {
+    // Handle `?code=` when Supabase server uses PKCE or code exchange across flows
+    const codeParam = new URLSearchParams(window.location.search).get('code')
+    if (codeParam) {
+      const exchanged = await supabase.auth.exchangeCodeForSession(codeParam)
+      clearAuthUrlArtifacts()
+      if (exchanged.error) {
+        return {
+          wasCallback: true,
+          session: null,
+          error: formatAuthCallbackError(exchanged.error.code ?? null, exchanged.error.message),
+        }
+      }
+      return {
+        wasCallback: true,
+        session: exchanged.data.session,
+        error: null,
+      }
+    }
+  }
+
+  if (urlInfo.isCallback) {
+    clearAuthUrlArtifacts()
+  }
+
+  if (error) {
+    return {
+      wasCallback: urlInfo.isCallback,
+      session: null,
+      error: urlInfo.isCallback ? formatAuthCallbackError(error.code ?? null, error.message) : null,
+    }
+  }
+
+  return {
+    wasCallback: urlInfo.isCallback,
+    session: data.session,
+    error: urlInfo.isCallback && !data.session
+      ? 'Your email confirmation could not establish an automatic session. Sign in below to continue.'
+      : null,
+  }
 }
 
 export const supabaseBoundary = {
@@ -72,10 +311,12 @@ export async function signUpCitizen(input: SignUpInput): Promise<AuthActionResul
         'Supabase is not configured. Supply VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY in .env.',
     }
   }
+  const emailRedirectTo = resolveAuthRedirectUrl('/auth/callback')
   const { data, error } = await supabase.auth.signUp({
     email: input.email.trim(),
     password: input.password,
     options: {
+      emailRedirectTo,
       data: {
         full_name: input.fullName.trim(),
         state_or_ut: input.stateOrUt.trim(),
@@ -96,6 +337,24 @@ export async function signUpCitizen(input: SignUpInput): Promise<AuthActionResul
     needsEmailConfirmation,
     possibleExistingAccount,
   }
+}
+
+export async function resendConfirmationEmail(
+  email: string,
+): Promise<{ ok: boolean; error?: string }> {
+  if (!supabase) {
+    return { ok: false, error: 'Authentication is not configured.' }
+  }
+  const emailRedirectTo = resolveAuthRedirectUrl('/auth/callback')
+  const { error } = await supabase.auth.resend({
+    type: 'signup',
+    email: email.trim(),
+    options: emailRedirectTo ? { emailRedirectTo } : undefined,
+  })
+  if (error) {
+    return { ok: false, error: error.message }
+  }
+  return { ok: true }
 }
 
 export async function signOutCitizen(): Promise<{ ok: boolean; error?: string }> {

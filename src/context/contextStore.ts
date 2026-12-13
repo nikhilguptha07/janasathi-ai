@@ -1,4 +1,5 @@
 import { createContext, useContext } from 'react'
+import type { Session } from '@supabase/supabase-js'
 import type { TranslationBundle } from '../data/translations'
 import type {
   ApplicationProgressRecord,
@@ -30,10 +31,14 @@ export interface MotionContextValue {
   replayIntro: () => void
 }
 
+export type AuthCallbackStatus = 'idle' | 'processing' | 'authenticated' | 'error'
+
 export interface SessionState {
   isGuest: boolean
   isAuthenticated: boolean
   authLoading: boolean
+  authCallbackStatus: AuthCallbackStatus
+  authError: string | null
   userId: string | null
   accessToken: string | null
   citizenName: string
@@ -70,6 +75,9 @@ export interface SessionContextValue extends SessionState {
   ) => void
   saveProfile: (payload: CitizenProfileUpdatePayload) => Promise<{ ok: boolean; error?: string }>
   refreshCitizenWorkspace: () => Promise<void>
+  syncAuthSession: (session: Session | null) => void
+  clearAuthError: () => void
+  consumeAuthCallbackRedirect: () => void
   signOut: () => Promise<void>
   startLocalGuestSession: (displayName?: string) => void
   resetLocalSession: () => void

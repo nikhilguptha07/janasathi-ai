@@ -1,8 +1,9 @@
-import { lazy, Suspense } from 'react'
-import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import { lazy, Suspense, useEffect } from 'react'
+import { BrowserRouter, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { LanguageProvider } from './context/LanguageContext'
 import { MotionProvider } from './context/MotionContext'
 import { SessionProvider } from './context/SessionContext'
+import { useSession } from './context/contextStore'
 import { ProtectedRoute } from './components/auth/ProtectedRoute'
 import { IrisTransitionProvider } from './components/layout/IrisPageTransition'
 import { NavigationMorphProvider } from './components/layout/NavigationMorphProvider'
@@ -21,6 +22,9 @@ const LoginPage = lazy(() =>
 )
 const RegisterPage = lazy(() =>
   import('./pages/RegisterPage').then((m) => ({ default: m.RegisterPage })),
+)
+const AuthCallbackPage = lazy(() =>
+  import('./pages/AuthCallbackPage').then((m) => ({ default: m.AuthCallbackPage })),
 )
 const DashboardPage = lazy(() =>
   import('./pages/DashboardPage').then((m) => ({ default: m.DashboardPage })),
@@ -71,17 +75,61 @@ function RouteLoadingFallback() {
   )
 }
 
+function AuthCallbackCoordinator() {
+  const { authLoading, isAuthenticated, authCallbackStatus, consumeAuthCallbackRedirect } =
+    useSession()
+  const location = useLocation()
+  const navigate = useNavigate()
+
+  useEffect(() => {
+    if (authLoading || authCallbackStatus === 'idle' || authCallbackStatus === 'processing') {
+      return
+    }
+
+    if (authCallbackStatus === 'authenticated' && isAuthenticated) {
+      consumeAuthCallbackRedirect()
+      if (
+        location.pathname === '/' ||
+        location.pathname === '/login' ||
+        location.pathname === '/register' ||
+        location.pathname === '/auth/callback'
+      ) {
+        navigate('/dashboard', { replace: true })
+      }
+      return
+    }
+
+    if (authCallbackStatus === 'error') {
+      consumeAuthCallbackRedirect()
+      if (location.pathname !== '/login' && location.pathname !== '/auth/callback') {
+        navigate('/login', { replace: true })
+      }
+    }
+  }, [
+    authLoading,
+    authCallbackStatus,
+    consumeAuthCallbackRedirect,
+    isAuthenticated,
+    location.pathname,
+    navigate,
+  ])
+
+  return null
+}
+
 export function App() {
   return (
     <LanguageProvider>
       <MotionProvider>
         <SessionProvider>
           <BrowserRouter>
+            <AuthCallbackCoordinator />
             <NavigationMorphProvider>
               <IrisTransitionProvider>
                 <Suspense fallback={<RouteLoadingFallback />}>
                 <Routes>
                   {/* Dedicated Full-Screen Architectural Authentication Gateway (No Public Navbar/Footer) */}
+                  <Route path="/auth/callback" element={<AuthCallbackPage />} />
                   <Route element={<IrisGenesisRouteLayout />}>
                     <Route path="/login" element={<LoginPage />} />
                     <Route path="/register" element={<RegisterPage />} />

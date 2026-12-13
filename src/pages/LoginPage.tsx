@@ -7,6 +7,7 @@ import {
   AuthPasswordField,
   AuthTextField,
 } from '../components/auth/AuthFieldControls'
+import { resolveSafePostAuthTarget } from '../components/auth/authNavigation'
 import { MagneticButton } from '../components/ui/MagneticButton'
 import { PhaseNotice } from '../components/ui/PhaseNotice'
 import { useLanguage, useSession } from '../context/contextStore'
@@ -37,7 +38,7 @@ export function LoginPage() {
   const location = useLocation()
   const navigate = useNavigate()
   const { language, t } = useLanguage()
-  const { startLocalGuestSession } = useSession()
+  const { startLocalGuestSession, syncAuthSession, authError, clearAuthError } = useSession()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
@@ -45,8 +46,9 @@ export function LoginPage() {
   const [errorMsg, setErrorMsg] = useState('')
 
   const state = location.state as LoginLocationState | null
-  const redirectTarget = state?.from && state.from !== '/login' ? state.from : '/dashboard'
+  const redirectTarget = resolveSafePostAuthTarget(state?.from)
   const isIndic = language === 'te' || language === 'hi'
+  const displayedError = errorMsg || authError || ''
 
   useEffect(() => {
     const id = window.setTimeout(() => {
@@ -58,6 +60,7 @@ export function LoginPage() {
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
     setErrorMsg('')
+    clearAuthError()
 
     if (!email.trim() || !password) {
       setErrorMsg('Please enter both your email address and password.')
@@ -71,6 +74,10 @@ export function LoginPage() {
     if (!result.ok) {
       setErrorMsg(formatAuthMessage(result.error ?? 'Unable to sign in.'))
       return
+    }
+
+    if (result.session) {
+      syncAuthSession(result.session)
     }
 
     navigate(redirectTarget, { replace: true })
@@ -138,7 +145,7 @@ export function LoginPage() {
           invalid={passwordInvalid}
         />
 
-        <AuthErrorAlert message={errorMsg} />
+        <AuthErrorAlert message={displayedError} />
 
         <div className="pt-1">
           <MagneticButton

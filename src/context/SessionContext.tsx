@@ -10,7 +10,17 @@ import {
   updateCitizenProfile,
   upsertApplicationProgress,
 } from '../services/apiClient'
-import { signOutCitizen, supabase, supabaseBoundary } from '../services/supabaseClient'
+import {
+  inspectAuthUrl,
+  resolveInitialAuthSession,
+  signOutCitizen,
+  supabase,
+  supabaseBoundary,
+} from '../services/supabaseClient'
+import type {
+  AuthCallbackStatus,
+  SessionContextValue,
+} from './contextStore'
 import type {
   ApplicationProgressRecord,
   ApplicationProgressStatus,
@@ -83,6 +93,10 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [guestDraft, setGuestDraft] = useState<GuestLocalDraft>(loadGuestDraft)
   const [authSession, setAuthSession] = useState<Session | null>(null)
   const [authLoading, setAuthLoading] = useState<boolean>(() => supabase !== null)
+  const [authCallbackStatus, setAuthCallbackStatus] = useState<AuthCallbackStatus>(() =>
+    supabase !== null && inspectAuthUrl().isCallback ? 'processing' : 'idle',
+  )
+  const [authError, setAuthError] = useState<string | null>(null)
   const [profile, setProfile] = useState<CitizenProfile | null>(null)
   const [savedSchemesRemote, setSavedSchemesRemote] = useState<SavedSchemeRecord[]>([])
   const [progressRemote, setProgressRemote] = useState<ApplicationProgressRecord[]>([])
@@ -144,17 +158,32 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     }
 
     let mounted = true
-    void supabase.auth.getSession().then(({ data }) => {
+    void resolveInitialAuthSession().then((outcome) => {
       if (!mounted) return
-      setAuthSession(data.session)
+      setAuthSession(outcome.session)
       setAuthLoading(false)
-      void loadWorkspaceForSession(data.session)
+      if (outcome.wasCallback) {
+        if (outcome.session) {
+          setAuthError(null)
+          setAuthCallbackStatus('authenticated')
+        } else {
+          setAuthError(
+            outcome.error ??
+              'Email confirmation could not establish a session. Sign in below to continue.',
+          )
+          setAuthCallbackStatus('error')
+        }
+      }
+      void loadWorkspaceForSession(outcome.session)
     })
 
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, nextSession) => {
+    const { data: listener } = supabase.auth.onAuthStateChange((event, nextSession) => {
       if (!mounted) return
       setAuthSession(nextSession)
       setAuthLoading(false)
+      if (nextSession && (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED')) {
+        setAuthError(null)
+      }
       void loadWorkspaceForSession(nextSession)
     })
 
@@ -284,9 +313,31 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     await loadWorkspaceForSession(authSession)
   }
 
+  const syncAuthSession = useCallback(
+    (session: Session | null) => {
+      setAuthSession(session)
+      setAuthLoading(false)
+      if (session) {
+        setAuthError(null)
+      }
+      void loadWorkspaceForSession(session)
+    },
+    [loadWorkspaceForSession],
+  )
+
+  const clearAuthError = useCallback(() => {
+    setAuthError(null)
+  }, [])
+
+  const consumeAuthCallbackRedirect = useCallback(() => {
+    setAuthCallbackStatus('idle')
+  }, [])
+
   const signOut = async () => {
     await signOutCitizen()
     setAuthSession(null)
+    setAuthError(null)
+    setAuthCallbackStatus('idle')
     setProfile(null)
     setSavedSchemesRemote([])
     setProgressRemote([])
@@ -314,36 +365,43 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   return (
     <SessionContext.Provider
-      value={{
-        isGuest,
-        isAuthenticated,
-        authLoading,
-        userId: authSession?.user?.id ?? null,
-        accessToken: authSession?.access_token ?? null,
-        citizenName: resolvedCitizenName,
-        citizenEmail: authSession?.user?.email ?? '',
-        profile,
-        savedSchemesRemote,
-        progressRemote,
-        savedSchemeSlugs,
-        journeyMilestones: guestDraft.journeyMilestones,
-        eligibilityDraft: guestDraft.eligibilityDraft,
-        eligibilityInput: guestDraft.eligibilityInput,
-        latestEvaluation,
-        syncStatus,
-        supabaseStatusText: supabaseBoundary.getStatusLabel(),
-        backendError,
-        toggleSavedScheme,
-        updateMilestoneStatus,
-        updateSchemeProgress,
-        saveEligibilityDraft,
-        setEligibilityEvaluation,
-        saveProfile,
-        refreshCitizenWorkspace,
-        signOut,
-        startLocalGuestSession,
-        resetLocalSession,
-      }}
+      value={
+        {
+          isGuest,
+          isAuthenticated,
+          authLoading,
+          authCallbackStatus,
+          authError,
+          userId: authSession?.user?.id ?? null,
+          accessToken: authSession?.access_token ?? null,
+          citizenName: resolvedCitizenName,
+          citizenEmail: authSession?.user?.email ?? '',
+          profile,
+          savedSchemesRemote,
+          progressRemote,
+          savedSchemeSlugs,
+          journeyMilestones: guestDraft.journeyMilestones,
+          eligibilityDraft: guestDraft.eligibilityDraft,
+          eligibilityInput: guestDraft.eligibilityInput,
+          latestEvaluation,
+          syncStatus,
+          supabaseStatusText: supabaseBoundary.getStatusLabel(),
+          backendError,
+          toggleSavedScheme,
+          updateMilestoneStatus,
+          updateSchemeProgress,
+          saveEligibilityDraft,
+          setEligibilityEvaluation,
+          saveProfile,
+          refreshCitizenWorkspace,
+          syncAuthSession,
+          clearAuthError,
+          consumeAuthCallbackRedirect,
+          signOut,
+          startLocalGuestSession,
+          resetLocalSession,
+        } satisfies SessionContextValue
+      }
     >
       {children}
     </SessionContext.Provider>

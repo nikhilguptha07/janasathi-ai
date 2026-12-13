@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { useNavigate } from 'react-router-dom'
-import { Loader2, UserPlus } from 'lucide-react'
+import { Link, useNavigate } from 'react-router-dom'
+import { ArrowRight, Loader2, RefreshCw, UserPlus } from 'lucide-react'
 import {
   AuthErrorAlert,
   AuthFormFooter,
@@ -10,7 +10,7 @@ import {
 import { MagneticButton } from '../components/ui/MagneticButton'
 import { PhaseNotice } from '../components/ui/PhaseNotice'
 import { useLanguage, useSession } from '../context/contextStore'
-import { signUpCitizen, supabaseBoundary } from '../services/supabaseClient'
+import { resendConfirmationEmail, signUpCitizen, supabaseBoundary } from '../services/supabaseClient'
 import { updateCitizenProfile } from '../services/apiClient'
 
 function formatRegistrationError(raw: string): string {
@@ -30,15 +30,18 @@ function formatRegistrationError(raw: string): string {
 export function RegisterPage() {
   const navigate = useNavigate()
   const { language, t } = useLanguage()
-  const { startLocalGuestSession } = useSession()
+  const { startLocalGuestSession, syncAuthSession, clearAuthError } = useSession()
   const [fullName, setFullName] = useState('')
   const [stateUt, setStateUt] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [submitting, setSubmitting] = useState(false)
+  const [resending, setResending] = useState(false)
+  const [resendFeedback, setResendFeedback] = useState('')
   const [errorMsg, setErrorMsg] = useState('')
   const [confirmationNotice, setConfirmationNotice] = useState('')
+  const [possibleExisting, setPossibleExisting] = useState(false)
 
   const isIndic = language === 'te' || language === 'hi'
 
@@ -53,6 +56,9 @@ export function RegisterPage() {
     e.preventDefault()
     setErrorMsg('')
     setConfirmationNotice('')
+    setResendFeedback('')
+    setPossibleExisting(false)
+    clearAuthError()
 
     if (!email.trim() || password.length < 6) {
       setErrorMsg('Provide a valid email address and a password of at least 6 characters.')
@@ -75,7 +81,9 @@ export function RegisterPage() {
     }
 
     if (result.session?.access_token) {
-      await updateCitizenProfile(result.session.access_token, {
+      syncAuthSession(result.session)
+      // Sync initial profile metadata without blocking dashboard navigation on backend cold start.
+      void updateCitizenProfile(result.session.access_token, {
         full_name: fullName.trim() || 'Citizen',
         preferred_language: language,
         state_or_ut: stateUt.trim(),
@@ -89,14 +97,35 @@ export function RegisterPage() {
     }
 
     setSubmitting(false)
+    if (result.possibleExistingAccount) {
+      setPossibleExisting(true)
+      setConfirmationNotice(
+        `An account for ${email.trim()} may already exist. Check your inbox for a confirmation link or sign in below.`,
+      )
+      return
+    }
+
     if (result.needsEmailConfirmation) {
       setConfirmationNotice(
-        'Account created! Check your inbox to confirm your email address before signing in.',
+        `Account created! Check ${email.trim()} for the confirmation link — clicking it opens your JANASATHI AI dashboard.`,
       )
       return
     }
 
     navigate('/login', { state: { skipIrisGenesis: true } })
+  }
+
+  const handleResendConfirmation = async () => {
+    if (!email.trim()) return
+    setResending(true)
+    setResendFeedback('')
+    const res = await resendConfirmationEmail(email)
+    setResending(false)
+    setResendFeedback(
+      res.ok
+        ? `Confirmation email re-sent to ${email.trim()}.`
+        : formatRegistrationError(res.error ?? 'Could not resend confirmation link.'),
+    )
   }
 
   const handleGuestExplore = () => {
@@ -133,9 +162,39 @@ export function RegisterPage() {
               </PhaseNotice>
             )}
             {confirmationNotice && (
-              <PhaseNotice tone="info" title="Email Confirmation Required">
-                {confirmationNotice}
-              </PhaseNotice>
+              <div className="space-y-3 rounded-xl border border-[#047857]/30 bg-[#047857]/[0.06] p-4">
+                <PhaseNotice
+                  tone="info"
+                  title={possibleExisting ? 'Account Check Required' : 'Email Confirmation Required'}
+                >
+                  {confirmationNotice}
+                </PhaseNotice>
+                <div className="flex flex-wrap items-center gap-2">
+                  <Link
+                    to="/login"
+                    state={{ skipIrisGenesis: true }}
+                    onClick={clearAuthError}
+                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-[#047857] px-3.5 py-1.5 text-xs font-semibold text-[#F8FAFC] transition-colors hover:bg-[#065F46]"
+                  >
+                    <span>{t.auth.signInLink}</span>
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </Link>
+                  <button
+                    type="button"
+                    disabled={resending}
+                    onClick={() => void handleResendConfirmation()}
+                    className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg border border-[#0B1528]/18 bg-[#F8FAFC] px-3 py-1.5 text-xs font-semibold text-[#0B1528] transition-colors hover:border-[#047857] hover:text-[#047857] disabled:opacity-50 cursor-pointer"
+                  >
+                    <RefreshCw className={`h-3.5 w-3.5 ${resending ? 'animate-spin' : ''}`} aria-hidden="true" />
+                    <span>{resending ? 'Sending...' : 'Resend Link'}</span>
+                  </button>
+                </div>
+                {resendFeedback && (
+                  <p role="status" className="text-xs font-medium text-[#0B1528]/80">
+                    {resendFeedback}
+                  </p>
+                )}
+              </div>
             )}
           </div>
         )}

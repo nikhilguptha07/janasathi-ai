@@ -1,11 +1,12 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react'
-import { Link, Outlet, useLocation } from 'react-router-dom'
+import { Link, Navigate, Outlet, useLocation } from 'react-router-dom'
 import { motion } from 'motion/react'
 import gsap from 'gsap'
 import { ArrowLeft, Globe } from 'lucide-react'
 import { IrisLogo } from '../brand/IrisLogo'
 import { IrisGatewayArchitecturalRelief } from './IrisGatewayArtwork'
-import { useLanguage, useMotionPreference } from '../../context/contextStore'
+import { resolveSafePostAuthTarget } from './authNavigation'
+import { useLanguage, useMotionPreference, useSession } from '../../context/contextStore'
 import type { SupportedLanguage } from '../../types'
 
 const AUTH_LANGUAGE_TABS: readonly { code: SupportedLanguage; short: string; name: string }[] = [
@@ -23,6 +24,7 @@ const AUTH_LANGUAGE_TABS: readonly { code: SupportedLanguage; short: string; nam
 export function IrisGenesisRouteLayout() {
   const { language, setLanguage, t } = useLanguage()
   const { prefersReducedMotion } = useMotionPreference()
+  const { isAuthenticated, authLoading } = useSession()
   const location = useLocation()
 
   const rootRef = useRef<HTMLDivElement | null>(null)
@@ -30,7 +32,8 @@ export function IrisGenesisRouteLayout() {
   const curtainRef = useRef<HTMLDivElement | null>(null)
   const timelineRef = useRef<gsap.core.Timeline | null>(null)
 
-  const locState = location.state as { skipIrisGenesis?: boolean } | null
+  const locState = location.state as { skipIrisGenesis?: boolean; from?: string } | null
+  const redirectTarget = resolveSafePostAuthTarget(locState?.from)
   const [settled, setSettled] = useState<boolean>(
     () => Boolean(prefersReducedMotion || locState?.skipIrisGenesis),
   )
@@ -167,6 +170,10 @@ export function IrisGenesisRouteLayout() {
 
   const isRegister = location.pathname === '/register'
   const isIndic = language === 'te' || language === 'hi'
+
+  if (!authLoading && isAuthenticated) {
+    return <Navigate to={redirectTarget} replace />
+  }
 
   return (
     <div
