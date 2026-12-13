@@ -25,12 +25,12 @@ export function Navbar() {
   const accountDropdownRef = useRef<HTMLDivElement | null>(null)
 
   const navLinks = [
-    { to: '/', label: t.nav.home },
-    { to: '/schemes', label: t.nav.schemes },
-    { to: '/eligibility', label: t.nav.eligibility },
-    { to: '/documents', label: t.nav.documents },
-    { to: '/journey', label: t.nav.journey },
-    { to: '/assistant', label: t.nav.assistant },
+    { to: '/', label: t.nav.home, morphId: 'nav-item-home' },
+    { to: '/schemes', label: t.nav.schemes, morphId: 'nav-item-schemes' },
+    { to: '/eligibility', label: t.nav.eligibility, morphId: 'nav-item-eligibility' },
+    { to: '/documents', label: t.nav.documents, morphId: 'nav-item-documents' },
+    { to: '/journey', label: t.nav.journey, morphId: 'nav-item-journey' },
+    { to: '/assistant', label: t.nav.assistant, morphId: 'nav-item-assistant' },
   ]
 
   useEffect(() => {
@@ -85,6 +85,8 @@ export function Navbar() {
 
   return (
     <header
+      data-nav-shell="public"
+      data-nav-morph-id="nav-surface"
       className={`sticky top-0 z-40 w-full transition-colors duration-200 ${
         scrolled
           ? 'border-b border-[#F8FAFC]/15 bg-[#0B1528]/96 shadow-md backdrop-blur-md'
@@ -98,6 +100,7 @@ export function Navbar() {
         {/* Left: Iris Logo + JANASATHI AI */}
         <Link
           to="/"
+          data-nav-morph-id="nav-brand"
           className="group flex shrink-0 items-center gap-2.5 rounded-lg py-1 text-[#F8FAFC]"
         >
           <IrisLogo
@@ -117,6 +120,8 @@ export function Navbar() {
               <NavLink
                 to={item.to}
                 end={item.to === '/'}
+                data-nav-morph-id={item.morphId}
+                data-nav-morph-label={item.label}
                 className={({ isActive }) =>
                   `relative inline-flex items-center whitespace-nowrap rounded-lg px-2.5 py-2 text-[13px] font-medium transition-colors duration-200 xl:px-3.5 xl:text-sm ${
                     isActive
@@ -148,6 +153,8 @@ export function Navbar() {
             <button
               type="button"
               onClick={() => setLangMenuOpen((prev) => !prev)}
+              data-nav-morph-id="nav-lang"
+              data-nav-morph-label={currentLangOption.short}
               aria-expanded={langMenuOpen}
               aria-haspopup="listbox"
               aria-label="Select display language"
@@ -205,6 +212,8 @@ export function Navbar() {
             <div className="flex items-center gap-2">
               <Link
                 to="/dashboard"
+                data-nav-morph-id="nav-cta"
+                data-nav-morph-label={t.nav.dashboard}
                 className="inline-flex h-9 items-center justify-center rounded-lg bg-[#047857] px-4 text-xs font-semibold text-[#F8FAFC] transition-colors duration-200 hover:bg-[#047857]/90 whitespace-nowrap"
               >
                 {t.nav.dashboard}
@@ -281,6 +290,8 @@ export function Navbar() {
           ) : (
             <Link
               to="/login"
+              data-nav-morph-id="nav-cta"
+              data-nav-morph-label={t.nav.login}
               className="inline-flex h-9 items-center justify-center rounded-lg bg-[#047857] px-4 text-xs font-semibold text-[#F8FAFC] transition-colors duration-200 hover:bg-[#047857]/90 whitespace-nowrap"
             >
               {t.nav.login}

@@ -5,6 +5,7 @@ import { MotionProvider } from './context/MotionContext'
 import { SessionProvider } from './context/SessionContext'
 import { ProtectedRoute } from './components/auth/ProtectedRoute'
 import { IrisTransitionProvider } from './components/layout/IrisPageTransition'
+import { NavigationMorphProvider } from './components/layout/NavigationMorphProvider'
 import { MainLayout } from './components/layout/MainLayout'
 import { WorkspaceLayout } from './components/layout/WorkspaceLayout'
 import { HomePage } from './pages/HomePage'
@@ -76,8 +77,9 @@ export function App() {
       <MotionProvider>
         <SessionProvider>
           <BrowserRouter>
-            <IrisTransitionProvider>
-              <Suspense fallback={<RouteLoadingFallback />}>
+            <NavigationMorphProvider>
+              <IrisTransitionProvider>
+                <Suspense fallback={<RouteLoadingFallback />}>
                 <Routes>
                   {/* Public Editorial Pages (Horizontal Navbar) */}
                   <Route element={<MainLayout />}>
@@ -112,6 +114,7 @@ export function App() {
                 </Routes>
               </Suspense>
             </IrisTransitionProvider>
+            </NavigationMorphProvider>
           </BrowserRouter>
         </SessionProvider>
       </MotionProvider>

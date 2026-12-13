@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { IrisLogo } from '../brand/IrisLogo'
 import { useMotionPreference } from '../../context/contextStore'
+import { useNavMorph } from './navMorphStore'
 
 type TransitionPhase = 'idle' | 'closing' | 'opening'
 
@@ -14,6 +15,7 @@ const SHUTTER_PETALS = [0, 60, 120, 180, 240, 300] as const
  */
 export function IrisTransitionProvider({ children }: { children: ReactNode }) {
   const { prefersReducedMotion } = useMotionPreference()
+  const navMorph = useNavMorph()
   const navigate = useNavigate()
   const location = useLocation()
 
@@ -21,10 +23,20 @@ export function IrisTransitionProvider({ children }: { children: ReactNode }) {
   const phaseRef = useRef<TransitionPhase>('idle')
   const timersRef = useRef<number[]>([])
   const locationRef = useRef(location)
+  const navigateRef = useRef(navigate)
+  const navMorphRef = useRef(navMorph)
 
   useEffect(() => {
     locationRef.current = location
   }, [location])
+
+  useEffect(() => {
+    navigateRef.current = navigate
+  }, [navigate])
+
+  useEffect(() => {
+    navMorphRef.current = navMorph
+  }, [navMorph])
 
   useEffect(() => {
     phaseRef.current = phase
@@ -77,7 +89,14 @@ export function IrisTransitionProvider({ children }: { children: ReactNode }) {
       if (isDirectAuthSwitch) {
         event.preventDefault()
         event.stopPropagation()
-        navigate(nextPath, { state: { skipIrisGenesis: true } })
+        navigateRef.current(nextPath, { state: { skipIrisGenesis: true } })
+        return
+      }
+
+      // Seamlessly morph horizontal Navbar <-> vertical Workspace Sidebar across layout boundary
+      if (navMorphRef.current?.tryHandleMorphNavigation(current.pathname, parsed.pathname, nextPath)) {
+        event.preventDefault()
+        event.stopPropagation()
         return
       }
 
@@ -97,7 +116,7 @@ export function IrisTransitionProvider({ children }: { children: ReactNode }) {
 
       // Switch route at peak viewport coverage (~190ms), then fan petals open cleanly
       const navTimer = window.setTimeout(() => {
-        navigate(nextPath)
+        navigateRef.current(nextPath)
         const openTimer = window.setTimeout(() => {
           phaseRef.current = 'opening'
           setPhase('opening')
@@ -117,7 +136,7 @@ export function IrisTransitionProvider({ children }: { children: ReactNode }) {
       window.removeEventListener('click', handleCaptureClick, { capture: true })
       clearAllTimers()
     }
-  }, [navigate, prefersReducedMotion])
+  }, [prefersReducedMotion])
 
   const isClosed = phase === 'closing'
   const isVisible = phase !== 'idle'
@@ -127,7 +146,11 @@ export function IrisTransitionProvider({ children }: { children: ReactNode }) {
       aria-hidden="true"
       data-iris-phase={phase}
       className={`fixed inset-0 z-[9995] flex items-center justify-center overflow-hidden ${
-        isVisible ? 'pointer-events-auto opacity-100' : 'pointer-events-none opacity-0'
+        isVisible
+          ? isClosed
+            ? 'pointer-events-auto opacity-100'
+            : 'pointer-events-none opacity-100'
+          : 'pointer-events-none opacity-0'
       }`}
     >
       {/* Anti-flash Deep Midnight Navy Underlay */}
