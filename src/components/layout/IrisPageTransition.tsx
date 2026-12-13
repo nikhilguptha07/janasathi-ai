@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom'
 import { useLocation, useNavigate } from 'react-router-dom'
 import { IrisLogo } from '../brand/IrisLogo'
 import { useMotionPreference } from '../../context/contextStore'
-import { useNavMorph } from './navMorphStore'
+import { isWorkspaceRoute, useNavMorph } from './navMorphStore'
 
 type TransitionPhase = 'idle' | 'closing' | 'opening'
 
@@ -97,6 +97,14 @@ export function IrisTransitionProvider({ children }: { children: ReactNode }) {
       if (navMorphRef.current?.tryHandleMorphNavigation(current.pathname, parsed.pathname, nextPath)) {
         event.preventDefault()
         event.stopPropagation()
+        return
+      }
+
+      // Routine workspace navigation swaps cleanly via content crossfade instead of blocking full-screen shutter
+      if (isWorkspaceRoute(current.pathname) && isWorkspaceRoute(parsed.pathname)) {
+        event.preventDefault()
+        event.stopPropagation()
+        navigateRef.current(nextPath)
         return
       }
 

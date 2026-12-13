@@ -53,7 +53,7 @@ export function NextStepSection() {
     <section
       ref={sectionRef}
       aria-label="Your Next Step"
-      className="relative flex min-h-[72vh] w-full flex-col justify-center overflow-hidden border-t border-[#F8FAFC]/10 bg-[#0B1528] py-28 text-[#F8FAFC] sm:min-h-[78vh] sm:py-36"
+      className="relative flex min-h-[62vh] w-full flex-col justify-center overflow-hidden border-t border-[#F8FAFC]/10 bg-[#0B1528] py-20 text-[#F8FAFC] sm:min-h-[68vh] sm:py-24"
     >
       {/* Parallel Non-Crossing Diagonal Ribbons */}
       {RIBBONS.map((ribbon, idx) => {

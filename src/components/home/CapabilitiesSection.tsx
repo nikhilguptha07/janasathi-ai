@@ -72,7 +72,7 @@ export function CapabilitiesSection() {
     <section
       ref={sectionRef}
       aria-label="Product Capabilities"
-      className="border-t border-[#0B1528]/10 bg-[#F8FAFC] py-20 text-[#0B1528] sm:py-28"
+      className="border-t border-[#0B1528]/10 bg-[#F8FAFC] py-14 text-[#0B1528] sm:py-20"
     >
       <div className="cap-mask-reveal mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10">
         <div className="grid gap-12 lg:grid-cols-12 lg:gap-16">

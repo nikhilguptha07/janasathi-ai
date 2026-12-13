@@ -58,7 +58,7 @@ export function PurposeSection() {
     <section
       ref={sectionRef}
       aria-label="Intelligence With Purpose"
-      className="relative overflow-hidden bg-[#0B1528] py-20 text-[#F8FAFC] sm:py-28"
+      className="relative overflow-hidden bg-[#0B1528] py-14 text-[#F8FAFC] sm:py-20"
     >
       <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10">
         <div className="grid items-center gap-12 lg:grid-cols-12 lg:gap-16">

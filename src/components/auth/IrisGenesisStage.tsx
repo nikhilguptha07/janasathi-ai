@@ -1,4 +1,4 @@
-import { useEffect, useImperativeHandle, useRef, useState, type RefObject } from 'react'
+import { useImperativeHandle, useLayoutEffect, useRef, useState, type RefObject } from 'react'
 import * as THREE from 'three'
 import gsap from 'gsap'
 import {
@@ -45,18 +45,18 @@ const RIBBON_FRAGMENT_SHADER = `
   varying vec2 vUv;
 
   void main() {
-    // Draw envelope sweeping smoothly from left emblem core (x=0) toward right form (x=1)
-    float head = smoothstep(uDraw + 0.04, uDraw - 0.14, vUv.x);
-    float tailMask = smoothstep(0.0, 0.08, vUv.x) * smoothstep(1.0, 0.88, vUv.x);
-    float leadPulse = exp(-pow((vUv.x - uDraw) * 8.0, 2.0)) * step(vUv.x, uDraw + 0.05);
-    float radialCore = 1.0 - abs(vUv.y - 0.5) * 2.0;
-    float edgeSoftness = smoothstep(0.0, 0.55, radialCore);
-    float shimmer = 0.78 + 0.22 * sin(vUv.x * 16.0 - uPhase * 6.2831);
+    // Laminar volumetric fan sweeping smoothly from logo core (x=0) into panel silhouette (x=1)
+    float head = smoothstep(uDraw + 0.08, uDraw - 0.18, vUv.x);
+    float tailMask = smoothstep(0.0, 0.14, vUv.x) * smoothstep(1.0, 0.36, vUv.x);
+    float leadPulse = exp(-pow((vUv.x - uDraw) * 6.5, 2.0)) * step(vUv.x, uDraw + 0.06);
+    float distFromCenter = abs(vUv.y - 0.5) * 2.0;
+    float volumetricBand = exp(-distFromCenter * distFromCenter * 3.4) * smoothstep(1.0, 0.12, distFromCenter);
+    float shimmer = 0.84 + 0.16 * sin(vUv.x * 10.0 - uPhase * 5.2);
 
-    vec3 col = mix(uColorEmerald, uColorPorcelain, leadPulse * 0.65 + pow(radialCore, 3.0) * 0.35);
-    float alpha = (head * tailMask * shimmer + leadPulse * 0.75) * edgeSoftness * uOpacity;
+    vec3 col = mix(uColorEmerald, uColorPorcelain, leadPulse * 0.42 + pow(1.0 - distFromCenter, 3.0) * 0.24);
+    float alpha = (head * shimmer + leadPulse * 0.45) * tailMask * volumetricBand * uOpacity;
     if (alpha <= 0.004) discard;
-    gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.95));
+    gl_FragColor = vec4(col, clamp(alpha, 0.0, 0.72));
   }
 `
 
@@ -88,6 +88,41 @@ const PARTICLE_FRAGMENT_SHADER = `
     gl_FragColor = vec4(col, alpha);
   }
 `
+
+function buildOpticalFanRibbon(
+  curve: THREE.CatmullRomCurve3,
+  startHalfWidth: number,
+  endHalfWidth: number,
+  verticalSpread: boolean,
+  segments = 44,
+): THREE.BufferGeometry {
+  const positions: number[] = []
+  const uvs: number[] = []
+  const indices: number[] = []
+
+  for (let i = 0; i <= segments; i++) {
+    const t = i / segments
+    const pt = curve.getPointAt(t)
+    const halfW = THREE.MathUtils.lerp(startHalfWidth, endHalfWidth, Math.pow(t, 0.85))
+    if (verticalSpread) {
+      positions.push(pt.x, pt.y - halfW, pt.z, pt.x, pt.y + halfW, pt.z)
+    } else {
+      positions.push(pt.x - halfW, pt.y, pt.z, pt.x + halfW, pt.y, pt.z)
+    }
+    uvs.push(t, 0, t, 1)
+    if (i < segments) {
+      const base = i * 2
+      indices.push(base, base + 1, base + 2, base + 2, base + 1, base + 3)
+    }
+  }
+
+  const geo = new THREE.BufferGeometry()
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2))
+  geo.setIndex(indices)
+  geo.computeVertexNormals()
+  return geo
+}
 
 function buildStudioEnvironment(): THREE.DataTexture {
   // Lightweight in-memory 16x8 equirectangular studio reflection map using strict #0B1528, #047857, #F8FAFC
@@ -159,7 +194,7 @@ function revealPanelImmediately(targets: IrisGenesisPanelTargets) {
   for (const el of allNodes) {
     if (!el) continue
     gsap.killTweensOf(el)
-    gsap.set(el, { clearProps: 'all', opacity: 1 })
+    gsap.set(el, { clearProps: 'transform,clipPath', opacity: 1 })
   }
   if (n.shell) {
     n.shell.style.pointerEvents = 'auto'
@@ -188,7 +223,7 @@ export function IrisGenesisStage({
   const settledCallbackRef = useRef(onSettledChange)
   const [webglUnavailable, setWebglUnavailable] = useState(false)
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     settledCallbackRef.current = onSettledChange
   }, [onSettledChange])
 
@@ -202,7 +237,7 @@ export function IrisGenesisStage({
     },
   }))
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const container = hostRef.current
     if (!container) return
 
@@ -292,64 +327,64 @@ export function IrisGenesisStage({
     }
     let extents = computeHalfExtents(width, height)
 
-    // Lighting strictly within Porcelain White (#F8FAFC) + Rich Emerald (#047857)
-    const hemiLight = new THREE.HemisphereLight('#F8FAFC', '#0B1528', immediateMode ? 0.85 : 0.38)
+    // Sculpted lighting strictly within Porcelain White (#F8FAFC) + Rich Emerald (#047857)
+    const hemiLight = new THREE.HemisphereLight('#F8FAFC', '#0B1528', immediateMode ? 0.56 : 0.34)
     scene.add(hemiLight)
 
-    const ambientLight = new THREE.AmbientLight('#F8FAFC', immediateMode ? 0.52 : 0.22)
+    const ambientLight = new THREE.AmbientLight('#F8FAFC', immediateMode ? 0.24 : 0.14)
     scene.add(ambientLight)
 
-    const porcelainKeyLight = new THREE.DirectionalLight('#F8FAFC', immediateMode ? 2.8 : 0.9)
-    porcelainKeyLight.position.set(3.2, 4.5, 5.2)
+    const porcelainKeyLight = new THREE.DirectionalLight('#F8FAFC', immediateMode ? 3.2 : 1.0)
+    porcelainKeyLight.position.set(3.6, 4.8, 4.4)
     scene.add(porcelainKeyLight)
 
-    const emeraldRimLight = new THREE.DirectionalLight('#0F9D75', immediateMode ? 3.4 : 0.8)
-    emeraldRimLight.position.set(-4.2, -1.5, 3.8)
+    const emeraldRimLight = new THREE.DirectionalLight('#0F9D75', immediateMode ? 3.6 : 0.9)
+    emeraldRimLight.position.set(-4.4, 0.8, 2.2)
     scene.add(emeraldRimLight)
 
-    const corePointLight = new THREE.PointLight('#047857', immediateMode ? 1.6 : 0.6, 8)
+    const corePointLight = new THREE.PointLight('#047857', immediateMode ? 1.5 : 0.6, 8)
     corePointLight.position.set(0, 0, 0.9)
     scene.add(corePointLight)
 
-    // Shared sculptural materials (MeshStandard + PMREM studio reflections for fast GPU & CPU shader compile)
+    // Shared sculptural materials tuned for curved midrib gradients without blowing out white faces
     const porcelainPrimaryMat = new THREE.MeshStandardMaterial({
-      color: new THREE.Color('#F8FAFC'),
-      roughness: 0.18,
-      metalness: 0.14,
-      envMapIntensity: 1.55,
-      emissive: new THREE.Color('#F8FAFC'),
-      emissiveIntensity: 0.12,
+      color: new THREE.Color('#F4F7FB'),
+      roughness: 0.16,
+      metalness: 0.08,
+      envMapIntensity: 1.85,
+      emissive: new THREE.Color('#0B1528'),
+      emissiveIntensity: 0.0,
     })
 
     const porcelainWingMat = new THREE.MeshStandardMaterial({
-      color: new THREE.Color('#E2E8F0'),
+      color: new THREE.Color('#DCE4EE'),
       roughness: 0.22,
-      metalness: 0.1,
+      metalness: 0.08,
       transparent: true,
-      opacity: 0.86,
-      envMapIntensity: 1.45,
-      emissive: new THREE.Color('#F8FAFC'),
-      emissiveIntensity: 0.08,
+      opacity: 0.92,
+      envMapIntensity: 1.68,
+      emissive: new THREE.Color('#0B1528'),
+      emissiveIntensity: 0.0,
     })
 
     const emeraldFallMat = new THREE.MeshStandardMaterial({
-      color: new THREE.Color('#047857'),
-      roughness: 0.14,
-      metalness: 0.18,
+      color: new THREE.Color('#058C66'),
+      roughness: 0.12,
+      metalness: 0.14,
       transparent: true,
-      opacity: 0.92,
-      envMapIntensity: 1.75,
+      opacity: 0.94,
+      envMapIntensity: 1.95,
       emissive: new THREE.Color('#047857'),
-      emissiveIntensity: 0.38,
+      emissiveIntensity: 0.2,
     })
 
     const stemMat = new THREE.MeshStandardMaterial({
-      color: new THREE.Color('#E2E8F0'),
+      color: new THREE.Color('#DCE4EE'),
       roughness: 0.26,
-      metalness: 0.28,
+      metalness: 0.2,
       transparent: true,
-      opacity: 0.9,
-      envMapIntensity: 1.3,
+      opacity: 0.92,
+      envMapIntensity: 1.45,
     })
 
     const pieceMaterials = {
@@ -359,33 +394,18 @@ export function IrisGenesisStage({
       'porcelain-stem': stemMat,
     }
 
-    const porcelainEdgeMat = new THREE.LineBasicMaterial({
-      color: '#F8FAFC',
-      transparent: true,
-      opacity: 0.22,
-    })
-    const emeraldEdgeMat = new THREE.LineBasicMaterial({
-      color: '#10B981',
-      transparent: true,
-      opacity: 0.35,
-    })
-
-    // Emblem Group (Extruded 6 pieces matching IrisLogo.tsx paths + core rings + stem crest)
+    // Emblem Group (Sculpted 6 pieces matching IrisLogo.tsx paths + core rings + stem crest)
     const emblemRoot = new THREE.Group()
     scene.add(emblemRoot)
 
     const pieceSpecs = createIrisSculptureGeometries()
-    const pieceMeshes: { mesh: THREE.Mesh; spec: (typeof pieceSpecs)[number]; edges: THREE.EdgesGeometry }[] = []
+    const pieceMeshes: { mesh: THREE.Mesh; spec: (typeof pieceSpecs)[number] }[] = []
 
     for (const spec of pieceSpecs) {
       const mesh = new THREE.Mesh(spec.geometry, pieceMaterials[spec.materialKind])
       mesh.position.set(...spec.restPos)
-      const edgesGeo = new THREE.EdgesGeometry(spec.geometry, 28)
-      const edgeMat = spec.materialKind === 'emerald-fall' ? emeraldEdgeMat : porcelainEdgeMat
-      const edgeLines = new THREE.LineSegments(edgesGeo, edgeMat)
-      mesh.add(edgeLines)
       emblemRoot.add(mesh)
-      pieceMeshes.push({ mesh, spec, edges: edgesGeo })
+      pieceMeshes.push({ mesh, spec })
     }
 
     // Core halo ring + central glowing bead matching `(32, 34.5)` in IrisLogo.tsx
@@ -461,30 +481,30 @@ export function IrisGenesisStage({
     pulseRing2.position.set(0, 0, -0.05)
     emblemRoot.add(pulseRing1, pulseRing2)
 
-    // Rest target positions for emblem & curve energy endpoints
+    // Rest target positions for emblem & volumetric optical projection endpoints
     const getEmblemTarget = () => {
       if (isMobile) {
         return {
           x: 0,
           y: 0.08,
-          scale: 0.76,
+          scale: 0.78,
           rotY: 0.18,
-          rotX: -0.08,
+          rotX: -0.07,
         }
       }
       return {
-        x: -extents.halfW * 0.51,
-        y: 0.36,
-        scale: 0.88,
-        rotY: 0.34,
-        rotX: -0.07,
+        x: -extents.halfW * 0.44,
+        y: 0.18,
+        scale: 0.94,
+        rotY: 0.28,
+        rotX: -0.06,
       }
     }
 
-    // Build 4 graceful CatmullRomCurve3 optical streams starting strictly from emblem core
+    // Layered non-crossing optical projection fan sheets originating strictly at emblem core
     const ribbonUniforms = {
       uDraw: { value: immediateMode ? 1.0 : 0.0 },
-      uOpacity: { value: immediateMode ? 0.22 : 0.0 },
+      uOpacity: { value: 0.0 },
       uPhase: { value: 0.0 },
       uColorEmerald: { value: new THREE.Color('#047857') },
       uColorPorcelain: { value: new THREE.Color('#F8FAFC') },
@@ -513,49 +533,55 @@ export function IrisGenesisStage({
       const tgt = getEmblemTarget()
       const sx = tgt.x
       const sy = tgt.y
-      const sz = 0.14
+      const sz = 0.12
 
       if (isMobile) {
-        const yEnd = -extents.halfH * 1.05
-        const spreads = [-0.65, -0.22, 0.22, 0.65]
-        spreads.forEach((dx, idx) => {
+        const yEnd = -extents.halfH * 0.98
+        const fanConfigs: readonly [number, number, number][] = [
+          [-0.68, 0.04, 0.42],
+          [0, 0.08, 0.95],
+          [0.68, 0.04, 0.42],
+        ]
+        for (const [dx, wStart, wEnd] of fanConfigs) {
           const c = new THREE.CatmullRomCurve3([
-            new THREE.Vector3(sx, sy - 0.1, sz),
-            new THREE.Vector3(sx + dx * 0.45, sy - 0.65, sz + 0.16),
-            new THREE.Vector3(sx + dx * 0.9, sy - 1.15, sz + 0.04),
-            new THREE.Vector3(sx + dx, yEnd, -0.05),
+            new THREE.Vector3(sx, sy - 0.06, sz),
+            new THREE.Vector3(sx + dx * 0.35, sy - 0.55, sz + 0.12),
+            new THREE.Vector3(sx + dx * 0.78, sy - 1.1, sz + 0.04),
+            new THREE.Vector3(sx + dx, yEnd, -0.02),
           ])
           curves.push(c)
-          const tube = new THREE.TubeGeometry(c, 48, idx % 2 === 0 ? 0.015 : 0.009, 8, false)
-          const mesh = new THREE.Mesh(tube, ribbonMaterial)
+          const sheet = buildOpticalFanRibbon(c, wStart, wEnd, false, 40)
+          const mesh = new THREE.Mesh(sheet, ribbonMaterial)
           scene.add(mesh)
           ribbonMeshes.push(mesh)
-        })
+        }
       } else {
-        const rightSpan = extents.halfW * 0.36
-        const yOffsets = [0.68, 0.24, -0.22, -0.68]
-        yOffsets.forEach((dy, idx) => {
-          const arcLift = (idx % 2 === 0 ? 0.22 : -0.18) + (idx - 1.5) * 0.08
+        const rightSpan = extents.halfW * 0.56
+        const fanConfigs: readonly [number, number, number][] = [
+          [0.86, 0.05, 0.48],
+          [0.0, 0.09, 1.36],
+          [-0.86, 0.05, 0.48],
+        ]
+        for (const [dy, wStart, wEnd] of fanConfigs) {
           const c = new THREE.CatmullRomCurve3([
-            new THREE.Vector3(sx + 0.04, sy, sz),
-            new THREE.Vector3(sx + extents.halfW * 0.28, sy + arcLift, sz + 0.36),
-            new THREE.Vector3(extents.halfW * 0.04, sy + dy * 0.85, 0.12),
-            new THREE.Vector3(rightSpan, sy + dy * 0.92, -0.04),
+            new THREE.Vector3(sx + 0.05, sy, sz),
+            new THREE.Vector3(sx + extents.halfW * 0.22, sy + dy * 0.34, sz + 0.22),
+            new THREE.Vector3(extents.halfW * 0.02, sy + dy * 0.78, 0.08),
+            new THREE.Vector3(rightSpan, sy + dy * 0.98, -0.02),
           ])
           curves.push(c)
-          const radius = idx === 1 || idx === 2 ? 0.022 : 0.013
-          const tube = new THREE.TubeGeometry(c, 56, radius, 8, false)
-          const mesh = new THREE.Mesh(tube, ribbonMaterial)
+          const sheet = buildOpticalFanRibbon(c, wStart, wEnd, true, 48)
+          const mesh = new THREE.Mesh(sheet, ribbonMaterial)
           scene.add(mesh)
           ribbonMeshes.push(mesh)
-        })
+        }
       }
     }
 
     rebuildOpticalRibbons()
 
-    // Guided luminous micro-particles constrained strictly along the 4 CatmullRom curves
-    const PARTICLE_COUNT = isMobile ? 28 : 64
+    // Guided laminar luminous micro-particles constrained strictly inside the 3 non-crossing optical channels
+    const PARTICLE_COUNT = isMobile ? 24 : 54
     const particlePositions = new Float32Array(PARTICLE_COUNT * 3)
     const particleSizes = new Float32Array(PARTICLE_COUNT)
     const particleAlphas = new Float32Array(PARTICLE_COUNT)
@@ -563,9 +589,9 @@ export function IrisGenesisStage({
     const particleCurveIndices = new Uint8Array(PARTICLE_COUNT)
 
     for (let i = 0; i < PARTICLE_COUNT; i++) {
-      particleCurveIndices[i] = i % 4
+      particleCurveIndices[i] = i % 3
       particleOffsets[i] = (i / PARTICLE_COUNT) * 0.88
-      particleSizes[i] = i % 5 === 0 ? 0.22 : 0.12
+      particleSizes[i] = i % 5 === 0 ? 0.2 : 0.11
       particleAlphas[i] = 0
     }
 
@@ -578,7 +604,7 @@ export function IrisGenesisStage({
     particleGeo.setAttribute('aAlpha', alphaAttr)
 
     const particleUniforms = {
-      uGlobalAlpha: { value: immediateMode ? 0.18 : 0.0 },
+      uGlobalAlpha: { value: 0.0 },
       uColorEmerald: { value: new THREE.Color('#10B981') },
       uColorPorcelain: { value: new THREE.Color('#F8FAFC') },
     }
@@ -662,8 +688,8 @@ export function IrisGenesisStage({
       pulseRing2.scale.setScalar(0.5 + animState.pulse2 * 3.8)
       pulseMat2.opacity = Math.sin(animState.pulse2 * Math.PI) * 0.45
 
-      // Update curve-locked luminous particles
-      if (curves.length === 4) {
+      // Update laminar channel-locked luminous particles
+      if (curves.length === 3) {
         for (let i = 0; i < PARTICLE_COUNT; i++) {
           const curve = curves[particleCurveIndices[i]]
           const rawT = animState.energyFlow * 1.32 - particleOffsets[i] * 0.55
@@ -719,10 +745,10 @@ export function IrisGenesisStage({
 
       // Stage 2: Dimensional Transformation (0.50s -> 1.24s)
       tl.to(animState, { zScale: 1.0, duration: 0.28, ease: 'power2.out' }, 0.52)
-      tl.to(porcelainKeyLight, { intensity: 2.9, duration: 0.4, ease: 'power2.out' }, 0.52)
-      tl.to(emeraldRimLight, { intensity: 3.5, duration: 0.4, ease: 'power2.out' }, 0.52)
-      tl.to(hemiLight, { intensity: 0.85, duration: 0.4, ease: 'power2.out' }, 0.52)
-      tl.to(ambientLight, { intensity: 0.52, duration: 0.4, ease: 'power2.out' }, 0.52)
+      tl.to(porcelainKeyLight, { intensity: 3.2, duration: 0.4, ease: 'power2.out' }, 0.52)
+      tl.to(emeraldRimLight, { intensity: 3.6, duration: 0.4, ease: 'power2.out' }, 0.52)
+      tl.to(hemiLight, { intensity: 0.56, duration: 0.4, ease: 'power2.out' }, 0.52)
+      tl.to(ambientLight, { intensity: 0.24, duration: 0.4, ease: 'power2.out' }, 0.52)
       tl.to(animState, { explode: 1.0, stageRotY: -0.34, duration: 0.42, ease: 'power2.out' }, 0.52)
       tl.to(animState, { explode: 0.0, stageRotY: 0.0, duration: 0.28, ease: 'power3.inOut' }, 0.96)
 
@@ -731,11 +757,11 @@ export function IrisGenesisStage({
       tl.to(animState, { coreGlow: 2.2, duration: 0.38, ease: 'power2.out' }, 1.32)
       tl.to(haloUniforms.uIntensity, { value: 0.72, duration: 0.38, ease: 'power2.out' }, 1.32)
 
-      // Stage 4: Energy Projection (1.72s -> 2.30s)
-      tl.to(ribbonUniforms.uOpacity, { value: 0.94, duration: 0.16, ease: 'power2.out' }, 1.72)
+      // Stage 4: Optical Volumetric Projection (1.72s -> 2.30s)
+      tl.to(ribbonUniforms.uOpacity, { value: 0.84, duration: 0.18, ease: 'power2.out' }, 1.72)
       tl.to(ribbonUniforms.uDraw, { value: 1.0, duration: 0.52, ease: 'power2.inOut' }, 1.72)
       tl.to(animState, { energyFlow: 1.0, duration: 0.56, ease: 'power2.out' }, 1.72)
-      tl.to(particleUniforms.uGlobalAlpha, { value: 0.86, duration: 0.24, ease: 'power2.out' }, 1.74)
+      tl.to(particleUniforms.uGlobalAlpha, { value: 0.72, duration: 0.22, ease: 'power2.out' }, 1.74)
 
       if (stepNodes.ghost) {
         tl.to(
@@ -795,9 +821,9 @@ export function IrisGenesisStage({
         tl.to(stepNodes.leftCaption, { opacity: 1, y: 0, duration: 0.36, ease: 'power2.out' }, 2.45)
       }
 
-      // Settle lighting & optical filaments cleanly right at 3.00s
-      tl.to(ribbonUniforms.uOpacity, { value: 0.22, duration: 0.48, ease: 'power2.out' }, 2.5)
-      tl.to(particleUniforms.uGlobalAlpha, { value: 0.16, duration: 0.48, ease: 'power2.out' }, 2.5)
+      // Fade optical projection beams and particle stream cleanly out once panel is built
+      tl.to(ribbonUniforms.uOpacity, { value: 0.0, duration: 0.44, ease: 'power2.out' }, 2.52)
+      tl.to(particleUniforms.uGlobalAlpha, { value: 0.0, duration: 0.44, ease: 'power2.out' }, 2.52)
       tl.to(animState, { coreGlow: 0.95, duration: 0.45, ease: 'power2.out' }, 2.52)
       tl.to(haloUniforms.uIntensity, { value: 0.36, duration: 0.45, ease: 'power2.out' }, 2.52)
     } else {
@@ -900,7 +926,6 @@ export function IrisGenesisStage({
 
       for (const item of pieceMeshes) {
         item.spec.geometry.dispose()
-        item.edges.dispose()
       }
       for (const m of ribbonMeshes) {
         m.geometry.dispose()
@@ -921,8 +946,6 @@ export function IrisGenesisStage({
       porcelainWingMat.dispose()
       emeraldFallMat.dispose()
       stemMat.dispose()
-      porcelainEdgeMat.dispose()
-      emeraldEdgeMat.dispose()
       envTexture.dispose()
       renderer.dispose()
     }

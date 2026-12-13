@@ -117,7 +117,9 @@ export function IrisGenesisRouteLayout() {
         <div className="hidden lg:flex lg:min-h-[540px] lg:w-[48%] lg:flex-col lg:justify-end lg:pr-6">
           <div
             ref={leftCaptionRef}
-            className="max-w-md space-y-2 border-l-2 border-[#047857] pl-4"
+            className={`max-w-md space-y-2 border-l-2 border-[#047857] pl-4 ${
+              effectiveSkip || settled ? '' : 'opacity-0'
+            }`}
           >
             <p className="font-editorial text-2xl font-bold tracking-tight text-[#F8FAFC]">
               {t.auth.sculptureTagline}
@@ -129,14 +131,14 @@ export function IrisGenesisRouteLayout() {
         </div>
 
         {/* Desktop Right 52% / Mobile Vertical Continuation: Floating Porcelain Authentication Card */}
-        <div className="relative flex w-full items-center justify-center lg:w-[52%] lg:justify-end">
-          <div className="relative w-full max-w-[470px]">
+        <div className="relative flex w-full items-center justify-center lg:w-[52%] lg:justify-center">
+          <div className="relative w-full max-w-[512px]">
             {/* Stage 4 Translucent Optical Construction Silhouette Frame */}
             <div
               ref={ghostLayerRef}
               aria-hidden="true"
               style={{ transformOrigin: isMobile ? 'top center' : 'left center' }}
-              className="pointer-events-none absolute -inset-1 rounded-[26px] border border-[#047857]/65 bg-[#047857]/[0.08] shadow-[0_0_48px_rgba(4,120,87,0.22)]"
+              className="pointer-events-none absolute -inset-1 rounded-[26px] border border-[#047857]/60 bg-[#047857]/[0.08] opacity-0 shadow-[0_0_48px_rgba(4,120,87,0.2)]"
             />
 
             {/* Stage 5 Floating Porcelain Panel */}
@@ -144,7 +146,9 @@ export function IrisGenesisRouteLayout() {
               ref={shellRef}
               data-genesis-shell="true"
               style={{ transformOrigin: isMobile ? 'top center' : 'left center' }}
-              className="relative overflow-hidden rounded-3xl border border-[#F8FAFC]/85 bg-[#F8FAFC] text-[#0B1528] shadow-[0_28px_72px_-18px_rgba(0,0,0,0.6),0_12px_36px_-10px_rgba(4,120,87,0.24)]"
+              className={`relative overflow-hidden rounded-3xl border border-[#F8FAFC]/85 bg-[#F8FAFC] text-[#0B1528] shadow-[0_28px_72px_-18px_rgba(0,0,0,0.6),0_12px_36px_-10px_rgba(4,120,87,0.24)] ${
+                effectiveSkip || settled ? '' : 'pointer-events-none opacity-0'
+              }`}
             >
               {/* Soft Dimensional Top Emerald Ribbon Accent */}
               <div className="h-1 w-full bg-[#047857]" aria-hidden="true" />

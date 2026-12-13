@@ -327,9 +327,15 @@ export function WorkspaceLayout() {
       {/* Main Content Area */}
       <div className="flex min-w-0 flex-1 flex-col bg-[#F8FAFC]">
         <main id="main-content" className="flex-1">
-          <div className={isDedicatedChatRoute ? 'h-full' : undefined}>
+          <motion.div
+            key={location.pathname}
+            initial={prefersReducedMotion ? false : { opacity: 0.5 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: prefersReducedMotion ? 0 : 0.18, ease: 'easeOut' }}
+            className={isDedicatedChatRoute ? 'h-full' : undefined}
+          >
             <Outlet />
-          </div>
+          </motion.div>
         </main>
 
         {!isDedicatedChatRoute && (

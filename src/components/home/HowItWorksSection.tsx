@@ -52,7 +52,7 @@ export function HowItWorksSection() {
     <section
       ref={sectionRef}
       aria-label="How JANASATHI Works"
-      className="border-t border-[#0B1528]/10 bg-[#F8FAFC] py-20 text-[#0B1528] sm:py-28"
+      className="border-t border-[#0B1528]/10 bg-[#F8FAFC] py-14 text-[#0B1528] sm:py-20"
     >
       <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10">
         {/* Top Frameless Architectural Illustration & Editorial Heading */}
