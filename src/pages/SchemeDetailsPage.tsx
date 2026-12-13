@@ -21,6 +21,10 @@ import { StatusBadge } from '../components/ui/StatusBadge'
 import { SCHEME_CATEGORY_BLUEPRINTS } from '../data/officialSources'
 import { useLanguage, useSession } from '../context/contextStore'
 import { fetchVerifiedSchemeDetail } from '../services/apiClient'
+import {
+  getCachedPublicSchemeDetail,
+  setCachedPublicSchemeDetail,
+} from '../services/publicSchemeCache'
 import { translateWithCache } from '../services/translationCache'
 import { formatStudentDeadline } from '../components/schemes/schemeDisplay'
 import type { VerifiedSchemeDetail } from '../types'
@@ -51,12 +55,18 @@ export function SchemeDetailsPage() {
 
   useEffect(() => {
     if (!slug) return
+    const cached = getCachedPublicSchemeDetail(slug)
+    if (cached) {
+      setDbScheme(cached)
+      setFetchedSlug(slug)
+    }
     const controller = new AbortController()
     void fetchVerifiedSchemeDetail(slug, controller.signal).then((res) => {
       if (controller.signal.aborted) return
       if (res.ok && res.data) {
+        setCachedPublicSchemeDetail(slug, res.data)
         setDbScheme(res.data)
-      } else {
+      } else if (!cached) {
         setDbScheme(null)
       }
       setFetchedSlug(slug)

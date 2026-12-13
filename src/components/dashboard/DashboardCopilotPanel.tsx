@@ -1,12 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import {
-  ArrowUpRight,
-  ExternalLink,
-  PanelRightClose,
-  Send,
-  Sparkles,
-} from 'lucide-react'
+import { ArrowUpRight, ExternalLink, Send, Sparkles } from 'lucide-react'
 import { FormattedProse } from '../ui/FormattedProse'
 import { useLanguage, useSession } from '../../context/contextStore'
 import { fetchAssistantStatus, sendAssistantMessage } from '../../services/apiClient'
@@ -23,16 +17,20 @@ interface CopilotMessage {
   content: string
   modelUsed?: string | null
   citations?: AssistantCitation[]
-  actionSteps?: string[]
 }
 
 const COPILOT_SUGGESTIONS = [
   'Compare PM-USP CSSS Fresh vs Renewal criteria.',
-  'What AP asset rules apply to RTF & MTF?',
-  'Which documents are mandatory for Saksham?',
+  'What AP asset rules apply to Vidya Deevena (RTF)?',
 ] as const
 
-export function DashboardCopilotPanel({ onCollapse }: { onCollapse: () => void }) {
+export function DashboardCopilotPanel({
+  embedded = false,
+  onCollapse,
+}: {
+  embedded?: boolean
+  onCollapse?: () => void
+}) {
   const { language } = useLanguage()
   const { isAuthenticated, accessToken, latestEvaluation, savedSchemeSlugs } = useSession()
   const [messages, setMessages] = useState<CopilotMessage[]>([])
@@ -109,20 +107,23 @@ export function DashboardCopilotPanel({ onCollapse }: { onCollapse: () => void }
       return
     }
 
-    const assistantTurn: CopilotMessage = {
-      id: `cp-a-${Date.now()}`,
-      role: 'assistant',
-      content: res.data.reply,
-      modelUsed: res.data.model_used,
-      citations: res.data.citations,
-      actionSteps: res.data.action_steps,
-    }
-    setMessages((prev) => [...prev, assistantTurn])
+    setMessages((prev) => [
+      ...prev,
+      {
+        id: `cp-a-${Date.now()}`,
+        role: 'assistant',
+        content: res.data!.reply,
+        modelUsed: res.data!.model_used,
+        citations: res.data!.citations,
+      },
+    ])
     setSending(false)
   }
 
   useEffect(() => {
-    endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+    if (messages.length > 0 || sending) {
+      endRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' })
+    }
   }, [messages.length, sending])
 
   const handleSubmit = (e: FormEvent) => {
@@ -131,58 +132,48 @@ export function DashboardCopilotPanel({ onCollapse }: { onCollapse: () => void }
   }
 
   return (
-    <aside
-      aria-label="Workspace AI Copilot"
-      className="flex flex-col overflow-hidden rounded-2xl border border-[#0B1528]/15 bg-[#F8FAFC] shadow-sm xl:sticky xl:top-6 xl:max-h-[calc(100vh-3rem)]"
+    <section
+      aria-label="Ask JANASATHI AI"
+      className={`flex flex-col justify-between rounded-2xl border border-[#0B1528]/12 bg-[#F8FAFC] p-6 shadow-[0_1px_2px_rgba(11,21,40,0.04)] ${
+        embedded ? 'h-full' : ''
+      }`}
     >
-      {/* Copilot Header */}
-      <div className="flex items-center justify-between gap-2 border-b border-[#0B1528]/10 bg-[#0B1528] px-4 py-3.5 text-[#F8FAFC]">
-        <div className="flex items-center gap-2.5 min-w-0">
-          <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#047857] text-[#F8FAFC]">
-            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
-          </span>
-          <div className="min-w-0">
-            <p className="truncate font-display text-sm font-bold text-[#F8FAFC]">
-              AI Copilot
-            </p>
-            <p className="truncate text-xs text-[#F8FAFC]/65">
-              {status?.gemini_configured
-                ? `Grounded · ${status.gemini_model}`
-                : 'Verified Registry RAG'}
-            </p>
+      <div>
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <Sparkles className="h-4 w-4 text-[#047857]" aria-hidden="true" />
+            <h2 className="font-display text-lg font-bold text-[#0B1528]">Ask JANASATHI AI</h2>
+          </div>
+
+          <div className="flex items-center gap-1.5">
+            <Link
+              to="/assistant"
+              aria-label="Open full-screen AI Assistant"
+              className="inline-flex items-center gap-1 text-xs font-semibold text-[#047857] hover:underline"
+            >
+              <span>Full chat</span>
+              <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </Link>
+            {onCollapse && (
+              <button
+                type="button"
+                onClick={onCollapse}
+                className="text-xs font-medium text-[#0B1528]/60 hover:text-[#0B1528] cursor-pointer"
+              >
+                Hide
+              </button>
+            )}
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5">
-          <Link
-            to="/assistant"
-            aria-label="Open full-screen AI Assistant"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#F8FAFC]/75 hover:bg-[#F8FAFC]/10 hover:text-[#F8FAFC]"
-          >
-            <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
-          </Link>
-          <button
-            type="button"
-            onClick={onCollapse}
-            aria-label="Collapse AI Copilot panel"
-            className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-[#F8FAFC]/75 hover:bg-[#F8FAFC]/10 hover:text-[#F8FAFC] cursor-pointer"
-          >
-            <PanelRightClose className="h-4 w-4" aria-hidden="true" />
-          </button>
-        </div>
-      </div>
+        <p className="mt-1.5 text-xs leading-relaxed text-[#0B1528]/65">
+          Need help with a scholarship rule, document requirement, or official source (
+          {status?.gemini_configured ? status.gemini_model : 'Verified RAG'})?
+        </p>
 
-      {/* Scrollable Conversation Area */}
-      <div className="flex-1 space-y-4 overflow-y-auto p-4 min-h-[260px] max-h-[420px]">
-        {messages.length === 0 ? (
-          <div className="space-y-3">
-            <p className="rounded-xl border border-[#0B1528]/10 bg-[#0B1528]/[0.03] p-3.5 text-xs leading-relaxed text-[#0B1528]/80">
-              Ask about any of your saved schemes, rule cutoffs, or certificate requirements in{' '}
-              <strong>{language.toUpperCase()}</strong>.
-            </p>
-            <p className="text-xs font-semibold uppercase tracking-wider text-[#047857]">
-              Suggested Questions
-            </p>
+        {/* Conversation Preview / Prompt Chips */}
+        <div className="mt-4 max-h-48 space-y-2.5 overflow-y-auto pr-1">
+          {messages.length === 0 ? (
             <div className="space-y-2">
               {COPILOT_SUGGESTIONS.map((q) => (
                 <button
@@ -190,46 +181,27 @@ export function DashboardCopilotPanel({ onCollapse }: { onCollapse: () => void }
                   type="button"
                   disabled={sending}
                   onClick={() => void sendQuery(q)}
-                  className="w-full rounded-xl border border-[#0B1528]/15 bg-[#F8FAFC] px-3 py-2 text-left text-xs font-medium text-[#0B1528] transition-colors hover:border-[#047857] hover:bg-[#047857]/[0.05] cursor-pointer disabled:opacity-50"
+                  className="w-full rounded-xl border border-[#0B1528]/12 bg-[#0B1528]/[0.02] px-3 py-2 text-left text-xs font-medium text-[#0B1528] transition-colors hover:border-[#047857] hover:bg-[#047857]/[0.05] cursor-pointer disabled:opacity-50"
                 >
                   {q}
                 </button>
               ))}
             </div>
-          </div>
-        ) : (
-          <div className="space-y-3.5">
-            {messages.map((m) => (
+          ) : (
+            messages.map((m) => (
               <div
                 key={m.id}
                 className={`rounded-xl p-3 text-xs ${
                   m.role === 'citizen'
-                    ? 'ml-6 bg-[#0B1528] text-[#F8FAFC]'
-                    : 'mr-2 border border-[#0B1528]/12 bg-[#F8FAFC] text-[#0B1528]'
+                    ? 'ml-6 bg-[#047857]/[0.1] font-medium text-[#0B1528]'
+                    : 'border border-[#0B1528]/10 bg-[#0B1528]/[0.025] text-[#0B1528]'
                 }`}
               >
                 {m.role === 'citizen' ? (
-                  <p className="leading-relaxed">{m.content}</p>
+                  <p>{m.content}</p>
                 ) : (
-                  <div className="space-y-2.5">
-                    {m.modelUsed && (
-                      <span className="inline-block rounded bg-[#047857] px-2 py-0.5 text-xs font-semibold text-[#F8FAFC]">
-                        {m.modelUsed}
-                      </span>
-                    )}
+                  <div className="space-y-2">
                     <FormattedProse text={m.content} className="text-xs text-[#0B1528]" />
-
-                    {m.actionSteps && m.actionSteps.length > 0 && (
-                      <div className="border-t border-[#0B1528]/10 pt-2">
-                        <p className="font-semibold text-[#047857]">Next Steps:</p>
-                        <ul className="mt-1 space-y-1 text-[#0B1528]/80">
-                          {m.actionSteps.slice(0, 3).map((step, i) => (
-                            <li key={i}>• {step}</li>
-                          ))}
-                        </ul>
-                      </div>
-                    )}
-
                     {m.citations && m.citations.length > 0 && (
                       <div className="flex flex-wrap gap-1.5 border-t border-[#0B1528]/10 pt-2">
                         {m.citations.slice(0, 2).map((cit) => (
@@ -238,9 +210,9 @@ export function DashboardCopilotPanel({ onCollapse }: { onCollapse: () => void }
                             href={cit.official_page_url}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 rounded-md border border-[#0B1528]/15 px-2 py-1 font-semibold text-[#047857] hover:border-[#047857]"
+                            className="inline-flex items-center gap-1 rounded border border-[#0B1528]/14 px-2 py-0.5 font-semibold text-[#047857] hover:border-[#047857]"
                           >
-                            <span className="max-w-[140px] truncate">{cit.title}</span>
+                            <span className="max-w-[130px] truncate">{cit.title}</span>
                             <ExternalLink className="h-3 w-3 shrink-0" aria-hidden="true" />
                           </a>
                         ))}
@@ -249,27 +221,26 @@ export function DashboardCopilotPanel({ onCollapse }: { onCollapse: () => void }
                   </div>
                 )}
               </div>
-            ))}
-          </div>
-        )}
+            ))
+          )}
 
-        {sending && (
-          <div className="flex items-center gap-2 rounded-xl border border-[#0B1528]/10 bg-[#0B1528]/[0.03] px-3 py-2 text-xs text-[#0B1528]/75">
-            <span className="h-2 w-2 animate-pulse rounded-full bg-[#047857]" />
-            <span>Checking verified records...</span>
-          </div>
-        )}
+          {sending && (
+            <div className="flex items-center gap-2 rounded-xl border border-[#047857]/25 bg-[#047857]/[0.04] px-3 py-2 text-xs text-[#0B1528]/80">
+              <span className="h-2 w-2 rounded-full bg-[#047857]" />
+              <span>Consulting verified scheme registry...</span>
+            </div>
+          )}
 
-        {errorMsg && (
-          <p className="rounded-xl border border-[#0B1528] bg-[#0B1528]/[0.05] px-3 py-2 text-xs font-semibold text-[#0B1528]">
-            {errorMsg}
-          </p>
-        )}
-        <div ref={endRef} />
+          {errorMsg && (
+            <p className="rounded-xl border border-[#991B1B]/25 bg-[#B91C1C]/[0.06] px-3 py-2 text-xs font-semibold text-[#991B1B]">
+              {errorMsg}
+            </p>
+          )}
+          <div ref={endRef} />
+        </div>
       </div>
 
-      {/* Functional Composer */}
-      <form onSubmit={handleSubmit} className="border-t border-[#0B1528]/10 bg-[#F8FAFC] p-3">
+      <form onSubmit={handleSubmit} className="mt-4 pt-3 border-t border-[#0B1528]/10">
         <div className="flex items-center gap-2">
           <label htmlFor="dash-copilot-input" className="sr-only">
             Ask Copilot a scholarship question
@@ -279,19 +250,19 @@ export function DashboardCopilotPanel({ onCollapse }: { onCollapse: () => void }
             type="text"
             value={input}
             onChange={(e) => setInput(e.target.value)}
-            placeholder="Ask Copilot..."
-            className="h-10 flex-1 rounded-xl border border-[#0B1528]/20 bg-[#F8FAFC] px-3 text-xs text-[#0B1528] placeholder:text-[#0B1528]/45 focus:border-[#047857] focus:outline-none"
+            placeholder="Ask a question..."
+            className="h-10 flex-1 rounded-xl border border-[#0B1528]/16 bg-[#F8FAFC] px-3.5 text-xs text-[#0B1528] placeholder:text-[#0B1528]/45 focus:border-[#047857] focus:outline-none"
           />
           <button
             type="submit"
             disabled={sending || !input.trim()}
             aria-label="Send message to AI Copilot"
-            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#047857] text-[#F8FAFC] transition-colors hover:bg-[#047857]/90 disabled:opacity-45 cursor-pointer"
+            className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#047857] text-[#F8FAFC] transition-colors hover:bg-[#065F46] disabled:opacity-45 cursor-pointer"
           >
             <Send className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
       </form>
-    </aside>
+    </section>
   )
 }

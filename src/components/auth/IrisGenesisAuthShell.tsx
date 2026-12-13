@@ -1,15 +1,10 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { Outlet, useLocation } from 'react-router-dom'
-import { motion } from 'motion/react'
+import gsap from 'gsap'
 import { Globe } from 'lucide-react'
 import { IrisLogo } from '../brand/IrisLogo'
 import { useLanguage, useMotionPreference } from '../../context/contextStore'
 import type { SupportedLanguage } from '../../types'
-import {
-  IrisGenesisStage,
-  type IrisGenesisPanelTargets,
-  type IrisGenesisStageHandle,
-} from './IrisGenesisStage'
 
 const AUTH_LANGUAGE_TABS: readonly { code: SupportedLanguage; short: string; name: string }[] = [
   { code: 'en', short: 'EN', name: 'English' },
@@ -19,200 +14,257 @@ const AUTH_LANGUAGE_TABS: readonly { code: SupportedLanguage; short: string; nam
 
 /**
  * Shared route layout for `/login` and `/register`.
- * Keeps the 3D WebGL Iris Genesis emblem mounted seamlessly across direct Login <-> Register
- * navigation so switching between authentication forms triggers a quick panel transition
- * without replaying the 3-second genesis sequence.
+ * Implements Signature Interaction IV — Iris Architecture Authentication:
+ * asymmetric Midnight Navy architectural geometry derived cleanly from the original
+ * IrisLogo curves + clipped mask transition revealing the Porcelain form workspace.
  */
 export function IrisGenesisRouteLayout() {
   const { language, setLanguage, t } = useLanguage()
   const { prefersReducedMotion } = useMotionPreference()
   const location = useLocation()
 
-  const stageRef = useRef<IrisGenesisStageHandle | null>(null)
-  const sectionRef = useRef<HTMLElement | null>(null)
-  const shellRef = useRef<HTMLDivElement | null>(null)
-  const brandRef = useRef<HTMLDivElement | null>(null)
-  const ghostLayerRef = useRef<HTMLDivElement | null>(null)
-  const leftCaptionRef = useRef<HTMLDivElement | null>(null)
+  const rootRef = useRef<HTMLElement | null>(null)
+  const formPanelRef = useRef<HTMLDivElement | null>(null)
+  const curtainRef = useRef<HTMLDivElement | null>(null)
+  const timelineRef = useRef<gsap.core.Timeline | null>(null)
 
-  const [isMobile, setIsMobile] = useState<boolean>(() =>
-    typeof window !== 'undefined' ? window.innerWidth < 1024 : false,
+  const locState = location.state as { skipIrisGenesis?: boolean } | null
+  const [settled, setSettled] = useState<boolean>(
+    () => Boolean(prefersReducedMotion || locState?.skipIrisGenesis),
   )
-  const [initialSkip] = useState<boolean>(() => prefersReducedMotion)
-  const [settled, setSettled] = useState<boolean>(() => prefersReducedMotion)
 
-  const handleSettledChange = useCallback((nextSettled: boolean) => {
-    setSettled(nextSettled)
-  }, [])
-
-  useEffect(() => {
-    if (typeof window === 'undefined' || !window.matchMedia) return
-    const mq = window.matchMedia('(max-width: 1023px)')
-    const onChange = () => setIsMobile(mq.matches)
-    onChange()
-    mq.addEventListener('change', onChange)
-    return () => mq.removeEventListener('change', onChange)
-  }, [])
+  const handleSkip = () => {
+    if (timelineRef.current) {
+      timelineRef.current.progress(1)
+    }
+    if (curtainRef.current) {
+      curtainRef.current.style.display = 'none'
+    }
+    if (formPanelRef.current) {
+      gsap.set(formPanelRef.current, { clearProps: 'transform,clipPath', opacity: 1 })
+    }
+    setSettled(true)
+  }
 
   useEffect(() => {
     if (settled) return
-    const onKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
-        stageRef.current?.skipToSettled()
-      }
+    const onEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') handleSkip()
     }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
+    window.addEventListener('keydown', onEsc)
+    return () => window.removeEventListener('keydown', onEsc)
   }, [settled])
 
-  const panelTargets = useMemo<IrisGenesisPanelTargets>(
-    () => ({
-      sectionRef,
-      shellRef,
-      brandRef,
-      ghostLayerRef,
-      leftCaptionRef,
-    }),
-    [],
-  )
+  useLayoutEffect(() => {
+    if (prefersReducedMotion || locState?.skipIrisGenesis) {
+      setSettled(true)
+      return
+    }
+
+    const curtain = curtainRef.current
+    const panel = formPanelRef.current
+    if (!curtain || !panel) {
+      setSettled(true)
+      return
+    }
+
+    const ctx = gsap.context(() => {
+      gsap.set(panel, { opacity: 0, clipPath: 'inset(0% 0% 0% 100%)' })
+      gsap.set(curtain, { opacity: 1, display: 'flex' })
+
+      const tl = gsap.timeline({
+        onComplete: () => {
+          if (curtain) curtain.style.display = 'none'
+          if (panel) gsap.set(panel, { clearProps: 'transform,clipPath', opacity: 1 })
+          setSettled(true)
+        },
+      })
+      timelineRef.current = tl
+
+      // Stage 1: Identity — centered original emblem awakens cleanly
+      tl.fromTo(
+        '.auth-mask-emblem',
+        { opacity: 0, scale: 0.92 },
+        { opacity: 1, scale: 1, duration: 0.34, ease: 'power3.out' },
+        0,
+      )
+      // Stage 2: Architectural Iris curves expand symmetrically into opening frame
+      tl.to(
+        '.auth-mask-wing-left',
+        { xPercent: -100, duration: 0.52, ease: 'power3.inOut' },
+        0.4,
+      )
+      tl.to(
+        '.auth-mask-wing-right',
+        { xPercent: 100, duration: 0.52, ease: 'power3.inOut' },
+        0.4,
+      )
+      tl.to(curtain, { opacity: 0, duration: 0.25, ease: 'power2.out' }, 0.72)
+
+      // Stage 3: Access — Porcelain form panel opens through expanded aperture cleanly
+      tl.to(
+        panel,
+        {
+          opacity: 1,
+          clipPath: 'inset(0% 0% 0% 0%)',
+          duration: 0.48,
+          ease: 'power3.out',
+        },
+        0.44,
+      )
+      tl.fromTo(
+        '.auth-arch-caption',
+        { opacity: 0, y: 12 },
+        { opacity: 1, y: 0, duration: 0.42, ease: 'power3.out' },
+        0.52,
+      )
+    }, rootRef)
+
+    return () => {
+      timelineRef.current = null
+      ctx.revert()
+    }
+    // Run crisp architectural opening only on initial mount / preference change
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [prefersReducedMotion])
 
   const isRegister = location.pathname === '/register'
-  const effectiveSkip = prefersReducedMotion || initialSkip
 
   return (
     <section
-      ref={sectionRef}
+      ref={rootRef}
       aria-label={isRegister ? t.auth.registerHeading : t.auth.loginHeading}
       data-genesis-state={settled ? 'settled' : 'animating'}
-      className="relative flex min-h-[calc(100vh-4.25rem)] w-full flex-col overflow-x-clip bg-[#0B1528] text-[#F8FAFC] lg:block"
+      className="relative flex min-h-[calc(100vh-4.25rem)] w-full flex-col overflow-hidden bg-[#F8FAFC] text-[#0B1528] lg:flex-row"
     >
-      {/* Top-Right Accessible Skip Control strictly during the <=3s Genesis Sequence */}
+      {/* Skip Control during brief architectural mask opening */}
       {!settled && (
-        <div className="pointer-events-none fixed right-4 top-20 z-30 flex justify-end sm:right-8 lg:top-24">
+        <div className="fixed right-5 top-20 z-40">
           <button
             type="button"
-            onClick={() => stageRef.current?.skipToSettled()}
-            className="pointer-events-auto inline-flex min-h-[36px] items-center gap-2 rounded-full border border-[#F8FAFC]/30 bg-[#0B1528]/90 px-4 py-1.5 text-xs font-semibold text-[#F8FAFC] shadow-lg backdrop-blur-sm transition-colors hover:border-[#047857] hover:bg-[#047857] cursor-pointer"
+            onClick={handleSkip}
+            className="rounded-lg border border-[#F8FAFC]/30 bg-[#0B1528]/90 px-3.5 py-1.5 text-xs font-semibold text-[#F8FAFC] shadow-md transition-colors hover:border-[#047857] hover:bg-[#047857] cursor-pointer"
           >
-            <span>{t.auth.skipAnimation}</span>
+            {t.auth.skipAnimation}
           </button>
         </div>
       )}
 
-      {/* Full-Viewport Desktop / Top Crown Mobile 3D WebGL Iris Genesis Canvas */}
-      <div className="relative h-[236px] w-full shrink-0 lg:pointer-events-none lg:absolute lg:inset-0 lg:h-full">
-        <IrisGenesisStage
-          ref={stageRef}
-          skipImmediately={effectiveSkip}
-          isMobile={isMobile}
-          prefersReducedMotion={prefersReducedMotion}
-          panelTargets={panelTargets}
-          onSettledChange={handleSettledChange}
-        />
-      </div>
-
-      {/* Connected Foreground Composition (Left 48% Sculptural Brand / Right 52% Porcelain Card) */}
-      <div className="relative z-10 mx-auto flex w-full max-w-[1380px] flex-1 flex-col justify-between px-4 pb-10 pt-2 sm:px-8 lg:min-h-[calc(100vh-4.25rem)] lg:flex-row lg:items-center lg:gap-8 lg:px-10 lg:py-8">
-        {/* Desktop Left 48%: Open Sculpture Theatre + Restrained Lower Brand Caption */}
-        <div className="hidden lg:flex lg:min-h-[540px] lg:w-[48%] lg:flex-col lg:justify-end lg:pr-6">
-          <div
-            ref={leftCaptionRef}
-            className={`max-w-md space-y-2 border-l-2 border-[#047857] pl-4 ${
-              effectiveSkip || settled ? '' : 'opacity-0'
-            }`}
-          >
-            <p className="font-editorial text-2xl font-bold tracking-tight text-[#F8FAFC]">
-              {t.auth.sculptureTagline}
-            </p>
-            <p className="text-sm leading-relaxed text-[#F8FAFC]/75">
-              {t.auth.sculptureSub}
+      {/* Brief Identity -> Access Architectural Aperture Overlay (Hidden cleanly on completion) */}
+      {!settled && !prefersReducedMotion && (
+        <div
+          ref={curtainRef}
+          aria-hidden="true"
+          className="pointer-events-none fixed inset-0 z-30 flex items-center justify-center overflow-hidden"
+        >
+          <div className="auth-mask-wing-left absolute inset-y-0 left-0 w-1/2 bg-[#0B1528]" />
+          <div className="auth-mask-wing-right absolute inset-y-0 right-0 w-1/2 bg-[#0B1528]" />
+          <div className="auth-mask-emblem relative z-10 flex flex-col items-center text-center text-[#F8FAFC]">
+            <IrisLogo size={54} surface="navy" />
+            <p className="mt-3 font-display text-sm font-bold tracking-[0.12em]">
+              {t.brandName}
             </p>
           </div>
         </div>
+      )}
 
-        {/* Desktop Right 52% / Mobile Vertical Continuation: Floating Porcelain Authentication Card */}
-        <div className="relative flex w-full items-center justify-center lg:w-[52%] lg:justify-center">
-          <div className="relative w-full max-w-[512px]">
-            {/* Stage 4 Translucent Optical Construction Silhouette Frame */}
-            <div
-              ref={ghostLayerRef}
-              aria-hidden="true"
-              style={{ transformOrigin: isMobile ? 'top center' : 'left center' }}
-              className="pointer-events-none absolute -inset-1 rounded-[26px] border border-[#047857]/60 bg-[#047857]/[0.08] opacity-0 shadow-[0_0_48px_rgba(4,120,87,0.2)]"
-            />
+      {/* LEFT REGION (46% Desktop): Midnight Navy Architectural Surface Derived from Iris Curves */}
+      <div className="relative flex shrink-0 flex-col justify-between overflow-hidden bg-[#0B1528] px-6 py-10 text-[#F8FAFC] sm:px-10 lg:w-[46%] lg:px-14 lg:py-16">
+        {/* Swept Layered Architectural Bezier Curves derived from original IrisLogo geometry */}
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 600 720"
+          preserveAspectRatio="none"
+          className="pointer-events-none absolute inset-0 h-full w-full"
+        >
+          {/* Deep translucent emerald curve matching Concept Board 02 bottom-right left plane */}
+          <path
+            d="M0 720C140 540 310 470 590 480L600 720H0Z"
+            fill="#047857"
+            fillOpacity="0.22"
+          />
+          <path
+            d="M-30 720C120 450 380 410 600 540L600 720H-30Z"
+            fill="#047857"
+            fillOpacity="0.34"
+          />
+          <path
+            d="M20 720C210 580 390 560 560 720H20Z"
+            fill="#0B1528"
+            fillOpacity="0.72"
+          />
+          {/* Subtle upper right architectural arc */}
+          <path
+            d="M420 0C380 180 460 340 600 420V0H420Z"
+            fill="#F8FAFC"
+            fillOpacity="0.03"
+          />
+        </svg>
 
-            {/* Stage 5 Floating Porcelain Panel */}
-            <div
-              ref={shellRef}
-              data-genesis-shell="true"
-              style={{ transformOrigin: isMobile ? 'top center' : 'left center' }}
-              className={`relative overflow-hidden rounded-3xl border border-[#F8FAFC]/85 bg-[#F8FAFC] text-[#0B1528] shadow-[0_28px_72px_-18px_rgba(0,0,0,0.6),0_12px_36px_-10px_rgba(4,120,87,0.24)] ${
-                effectiveSkip || settled ? '' : 'pointer-events-none opacity-0'
-              }`}
-            >
-              {/* Soft Dimensional Top Emerald Ribbon Accent */}
-              <div className="h-1 w-full bg-[#047857]" aria-hidden="true" />
+        <div className="auth-arch-caption relative z-10 my-auto max-w-md space-y-5">
+          <div className="h-0.5 w-10 bg-[#047857]" aria-hidden="true" />
+          <h2 className="font-display text-3xl font-bold leading-[1.12] tracking-tight text-[#F8FAFC] sm:text-4xl lg:text-[42px]">
+            {isRegister ? 'Join JANASATHI AI' : 'Welcome to JANASATHI AI'}
+          </h2>
+          <p className="text-sm leading-relaxed text-[#F8FAFC]/75 sm:text-base">
+            Access your personalized scholarship workspace, deterministic eligibility rules, and certificate checklists in English, తెలుగు, and हिन्दी.
+          </p>
+        </div>
 
-              <div className="p-6 sm:p-8">
-                {/* Step 3: JANASATHI AI Brand Header + Inline Language Selector */}
-                <div
-                  ref={brandRef}
-                  className="flex flex-wrap items-center justify-between gap-3 border-b border-[#0B1528]/10 pb-4"
-                >
-                  <div className="flex items-center gap-2.5">
-                    <IrisLogo size={28} surface="porcelain" className="shrink-0" />
-                    <span className="font-display text-sm font-bold tracking-[0.07em] text-[#0B1528]">
-                      {t.brandName}
-                    </span>
-                  </div>
+        <p className="relative z-10 mt-8 text-xs text-[#F8FAFC]/55">
+          From Complexity to Clarity · Intelligence Made Visible
+        </p>
+      </div>
 
-                  <div
-                    role="group"
-                    aria-label="Language"
-                    className="inline-flex items-center gap-0.5 rounded-xl border border-[#0B1528]/15 bg-[#0B1528]/[0.03] p-0.5"
-                  >
-                    <Globe
-                      className="mx-1.5 h-3.5 w-3.5 text-[#047857]"
-                      aria-hidden="true"
-                    />
-                    {AUTH_LANGUAGE_TABS.map((tab) => {
-                      const active = language === tab.code
-                      return (
-                        <button
-                          key={tab.code}
-                          type="button"
-                          onClick={() => setLanguage(tab.code)}
-                          aria-label={tab.name}
-                          aria-pressed={active}
-                          className={`min-h-[28px] rounded-lg px-2 py-1 text-xs font-semibold transition-colors cursor-pointer ${
-                            active
-                              ? 'bg-[#047857] text-[#F8FAFC]'
-                              : 'text-[#0B1528]/75 hover:text-[#0B1528]'
-                          }`}
-                        >
-                          {tab.short}
-                        </button>
-                      )
-                    })}
-                  </div>
-                </div>
-
-                {/* Coordinated Route Content Swap (Zero 3s Replay on Login <-> Register Switch) */}
-                <motion.div
-                  key={location.pathname}
-                  initial={
-                    settled && !prefersReducedMotion
-                      ? { opacity: 0, y: 8 }
-                      : false
-                  }
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: prefersReducedMotion ? 0 : 0.22, ease: 'easeOut' }}
-                >
-                  <Outlet />
-                </motion.div>
-              </div>
-            </div>
+      {/* RIGHT REGION (54% Desktop): Crisp Porcelain Form Workspace */}
+      <div
+        ref={formPanelRef}
+        data-genesis-shell="true"
+        className={`relative flex flex-1 flex-col justify-between bg-[#F8FAFC] px-5 py-6 sm:px-10 lg:w-[54%] lg:px-16 lg:py-8 ${
+          settled ? 'opacity-100 pointer-events-auto' : 'opacity-0'
+        }`}
+      >
+        {/* Top-Right Compact Language Switcher */}
+        <div className="flex justify-end">
+          <div
+            role="group"
+            aria-label="Choose form language"
+            className="inline-flex items-center gap-1 rounded-xl border border-[#0B1528]/14 bg-[#F8FAFC] p-1"
+          >
+            <Globe className="ml-1.5 mr-0.5 h-3.5 w-3.5 text-[#047857]" aria-hidden="true" />
+            {AUTH_LANGUAGE_TABS.map((tab) => (
+              <button
+                key={tab.code}
+                type="button"
+                onClick={() => setLanguage(tab.code)}
+                aria-label={tab.name}
+                aria-pressed={language === tab.code}
+                className={`rounded-lg px-2.5 py-1 text-xs font-semibold transition-colors cursor-pointer ${
+                  language === tab.code
+                    ? 'bg-[#047857] text-[#F8FAFC]'
+                    : 'text-[#0B1528]/70 hover:bg-[#0B1528]/[0.05] hover:text-[#0B1528]'
+                }`}
+              >
+                {tab.short}
+              </button>
+            ))}
           </div>
+        </div>
+
+        {/* Centered Original Brand Header + Active Auth Form */}
+        <div className="mx-auto my-auto w-full max-w-[430px] py-3">
+          <div className="flex flex-col items-center text-center">
+            <IrisLogo size={38} variant="porcelain" />
+            <span className="mt-2 font-display text-sm font-bold tracking-[0.08em] text-[#0B1528]">
+              {t.brandName}
+            </span>
+          </div>
+
+          <Outlet />
+        </div>
+
+        <div className="text-center text-xs text-[#0B1528]/65">
+          Verified Supabase Session · Zero Aadhaar or Banking Storage
         </div>
       </div>
     </section>

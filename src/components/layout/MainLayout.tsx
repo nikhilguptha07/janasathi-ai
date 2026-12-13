@@ -20,7 +20,7 @@ export function MainLayout() {
     if (prefersReducedMotion) return
 
     const lenis = new Lenis({
-      duration: 1.05,
+      duration: 0.95,
       smoothWheel: true,
       touchMultiplier: 1.15,
     })
@@ -33,7 +33,6 @@ export function MainLayout() {
       lenis.raf(time * 1000)
     }
     gsap.ticker.add(raf)
-    gsap.ticker.lagSmoothing(0)
 
     return () => {
       gsap.ticker.remove(raf)
@@ -51,7 +50,7 @@ export function MainLayout() {
     }
     const timer = window.setTimeout(() => {
       ScrollTrigger.refresh()
-    }, 80)
+    }, 60)
     return () => window.clearTimeout(timer)
   }, [location.pathname])
 

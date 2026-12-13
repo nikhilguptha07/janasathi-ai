@@ -14,6 +14,7 @@ import {
   SlidersHorizontal,
   XCircle,
 } from 'lucide-react'
+import { ExplainableEligibilityGraph } from '../components/eligibility/ExplainableEligibilityGraph'
 import { PageShell } from '../components/layout/PageShell'
 import { EditorialCard } from '../components/ui/EditorialCard'
 import { MagneticButton } from '../components/ui/MagneticButton'
@@ -320,6 +321,8 @@ export function EligibilityPage() {
   const [errorMsg, setErrorMsg] = useState('')
   const [response, setResponse] = useState<EligibilityEvaluateResponse | null>(latestEvaluation)
   const [expandedSchemes, setExpandedSchemes] = useState<Record<string, boolean>>({})
+  const [selectedGraphSlug, setSelectedGraphSlug] = useState('')
+  const [wizardCollapsed, setWizardCollapsed] = useState(false)
 
   useEffect(() => {
     if (language === 'en' || !response?.results?.length) return
@@ -408,21 +411,51 @@ export function EligibilityPage() {
 
     setResponse(res.data)
     setEligibilityEvaluation(payload, res.data)
+    setSelectedGraphSlug('')
+    setWizardCollapsed(false)
   }
 
   const filteredResults =
     response?.results.filter((item) => verdictFilter === 'all' || item.verdict === verdictFilter) ??
     []
 
+  const focusedGraphScheme =
+    filteredResults.find((item) => item.slug === selectedGraphSlug) ?? filteredResults[0] ?? null
+
   const stepProgressPct = ((currentStep + 1) / WIZARD_STEPS.length) * 100
 
   return (
     <PageShell
       surface="porcelain"
-      eyebrow={t.eligibilityPage.eyebrow}
+      breadcrumbSection="Eligibility"
+      eyebrow="Assessment"
       title={t.eligibilityPage.title}
       subtitle={t.eligibilityPage.subtitle}
       badge={preselectedSlug ? `Focused: ${preselectedSlug}` : 'Deterministic Rules Engine'}
+      actions={
+        response ? (
+          <div className="flex flex-wrap items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => setWizardCollapsed((prev) => !prev)}
+              className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#0B1528]/18 bg-[#F8FAFC] px-4 text-xs font-semibold text-[#0B1528] hover:border-[#047857] cursor-pointer"
+            >
+              <SlidersHorizontal className="h-3.5 w-3.5 text-[#047857]" aria-hidden="true" />
+              <span>{wizardCollapsed ? 'Edit Answers' : 'Focus Results'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setWizardCollapsed(false)
+                setCurrentStep(0)
+              }}
+              className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#047857] px-4 text-xs font-semibold text-[#F8FAFC] hover:bg-[#065F46] cursor-pointer"
+            >
+              <span>Evaluate Again</span>
+            </button>
+          </div>
+        ) : undefined
+      }
     >
       <div className="space-y-8">
         <PhaseNotice
@@ -433,6 +466,7 @@ export function EligibilityPage() {
 
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
           {/* Left Column: Guided 4-Step Wizard */}
+          {!wizardCollapsed && (
           <EditorialCard surface="porcelain" className="h-fit space-y-6 lg:col-span-5">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-2.5">
@@ -902,9 +936,10 @@ export function EligibilityPage() {
               </div>
             </form>
           </EditorialCard>
+          )}
 
-          {/* Right Column: Criterion-by-Criterion Evaluation Output */}
-          <div className="space-y-6 lg:col-span-7">
+          {/* Right Column: Explainable Graph + Criterion-by-Criterion Output */}
+          <div className={`space-y-6 ${wizardCollapsed ? 'lg:col-span-12' : 'lg:col-span-7'}`}>
             {!response ? (
               <EditorialCard surface="porcelain" className="space-y-5">
                 <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#047857]">
@@ -1043,7 +1078,44 @@ export function EligibilityPage() {
                   </div>
                 )}
 
-                {/* Scheme Breakdown Cards with Staggered Mask Reveal */}
+                {/* Signature Interaction II — Explainable Eligibility Graph */}
+                {focusedGraphScheme && (
+                  <div className="space-y-3">
+                    {filteredResults.length > 1 && (
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-xs font-semibold text-[#0B1528]/65">
+                          Inspect decision graph:
+                        </span>
+                        <div className="flex flex-wrap gap-1.5">
+                          {filteredResults.map((sch) => {
+                            const active = focusedGraphScheme.slug === sch.slug
+                            return (
+                              <button
+                                key={sch.slug}
+                                type="button"
+                                onClick={() => setSelectedGraphSlug(sch.slug)}
+                                className={`rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors cursor-pointer ${
+                                  active
+                                    ? 'border-[#047857] bg-[#047857] text-[#F8FAFC]'
+                                    : 'border-[#0B1528]/15 bg-[#F8FAFC] text-[#0B1528] hover:border-[#047857]'
+                                }`}
+                              >
+                                {tr(sch.title)}
+                              </button>
+                            )
+                          })}
+                        </div>
+                      </div>
+                    )}
+                    <ExplainableEligibilityGraph
+                      key={focusedGraphScheme.slug}
+                      scheme={focusedGraphScheme}
+                      translateText={tr}
+                    />
+                  </div>
+                )}
+
+                {/* Full Scheme Breakdown Cards with Staggered Mask Reveal */}
                 <div className="space-y-5">
                   {filteredResults.map((scheme, idx) => {
                     const isSaved = savedSchemeSlugs.includes(scheme.slug)

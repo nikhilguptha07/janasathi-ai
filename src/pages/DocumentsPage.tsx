@@ -6,19 +6,16 @@ import {
   type ChangeEvent,
   type DragEvent,
 } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
-import { AnimatePresence, motion } from 'motion/react'
+import { useSearchParams } from 'react-router-dom'
+import { motion } from 'motion/react'
 import {
   AlertTriangle,
-  ArrowRight,
   ArrowUpRight,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
   Cpu,
-  FileCheck2,
   FileText,
-  HelpCircle,
   Loader2,
   Save,
   ShieldCheck,
@@ -26,9 +23,10 @@ import {
   Trash2,
   UploadCloud,
   XCircle,
+  ZoomIn,
+  ZoomOut,
 } from 'lucide-react'
 import { PageShell } from '../components/layout/PageShell'
-import { EditorialCard } from '../components/ui/EditorialCard'
 import { FormattedProse } from '../components/ui/FormattedProse'
 import { MagneticButton } from '../components/ui/MagneticButton'
 import { PhaseNotice } from '../components/ui/PhaseNotice'
@@ -215,12 +213,16 @@ export function DocumentsPage() {
   const [fileError, setFileError] = useState('')
   const [analyzing, setAnalyzing] = useState(false)
   const [loadingSamples, setLoadingSamples] = useState(false)
+  const [inspectingReadiness, setInspectingReadiness] = useState(false)
   const [savingChecklist, setSavingChecklist] = useState(false)
   const [saveMessage, setSaveMessage] = useState('')
   const [analysisResult, setAnalysisResult] = useState<DocumentAnalyzeResponse | null>(null)
   const [readinessOverride, setReadinessOverride] = useState<SchemeReadinessResult | null>(null)
   const [manualConfirmations, setManualConfirmations] = useState<string[]>([])
   const [infoOpen, setInfoOpen] = useState(false)
+  const [rightTab, setRightTab] = useState<'extraction' | 'readiness'>('readiness')
+  const [mobilePane, setMobilePane] = useState<'queue' | 'preview' | 'analysis'>('queue')
+  const [previewZoom, setPreviewZoom] = useState(100)
 
   useEffect(() => {
     stagedRef.current = stagedFiles
@@ -427,6 +429,10 @@ export function DocumentsPage() {
 
     setAnalysisResult(res.data)
     setReadinessOverride(null)
+    if (res.data.analyzed_documents.length > 0) {
+      setRightTab('extraction')
+      setMobilePane('analysis')
+    }
   }
 
   const handleToggleManualConfirmation = async (docCode: string) => {
@@ -493,20 +499,27 @@ export function DocumentsPage() {
 
   const handleCheckEmptyReadiness = async () => {
     setFileError('')
-    const res = await recalculateDocumentReadiness(
-      {
-        scheme_slug: selectedSlug,
-        language,
-        analyzed_documents: analysisResult?.analyzed_documents ?? [],
-        manual_confirmations: activeManualConfirmations,
-        include_adaption_plan: includeAdaptionPlan,
-      },
-      isAuthenticated && accessToken ? accessToken : undefined,
-    )
-    if (res.ok && res.data) {
-      setReadinessOverride(res.data)
-    } else if (res.error) {
-      setFileError(res.error)
+    setInspectingReadiness(true)
+    try {
+      const res = await recalculateDocumentReadiness(
+        {
+          scheme_slug: selectedSlug,
+          language,
+          analyzed_documents: analysisResult?.analyzed_documents ?? [],
+          manual_confirmations: activeManualConfirmations,
+          include_adaption_plan: includeAdaptionPlan,
+        },
+        isAuthenticated && accessToken ? accessToken : undefined,
+      )
+      if (res.ok && res.data) {
+        setReadinessOverride(res.data)
+        setRightTab('readiness')
+        setMobilePane('analysis')
+      } else if (res.error) {
+        setFileError(res.error)
+      }
+    } finally {
+      setInspectingReadiness(false)
     }
   }
 
@@ -530,75 +543,152 @@ export function DocumentsPage() {
     )
   }
 
+  const safeActiveIdx = stagedFiles.length > 0 ? Math.min(activeDocIdx, stagedFiles.length - 1) : 0
+  const activeStagedFile = stagedFiles[safeActiveIdx] ?? null
+  const analyzedDocs = analysisResult?.analyzed_documents ?? []
+  const activeExtractedDoc =
+    analyzedDocs[safeActiveIdx] ??
+    (activeStagedFile
+      ? analyzedDocs.find((d) => d.file_name === activeStagedFile.file.name) ?? null
+      : analyzedDocs[0] ?? null)
+
   return (
     <PageShell
       surface="porcelain"
-      eyebrow={t.documentsPage.eyebrow}
+      breadcrumbSection="Documents"
+      eyebrow="Document Analysis"
       title={t.documentsPage.title}
       subtitle={t.documentsPage.subtitle}
       badge={
         docStatus
-          ? `Gemini: ${docStatus.gemini_model} · Zero Disk Storage`
+          ? `Zero Disk Retention · ${docStatus.gemini_model}`
           : 'Document Intelligence · Privacy First'
       }
+      actions={
+        <div className="flex flex-wrap items-center gap-2.5">
+          {stagedFiles.length === 0 && (
+            <button
+              type="button"
+              disabled={loadingSamples}
+              onClick={() => void loadSyntheticSamples()}
+              className="inline-flex h-10 items-center gap-2 rounded-xl border border-[#0B1528]/18 bg-[#F8FAFC] px-4 text-xs font-semibold text-[#0B1528] transition-colors hover:border-[#047857] hover:text-[#047857] disabled:opacity-50 cursor-pointer"
+            >
+              <span>{loadingSamples ? 'Loading Samples...' : t.documentsPage.loadSamplesBtn}</span>
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#047857] px-4 text-xs font-semibold text-[#F8FAFC] transition-colors hover:bg-[#065F46] cursor-pointer"
+          >
+            <UploadCloud className="h-4 w-4" aria-hidden="true" />
+            <span>+ Add Documents</span>
+          </button>
+        </div>
+      }
     >
-      <div className="space-y-6">
-        {/* Compact Expandable Privacy Disclosure & Technical Model Diagnostics */}
-        <div className="rounded-xl border border-[#0B1528]/12 bg-[#0B1528]/[0.025] px-4 py-2.5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex flex-wrap items-center gap-2 text-xs text-[#0B1528]/75">
+      <input
+        ref={fileInputRef}
+        type="file"
+        multiple
+        accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+        onChange={handleFileInput}
+        className="sr-only"
+        aria-label="Choose document files"
+      />
+
+      <div className="space-y-5">
+        {/* Top Target Scholarship + Compact Zero-Retention Bar */}
+        <div className="flex flex-col justify-between gap-3 rounded-2xl border border-[#0B1528]/11 bg-[#F8FAFC] px-4 py-3.5 shadow-[0_1px_2px_rgba(11,21,40,0.03)] lg:flex-row lg:items-center">
+          <div className="flex flex-1 flex-wrap items-center gap-3">
+            <label
+              htmlFor="doc-scheme-select"
+              className="text-xs font-bold uppercase tracking-wider text-[#0B1528]/70 shrink-0"
+            >
+              Target Scheme:
+            </label>
+            <select
+              id="doc-scheme-select"
+              value={selectedSlug}
+              onChange={(e) => handleSelectScheme(e.target.value)}
+              className="min-w-[240px] flex-1 max-w-md rounded-xl border border-[#0B1528]/18 bg-[#F8FAFC] px-3 py-2 text-xs font-semibold text-[#0B1528] focus:border-[#047857] focus:outline-none cursor-pointer"
+            >
+              {schemes.length === 0 ? (
+                <option value={selectedSlug}>
+                  {schemesLoading
+                    ? t.documentsPage.loadingSchemeLabel
+                    : t.documentsPage.unknownSchemeTitle}
+                </option>
+              ) : (
+                <>
+                  {unknownRequestedSlug && (
+                    <option value={selectedSlug} disabled>
+                      {t.documentsPage.unknownSchemeTitle}
+                    </option>
+                  )}
+                  {schemes.map((s) => (
+                    <option key={s.slug} value={s.slug}>
+                      {s.title}
+                    </option>
+                  ))}
+                </>
+              )}
+            </select>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-3 text-xs text-[#0B1528]/75">
+            <span className="inline-flex items-center gap-1.5 font-medium">
               <ShieldCheck className="h-4 w-4 text-[#047857]" aria-hidden="true" />
-              <span className="font-semibold text-[#0B1528]">Zero-retention in-memory inspection</span>
-              <span>· PDF, JPG, PNG up to 10 MB/file</span>
-            </div>
+              <span>Zero-retention in-memory inspection (PDF/JPG/PNG &le; 10 MB)</span>
+            </span>
             <button
               type="button"
               onClick={() => setInfoOpen((prev) => !prev)}
               aria-expanded={infoOpen}
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#047857] hover:text-[#0B1528] cursor-pointer"
+              className="inline-flex items-center gap-1 font-semibold text-[#047857] hover:underline cursor-pointer"
             >
-              <span>Privacy & Model Info</span>
+              <span>Privacy &amp; Model Info</span>
               {infoOpen ? <ChevronUp className="h-3.5 w-3.5" /> : <ChevronDown className="h-3.5 w-3.5" />}
             </button>
           </div>
-
-          {infoOpen && (
-            <div className="mt-3 space-y-3 border-t border-[#0B1528]/10 pt-3">
-              <PhaseNotice
-                surface="porcelain"
-                title={t.documentsPage.privacyTitle}
-                description={t.documentsPage.privacyBody}
-              />
-              {docStatus && (
-                <div className="flex flex-wrap items-center gap-2.5 text-xs">
-                  <StatusBadge tone={docStatus.gemini_configured ? 'emerald' : 'dashed'}>
-                    <Cpu className="h-3.5 w-3.5" />
-                    <span>
-                      Gemini Multimodal:{' '}
-                      {docStatus.gemini_configured ? docStatus.gemini_model : 'Key Pending'}
-                    </span>
-                  </StatusBadge>
-                  <StatusBadge tone={docStatus.adaption_configured ? 'navy' : 'outline'}>
-                    <Sparkles className="h-3.5 w-3.5" />
-                    <span>
-                      Adaption Planner:{' '}
-                      {docStatus.adaption_configured ? docStatus.adaption_model : 'Unavailable'}
-                    </span>
-                  </StatusBadge>
-                  <StatusBadge tone="outline">
-                    <ShieldCheck className="h-3.5 w-3.5" />
-                    <span>Max 10 MB/file · {docStatus.supported_formats.join(' / ')}</span>
-                  </StatusBadge>
-                </div>
-              )}
-            </div>
-          )}
         </div>
+
+        {infoOpen && (
+          <div className="space-y-3 rounded-2xl border border-[#0B1528]/11 bg-[#F8FAFC] p-4">
+            <PhaseNotice
+              surface="porcelain"
+              title={t.documentsPage.privacyTitle}
+              description={t.documentsPage.privacyBody}
+            />
+            {docStatus && (
+              <div className="flex flex-wrap items-center gap-2.5 text-xs">
+                <StatusBadge tone={docStatus.gemini_configured ? 'emerald-soft' : 'dashed'}>
+                  <Cpu className="h-3.5 w-3.5" />
+                  <span>
+                    Gemini Multimodal:{' '}
+                    {docStatus.gemini_configured ? docStatus.gemini_model : 'Key Pending'}
+                  </span>
+                </StatusBadge>
+                <StatusBadge tone={docStatus.adaption_configured ? 'navy' : 'outline'}>
+                  <Sparkles className="h-3.5 w-3.5" />
+                  <span>
+                    Adaption Planner:{' '}
+                    {docStatus.adaption_configured ? docStatus.adaption_model : 'Unavailable'}
+                  </span>
+                </StatusBadge>
+                <StatusBadge tone="outline">
+                  <ShieldCheck className="h-3.5 w-3.5" />
+                  <span>Max 10 MB/file · {docStatus.supported_formats.join(' / ')}</span>
+                </StatusBadge>
+              </div>
+            )}
+          </div>
+        )}
 
         {schemesError && (
           <div
             role="alert"
-            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#0B1528]/25 bg-[#0B1528]/[0.04] px-4 py-3 text-xs text-[#0B1528]"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#991B1B]/25 bg-[#B91C1C]/[0.06] px-4 py-3 text-xs text-[#991B1B]"
           >
             <span className="font-semibold">{schemesError}</span>
             <button
@@ -608,7 +698,7 @@ export function DocumentsPage() {
                 setSchemesLoading(true)
                 setSchemesReloadTick((prev) => prev + 1)
               }}
-              className="rounded-lg bg-[#047857] px-3 py-1.5 font-semibold text-[#F8FAFC] hover:bg-[#0B1528] cursor-pointer"
+              className="rounded-lg bg-[#047857] px-3 py-1.5 font-semibold text-[#F8FAFC] hover:bg-[#065F46] cursor-pointer"
             >
               {t.documentsPage.retrySchemesBtn}
             </button>
@@ -623,294 +713,193 @@ export function DocumentsPage() {
           />
         )}
 
-        <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
-          {/* Left Column: Large Midnight Navy Document Scanning Environment */}
-          <EditorialCard surface="navy" className="h-fit space-y-5 lg:col-span-6">
-            <div className="space-y-2">
-              <label
-                htmlFor="doc-scheme-select"
-                className="block text-xs font-semibold uppercase tracking-wider text-[#F8FAFC]/80"
-              >
-                {t.documentsPage.schemeLabel}
-              </label>
-              <select
-                id="doc-scheme-select"
-                value={selectedSlug}
-                onChange={(e) => handleSelectScheme(e.target.value)}
-                className="w-full rounded-xl border border-[#F8FAFC]/20 bg-[#0B1528] px-3.5 py-2.5 text-sm font-medium text-[#F8FAFC] focus:border-[#047857] focus:outline-none"
-              >
-                {schemes.length === 0 ? (
-                  <option value={selectedSlug}>
-                    {schemesLoading
-                      ? t.documentsPage.loadingSchemeLabel
-                      : t.documentsPage.unknownSchemeTitle}
-                  </option>
-                ) : (
-                  <>
-                    {unknownRequestedSlug && (
-                      <option value={selectedSlug} disabled>
-                        {t.documentsPage.unknownSchemeTitle}
-                      </option>
-                    )}
-                    {schemes.map((s) => (
-                      <option key={s.slug} value={s.slug}>
-                        {s.title}
-                      </option>
-                    ))}
-                  </>
-                )}
-              </select>
-            </div>
-
-            {/* Active Navy Document Scanning Viewport / Dropzone */}
-            <div
-              onDragOver={(e) => {
-                e.preventDefault()
-                setIsDragging(true)
-              }}
-              onDragLeave={() => setIsDragging(false)}
-              onDrop={handleDrop}
-              className={`relative overflow-hidden rounded-2xl border-2 transition-colors ${
-                stagedFiles.length > 0
-                  ? 'border-[#F8FAFC]/20 bg-[#0B1528]'
-                  : isDragging
-                    ? 'border-dashed border-[#047857] bg-[#047857]/15'
-                    : 'border-dashed border-[#F8FAFC]/25 bg-[#0B1528]'
+        {/* Mobile Segmented Pane Switcher (< lg) */}
+        <div
+          role="tablist"
+          aria-label="Document workstation sections"
+          className="grid grid-cols-3 gap-1.5 rounded-xl border border-[#0B1528]/12 bg-[#0B1528]/[0.03] p-1 lg:hidden"
+        >
+          {(
+            [
+              { id: 'queue', label: `Queue (${stagedFiles.length})` },
+              { id: 'preview', label: 'Preview' },
+              { id: 'analysis', label: 'Analysis' },
+            ] as const
+          ).map((pane) => (
+            <button
+              key={pane.id}
+              type="button"
+              role="tab"
+              aria-selected={mobilePane === pane.id}
+              onClick={() => setMobilePane(pane.id)}
+              className={`rounded-lg py-2 text-xs font-semibold transition-colors cursor-pointer ${
+                mobilePane === pane.id
+                  ? 'bg-[#047857] text-[#F8FAFC]'
+                  : 'text-[#0B1528]/75'
               }`}
             >
-              <input
-                ref={fileInputRef}
-                type="file"
-                multiple
-                accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
-                onChange={handleFileInput}
-                className="sr-only"
-                aria-label="Choose document files"
-              />
+              {pane.label}
+            </button>
+          ))}
+        </div>
 
-              {stagedFiles.length === 0 ? (
-                <div className="flex aspect-[16/11] flex-col items-center justify-center px-5 py-8 text-center">
-                  <UploadCloud className="h-10 w-10 text-[#047857]" aria-hidden="true" />
-                  <p className="mt-3 font-display text-base font-bold text-[#F8FAFC]">
-                    {t.documentsPage.dropTitle}
-                  </p>
-                  <p className="mt-1.5 max-w-sm text-xs leading-relaxed text-[#F8FAFC]/70">
-                    {t.documentsPage.dropHint}
-                  </p>
-                  <div className="mt-5 flex flex-wrap justify-center gap-2.5">
-                    <button
-                      type="button"
-                      onClick={() => fileInputRef.current?.click()}
-                      className="rounded-xl bg-[#047857] px-5 py-2.5 text-xs font-semibold text-[#F8FAFC] transition-colors hover:bg-[#047857]/90 cursor-pointer"
-                    >
-                      {t.documentsPage.chooseFiles}
-                    </button>
-                    <button
-                      type="button"
-                      disabled={loadingSamples}
-                      onClick={() => void loadSyntheticSamples()}
-                      className="rounded-xl border border-[#047857] bg-[#047857]/20 px-4 py-2.5 text-xs font-semibold text-[#F8FAFC] transition-colors hover:bg-[#047857] disabled:opacity-50 cursor-pointer"
-                    >
-                      {loadingSamples ? 'Loading...' : t.documentsPage.loadSamplesBtn}
-                    </button>
-                  </div>
-                </div>
-              ) : (
-                (() => {
-                  const safeIdx = Math.min(activeDocIdx, stagedFiles.length - 1)
-                  const previewDoc = stagedFiles[safeIdx]
-                  return (
-                    <div className="relative aspect-[16/11] w-full overflow-hidden p-4">
-                      {/* Illuminated Calibration Reticle Corners */}
-                      <span
-                        aria-hidden="true"
-                        className={`pointer-events-none absolute left-2 top-2 z-20 h-4 w-4 rounded-tl-md border-l-2 border-t-2 transition-colors ${
-                          analyzing ? 'border-[#047857]' : 'border-[#F8FAFC]/30'
-                        }`}
-                      />
-                      <span
-                        aria-hidden="true"
-                        className={`pointer-events-none absolute right-2 top-2 z-20 h-4 w-4 rounded-tr-md border-r-2 border-t-2 transition-colors ${
-                          analyzing ? 'border-[#047857]' : 'border-[#F8FAFC]/30'
-                        }`}
-                      />
-                      <span
-                        aria-hidden="true"
-                        className={`pointer-events-none absolute bottom-2 left-2 z-20 h-4 w-4 rounded-bl-md border-b-2 border-l-2 transition-colors ${
-                          analyzing ? 'border-[#047857]' : 'border-[#F8FAFC]/30'
-                        }`}
-                      />
-                      <span
-                        aria-hidden="true"
-                        className={`pointer-events-none absolute bottom-2 right-2 z-20 h-4 w-4 rounded-br-md border-b-2 border-r-2 transition-colors ${
-                          analyzing ? 'border-[#047857]' : 'border-[#F8FAFC]/30'
-                        }`}
-                      />
-
-                      {/* Emerald Optical Scanning Beam Strictly During Actual Processing */}
-                      {analyzing && (
-                        <>
-                          {!prefersReducedMotion && (
-                            <motion.div
-                              aria-hidden="true"
-                              initial={{ top: '2%' }}
-                              animate={{ top: ['2%', '90%', '2%'] }}
-                              transition={{ duration: 2.0, repeat: Infinity, ease: 'easeInOut' }}
-                              className="pointer-events-none absolute inset-x-3 z-20"
-                            >
-                              <div className="h-0.5 w-full bg-[#047857] shadow-[0_0_24px_rgba(4,120,87,0.95)]" />
-                              <div
-                                className="h-12 w-full"
-                                style={{
-                                  background:
-                                    'linear-gradient(to bottom, rgba(4, 120, 87, 0.28), rgba(4, 120, 87, 0))',
-                                }}
-                              />
-                            </motion.div>
-                          )}
-                          <div className="pointer-events-none absolute inset-0 z-10 bg-[#047857]/10" />
-                          <span className="absolute right-4 top-4 z-30 inline-flex items-center gap-1.5 rounded-full bg-[#047857] px-3 py-1 text-xs font-bold text-[#F8FAFC] shadow-lg">
-                            <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
-                            <span>Scanning with Gemini...</span>
-                          </span>
-                        </>
-                      )}
-
-                      <AnimatePresence mode="wait">
-                        <motion.div
-                          key={previewDoc.id}
-                          initial={prefersReducedMotion ? false : { opacity: 0, scale: 0.985 }}
-                          animate={{ opacity: 1, scale: 1 }}
-                          exit={prefersReducedMotion ? undefined : { opacity: 0, scale: 0.985 }}
-                          transition={{ duration: prefersReducedMotion ? 0 : 0.2 }}
-                          className="flex h-full w-full flex-col justify-between rounded-xl border border-[#F8FAFC]/15 bg-[#F8FAFC]/[0.04] p-3"
-                        >
-                          <div className="flex items-center justify-between gap-2 text-xs text-[#F8FAFC]/80">
-                            <span className="truncate font-semibold">{previewDoc.file.name}</span>
-                            <span className="shrink-0 font-mono text-xs text-[#F8FAFC]/65">
-                              {(previewDoc.file.size / 1024).toFixed(1)} KB
-                            </span>
-                          </div>
-
-                          {previewDoc.isImage && previewDoc.previewUrl ? (
-                            <div className="mt-2 flex flex-1 items-center justify-center overflow-hidden rounded-lg bg-[#0B1528]">
-                              <img
-                                src={previewDoc.previewUrl}
-                                alt={`Preview of ${previewDoc.file.name}`}
-                                className="max-h-full max-w-full object-contain"
-                              />
-                            </div>
-                          ) : (
-                            <div className="mt-2 flex flex-1 flex-col items-center justify-center rounded-lg border border-[#F8FAFC]/10 bg-[#F8FAFC] p-5 text-[#0B1528]">
-                              <FileText className="h-10 w-10 text-[#047857]" aria-hidden="true" />
-                              <p className="mt-2 text-center font-display text-sm font-bold text-[#0B1528] break-all">
-                                {previewDoc.file.name}
-                              </p>
-                              <p className="mt-1 text-xs text-[#0B1528]/65">
-                                PDF Document Ready for In-Memory Analysis
-                              </p>
-                            </div>
-                          )}
-                        </motion.div>
-                      </AnimatePresence>
-                    </div>
-                  )
-                })()
+        {/* Concept Board 3-Column Workstation: LEFT Queue | CENTER Preview | RIGHT Extraction/Readiness */}
+        <div className="grid grid-cols-1 gap-5 lg:grid-cols-12 lg:items-start">
+          {/* LEFT COLUMN (3 cols): My Documents Queue & Controls */}
+          <section
+            aria-label="Document queue and consent"
+            className={`space-y-4 rounded-2xl border border-[#0B1528]/12 bg-[#F8FAFC] p-4 shadow-[0_1px_2px_rgba(11,21,40,0.04)] lg:col-span-3 ${
+              mobilePane === 'queue' ? 'block' : 'hidden lg:block'
+            }`}
+          >
+            <div className="flex items-center justify-between border-b border-[#0B1528]/10 pb-3">
+              <div className="flex items-center gap-2">
+                <h2 className="font-display text-sm font-bold text-[#0B1528]">My Documents</h2>
+                <span className="rounded-full bg-[#0B1528]/[0.07] px-2 py-0.5 text-[11px] font-bold text-[#0B1528] tabular-nums">
+                  {stagedFiles.length}/{MAX_FILES}
+                </span>
+              </div>
+              {stagedFiles.length > 0 && (
+                <button
+                  type="button"
+                  onClick={clearAll}
+                  className="text-xs font-semibold text-[#0B1528]/60 hover:text-[#991B1B] cursor-pointer"
+                >
+                  Clear all
+                </button>
               )}
             </div>
 
-            {/* Thumbnail Navigation Strip + Quick Add Actions */}
-            {stagedFiles.length > 0 && (
-              <div className="space-y-3">
-                <div className="flex items-center justify-between gap-2">
-                  <h3 className="text-xs font-semibold uppercase tracking-wider text-[#F8FAFC]/80">
-                    Staged Batch ({stagedFiles.length}/{MAX_FILES})
-                  </h3>
-                  <div className="flex items-center gap-3">
-                    <button
-                      type="button"
-                      onClick={() => fileInputRef.current?.click()}
-                      className="text-xs font-semibold text-[#F8FAFC] underline decoration-[#047857] underline-offset-4 hover:text-[#F8FAFC]/80 cursor-pointer"
-                    >
-                      + Add Files
-                    </button>
-                    <button
-                      type="button"
-                      onClick={clearAll}
-                      className="text-xs font-semibold text-[#F8FAFC]/70 hover:text-[#F8FAFC] cursor-pointer"
-                    >
-                      {t.documentsPage.clearResultsBtn}
-                    </button>
-                  </div>
-                </div>
-
-                <div className="flex gap-2.5 overflow-x-auto pb-1">
-                  {stagedFiles.map((item, idx) => {
-                    const selected = idx === Math.min(activeDocIdx, stagedFiles.length - 1)
-                    return (
-                      <div
-                        key={item.id}
-                        className={`relative flex w-36 shrink-0 items-center justify-between gap-2 rounded-xl border p-2 transition-colors ${
-                          selected
-                            ? 'border-[#047857] bg-[#047857]/25'
-                            : 'border-[#F8FAFC]/15 bg-[#F8FAFC]/[0.04] hover:border-[#F8FAFC]/35'
-                        }`}
-                      >
-                        <button
-                          type="button"
-                          onClick={() => setActiveDocIdx(idx)}
-                          className="flex min-w-0 flex-1 items-center gap-2 text-left cursor-pointer"
-                        >
-                          {item.isImage && item.previewUrl ? (
-                            <img
-                              src={item.previewUrl}
-                              alt=""
-                              className="h-8 w-8 shrink-0 rounded object-cover"
-                            />
-                          ) : (
-                            <FileText className="h-5 w-5 shrink-0 text-[#F8FAFC]/80" aria-hidden="true" />
-                          )}
-                          <span className="truncate text-xs font-medium text-[#F8FAFC]">
-                            {item.file.name}
-                          </span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => removeStagedFile(item.id)}
-                          aria-label={`Remove ${item.file.name}`}
-                          className="rounded p-1 text-[#F8FAFC]/65 hover:text-[#F8FAFC] cursor-pointer"
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </button>
-                      </div>
-                    )
-                  })}
+            {stagedFiles.length === 0 ? (
+              <div
+                onDragOver={(e) => {
+                  e.preventDefault()
+                  setIsDragging(true)
+                }}
+                onDragLeave={() => setIsDragging(false)}
+                onDrop={handleDrop}
+                className={`rounded-xl border-2 border-dashed p-5 text-center transition-colors ${
+                  isDragging ? 'border-[#047857] bg-[#047857]/[0.05]' : 'border-[#0B1528]/18 bg-[#0B1528]/[0.02]'
+                }`}
+              >
+                <UploadCloud className="mx-auto h-7 w-7 text-[#047857]" aria-hidden="true" />
+                <p className="mt-2 font-display text-xs font-bold text-[#0B1528]">
+                  {t.documentsPage.dropTitle}
+                </p>
+                <p className="mt-1 text-[11px] leading-relaxed text-[#0B1528]/65">
+                  {t.documentsPage.dropHint}
+                </p>
+                <div className="mt-3.5 flex flex-col gap-2">
+                  <button
+                    type="button"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="rounded-xl bg-[#047857] px-3 py-2 text-xs font-semibold text-[#F8FAFC] hover:bg-[#065F46] cursor-pointer"
+                  >
+                    {t.documentsPage.chooseFiles}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={loadingSamples}
+                    onClick={() => void loadSyntheticSamples()}
+                    className="rounded-xl border border-[#0B1528]/18 bg-[#F8FAFC] px-3 py-2 text-xs font-semibold text-[#0B1528] hover:border-[#047857] cursor-pointer"
+                  >
+                    {loadingSamples ? 'Loading...' : t.documentsPage.loadSamplesBtn}
+                  </button>
                 </div>
               </div>
+            ) : (
+              <ul className="space-y-2">
+                {stagedFiles.map((item, idx) => {
+                  const selected = idx === safeActiveIdx
+                  const extracted =
+                    analyzedDocs[idx] ??
+                    analyzedDocs.find((d) => d.file_name === item.file.name) ??
+                    null
+                  const statusLabel = analyzing && selected
+                    ? 'Processing...'
+                    : extracted
+                      ? extracted.manual_review_needed
+                        ? 'Review Needed'
+                        : extracted.provider_used === 'manual-user-confirmed'
+                          ? 'Manual Confirmed'
+                          : 'Analyzed ✓'
+                      : 'Queued'
+
+                  return (
+                    <li
+                      key={item.id}
+                      className={`flex items-center justify-between gap-2 rounded-xl border p-2.5 transition-colors ${
+                        selected
+                          ? 'border-[#047857] bg-[#047857]/[0.06]'
+                          : 'border-[#0B1528]/12 bg-[#F8FAFC] hover:border-[#047857]/50'
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setActiveDocIdx(idx)
+                          setMobilePane('preview')
+                        }}
+                        className="flex min-w-0 flex-1 items-center gap-2.5 text-left cursor-pointer"
+                      >
+                        <FileText
+                          className={`h-4 w-4 shrink-0 ${
+                            selected ? 'text-[#047857]' : 'text-[#0B1528]/60'
+                          }`}
+                          aria-hidden="true"
+                        />
+                        <div className="min-w-0">
+                          <p className="truncate text-xs font-bold text-[#0B1528]">
+                            {item.file.name}
+                          </p>
+                          <p
+                            className={`text-[11px] font-medium ${
+                              extracted?.manual_review_needed
+                                ? 'text-[#92400E]'
+                                : extracted
+                                  ? 'text-[#047857]'
+                                  : 'text-[#0B1528]/55'
+                            }`}
+                          >
+                            {statusLabel}
+                          </p>
+                        </div>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => removeStagedFile(item.id)}
+                        aria-label={`Remove ${item.file.name}`}
+                        className="rounded-lg p-1.5 text-[#0B1528]/50 hover:bg-[#0B1528]/[0.06] hover:text-[#991B1B] cursor-pointer"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" aria-hidden="true" />
+                      </button>
+                    </li>
+                  )
+                })}
+              </ul>
             )}
 
-            {/* Consent & Adaption Switches inside Scanning Bay */}
-            <div className="space-y-3 rounded-xl border border-[#F8FAFC]/15 bg-[#F8FAFC]/[0.05] p-4 text-xs text-[#F8FAFC]/90">
-              <label className="flex items-start gap-2.5 cursor-pointer">
+            {/* Consent & Adaption Checkboxes */}
+            <div className="space-y-2.5 rounded-xl border border-[#0B1528]/10 bg-[#0B1528]/[0.02] p-3 text-xs text-[#0B1528]/85">
+              <label className="flex items-start gap-2 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={aiConsent}
                   onChange={(e) => setAiConsent(e.target.checked)}
                   className="mt-0.5 h-4 w-4 accent-[#047857]"
                 />
-                <span className="font-medium leading-relaxed">{t.documentsPage.consentLabel}</span>
+                <span className="font-medium leading-snug">{t.documentsPage.consentLabel}</span>
               </label>
 
-              <label className="flex items-start gap-2.5 border-t border-[#F8FAFC]/12 pt-2.5 cursor-pointer">
+              <label className="flex items-start gap-2 border-t border-[#0B1528]/10 pt-2 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={includeAdaptionPlan}
                   onChange={(e) => setIncludeAdaptionPlan(e.target.checked)}
                   className="mt-0.5 h-4 w-4 accent-[#047857]"
                 />
-                <span className="leading-relaxed">
-                  Generate personalized preparation plan via Adaption AI (metadata only, zero PII or
-                  raw files sent)
+                <span className="leading-snug">
+                  Include Adaption AI prep plan (metadata only, zero PII)
                 </span>
               </label>
             </div>
@@ -918,21 +907,21 @@ export function DocumentsPage() {
             {fileError && (
               <p
                 role="alert"
-                className="rounded-xl border border-[#F8FAFC]/25 bg-[#F8FAFC] px-3.5 py-2.5 text-xs font-semibold text-[#0B1528]"
+                className="rounded-xl border border-[#991B1B]/25 bg-[#B91C1C]/[0.06] px-3 py-2.5 text-xs font-semibold text-[#991B1B]"
               >
                 {fileError}
               </p>
             )}
 
-            <div className="space-y-2.5">
+            <div className="space-y-2">
               <MagneticButton
                 type="button"
                 variant="primary"
                 disabled={analyzing || stagedFiles.length === 0}
                 onClick={() => void handleAnalyze()}
-                className="w-full"
+                className="w-full py-2.5 text-xs"
               >
-                {analyzing && <Loader2 className="h-4 w-4 animate-spin text-[#F8FAFC]" />}
+                {analyzing && <Loader2 className="h-3.5 w-3.5 animate-spin text-[#F8FAFC]" />}
                 <span>
                   {analyzing ? t.documentsPage.analyzingBtn : t.documentsPage.analyzeBtn}
                 </span>
@@ -940,90 +929,387 @@ export function DocumentsPage() {
 
               <button
                 type="button"
+                disabled={inspectingReadiness || analyzing}
                 onClick={() => void handleCheckEmptyReadiness()}
-                className="w-full rounded-full border border-[#F8FAFC]/25 px-4 py-2 text-xs font-semibold text-[#F8FAFC] transition-colors hover:border-[#047857] cursor-pointer"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-xl border border-[#0B1528]/18 bg-[#F8FAFC] px-3 py-2 text-xs font-semibold text-[#0B1528] transition-colors hover:border-[#047857] disabled:opacity-60 cursor-pointer"
               >
-                Inspect Checklist Without Uploading Files
+                {inspectingReadiness && <Loader2 className="h-3.5 w-3.5 animate-spin text-[#047857]" aria-hidden="true" />}
+                <span>{inspectingReadiness ? 'Loading Checklist...' : 'Inspect Scheme Checklist Only'}</span>
               </button>
             </div>
-          </EditorialCard>
+          </section>
 
-          {/* Right Column: Side-by-Side Readiness Visualization, Adaption Plan & Metadata */}
-          <div className="space-y-6 lg:col-span-6">
-            {!activeReadiness && !analysisResult ? (
-              <EditorialCard surface="porcelain" className="space-y-4">
-                <p className="text-xs font-bold uppercase tracking-[0.2em] text-[#047857]">
-                  Readiness Workbench
-                </p>
-                <h2 className="font-display text-2xl font-extrabold text-[#0B1528]">
-                  Stage documents or inspect checklist requirements.
-                </h2>
-                <p className="text-sm leading-relaxed text-[#0B1528]/80">
-                  Selected scheme:{' '}
-                  <strong className="text-[#0B1528]">{resolvedSelectedTitle}</strong>. Attach
-                  redacted certificates on the left (or click{' '}
-                  <strong>{t.documentsPage.loadSamplesBtn}</strong>), confirm AI consent, and
-                  evaluate readiness deterministically.
-                </p>
-                <div className="flex flex-wrap items-center gap-4 pt-1">
-                  {stagedFiles.length === 0 && (
+          {/* CENTER COLUMN (5 cols): Large Studio Document Preview Viewport */}
+          <section
+            aria-label="Document preview stage"
+            onDragOver={(e) => {
+              e.preventDefault()
+              setIsDragging(true)
+            }}
+            onDragLeave={() => setIsDragging(false)}
+            onDrop={handleDrop}
+            className={`overflow-hidden rounded-2xl border border-[#0B1528]/14 bg-[#0B1528] text-[#F8FAFC] shadow-[0_12px_36px_-14px_rgba(11,21,40,0.28)] lg:col-span-5 ${
+              mobilePane === 'preview' ? 'block' : 'hidden lg:block'
+            }`}
+          >
+            {/* Preview Toolbar Header matching Concept Board 01 & 02 */}
+            <div className="flex items-center justify-between gap-2 border-b border-[#F8FAFC]/12 px-4 py-3 text-xs">
+              <div className="flex items-center gap-2 min-w-0">
+                <FileText className="h-3.5 w-3.5 shrink-0 text-[#047857]" aria-hidden="true" />
+                <span className="truncate font-semibold text-[#F8FAFC]">
+                  {activeStagedFile ? activeStagedFile.file.name : 'No file staged'}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-1.5 shrink-0 text-[#F8FAFC]/80">
+                <span className="rounded bg-[#F8FAFC]/10 px-2 py-0.5 text-[11px] font-medium tabular-nums">
+                  {stagedFiles.length > 0 ? `${safeActiveIdx + 1} / ${stagedFiles.length}` : '0 / 0'}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setPreviewZoom((z) => Math.max(75, z - 15))}
+                  aria-label="Zoom out document preview"
+                  className="rounded p-1 hover:bg-[#F8FAFC]/12 cursor-pointer"
+                >
+                  <ZoomOut className="h-3.5 w-3.5" />
+                </button>
+                <span className="w-10 text-center text-[11px] font-semibold tabular-nums">
+                  {previewZoom}%
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setPreviewZoom((z) => Math.min(160, z + 15))}
+                  aria-label="Zoom in document preview"
+                  className="rounded p-1 hover:bg-[#F8FAFC]/12 cursor-pointer"
+                >
+                  <ZoomIn className="h-3.5 w-3.5" />
+                </button>
+              </div>
+            </div>
+
+            {/* Active Document Stage */}
+            <div className="relative flex min-h-[380px] items-center justify-center overflow-auto bg-[#0B1528] p-5 sm:min-h-[460px]">
+              {/* Real Processing Scan Sweep Strictly During Actual Upload/Gemini Processing */}
+              {analyzing && (
+                <>
+                  {!prefersReducedMotion && (
+                    <motion.div
+                      aria-hidden="true"
+                      initial={{ top: '4%' }}
+                      animate={{ top: ['4%', '92%', '4%'] }}
+                      transition={{ duration: 2.0, repeat: Infinity, ease: 'easeInOut' }}
+                      className="pointer-events-none absolute inset-x-4 z-20"
+                    >
+                      <div className="h-0.5 w-full bg-[#047857] shadow-[0_0_20px_rgba(4,120,87,0.95)]" />
+                      <div
+                        className="h-10 w-full"
+                        style={{
+                          background:
+                            'linear-gradient(to bottom, rgba(4, 120, 87, 0.25), rgba(4, 120, 87, 0))',
+                        }}
+                      />
+                    </motion.div>
+                  )}
+                  <span className="absolute right-4 top-4 z-30 inline-flex items-center gap-1.5 rounded-full bg-[#047857] px-3 py-1 text-xs font-bold text-[#F8FAFC] shadow-lg">
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
+                    <span>Processing in-memory...</span>
+                  </span>
+                </>
+              )}
+
+              {!activeStagedFile ? (
+                <div className="max-w-xs space-y-3 text-center">
+                  <UploadCloud className="mx-auto h-10 w-10 text-[#047857]" aria-hidden="true" />
+                  <p className="font-display text-sm font-bold text-[#F8FAFC]">
+                    Drop or load synthetic certificates
+                  </p>
+                  <p className="text-xs leading-relaxed text-[#F8FAFC]/65">
+                    Select files from the left queue or load synthetic demo certificates to inspect structured extraction without transmitting real PII.
+                  </p>
+                </div>
+              ) : (
+                <div
+                  style={{ transform: `scale(${previewZoom / 100})`, transformOrigin: 'center center' }}
+                  className="transition-transform duration-150"
+                >
+                  {activeStagedFile.isImage && activeStagedFile.previewUrl ? (
+                    <img
+                      src={activeStagedFile.previewUrl}
+                      alt={`Preview of ${activeStagedFile.file.name}`}
+                      className="max-h-[390px] max-w-full rounded-lg border border-[#F8FAFC]/15 bg-[#F8FAFC] object-contain shadow-xl"
+                    />
+                  ) : (
+                    <div className="w-72 rounded-xl border border-[#F8FAFC]/20 bg-[#F8FAFC] p-6 text-center text-[#0B1528] shadow-2xl sm:w-80">
+                      <FileText className="mx-auto h-10 w-10 text-[#047857]" aria-hidden="true" />
+                      <p className="mt-3 font-display text-sm font-bold text-[#0B1528] break-all">
+                        {activeStagedFile.file.name}
+                      </p>
+                      <p className="mt-1 text-xs text-[#0B1528]/60 tabular-nums">
+                        PDF Document · {(activeStagedFile.file.size / 1024).toFixed(1)} KB
+                      </p>
+                      <div className="mt-4 space-y-2 border-t border-[#0B1528]/10 pt-3 text-left text-[11px] text-[#0B1528]/70">
+                        <div className="h-2 w-4/5 rounded bg-[#0B1528]/10" />
+                        <div className="h-2 w-full rounded bg-[#0B1528]/10" />
+                        <div className="h-2 w-2/3 rounded bg-[#0B1528]/10" />
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
+
+            {/* Bottom Connection Strip Synchronized with Right Inspector (No Fabricated BBoxes) */}
+            {activeExtractedDoc && (
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-[#F8FAFC]/12 bg-[#F8FAFC]/[0.04] px-4 py-2.5 text-xs">
+                <span className="inline-flex items-center gap-1.5 font-medium text-[#F8FAFC]/85">
+                  <CheckCircle2 className="h-3.5 w-3.5 text-[#047857]" aria-hidden="true" />
+                  <span>Classified: {activeExtractedDoc.document_label}</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setRightTab('extraction')
+                    setMobilePane('analysis')
+                  }}
+                  className="font-semibold text-[#047857] hover:underline cursor-pointer"
+                >
+                  Inspect fields →
+                </button>
+              </div>
+            )}
+          </section>
+
+          {/* RIGHT COLUMN (4 cols): Segmented Extraction & Deterministic Readiness Workbench */}
+          <section
+            aria-label="Extraction metadata and scheme readiness"
+            className={`rounded-2xl border border-[#0B1528]/12 bg-[#F8FAFC] p-5 shadow-[0_1px_2px_rgba(11,21,40,0.04)] lg:col-span-4 ${
+              mobilePane === 'analysis' ? 'block' : 'hidden lg:block'
+            }`}
+          >
+            {/* Segmented Tab Bar matching Concept Boards */}
+            <div className="grid grid-cols-2 gap-1 rounded-xl border border-[#0B1528]/12 bg-[#0B1528]/[0.03] p-1">
+              <button
+                type="button"
+                onClick={() => setRightTab('extraction')}
+                className={`rounded-lg py-2 text-xs font-semibold transition-colors cursor-pointer ${
+                  rightTab === 'extraction'
+                    ? 'bg-[#0B1528] text-[#F8FAFC]'
+                    : 'text-[#0B1528]/70 hover:text-[#0B1528]'
+                }`}
+              >
+                Extraction {analyzedDocs.length > 0 ? `(${analyzedDocs.length})` : ''}
+              </button>
+              <button
+                type="button"
+                onClick={() => setRightTab('readiness')}
+                className={`rounded-lg py-2 text-xs font-semibold transition-colors cursor-pointer ${
+                  rightTab === 'readiness'
+                    ? 'bg-[#047857] text-[#F8FAFC]'
+                    : 'text-[#0B1528]/70 hover:text-[#0B1528]'
+                }`}
+              >
+                Readiness {activeReadiness ? `(${activeReadiness.readiness_percentage}%)` : ''}
+              </button>
+            </div>
+
+            {analysisResult?.provider_notice && (
+              <div className="mt-4">
+                <PhaseNotice
+                  surface="porcelain"
+                  tone="warning"
+                  title={`Provider Status (${analysisResult.gemini_status} · ${analysisResult.gemini_model})`}
+                  description={analysisResult.provider_notice}
+                />
+              </div>
+            )}
+
+            {/* TAB 1: EXTRACTION (Synchronized with Center Selected File) */}
+            {rightTab === 'extraction' && (
+              <div className="mt-5 space-y-4">
+                {!activeExtractedDoc ? (
+                  <div className="space-y-3 rounded-xl border border-[#0B1528]/10 bg-[#0B1528]/[0.02] p-5">
+                    <p className="font-display text-base font-bold text-[#0B1528]">
+                      No extracted metadata yet
+                    </p>
+                    <p className="text-xs leading-relaxed text-[#0B1528]/70">
+                      Selected scheme: <strong>{resolvedSelectedTitle}</strong>. Stage certificates on the left, confirm consent, and run <strong>{t.documentsPage.analyzeBtn}</strong>—or switch to <strong>Readiness</strong> to review required documents right away.
+                    </p>
+                    <div className="flex flex-wrap gap-2 pt-1">
+                      {stagedFiles.length === 0 && (
+                        <button
+                          type="button"
+                          disabled={loadingSamples}
+                          onClick={() => void loadSyntheticSamples()}
+                          className="rounded-xl bg-[#047857] px-3.5 py-2 text-xs font-semibold text-[#F8FAFC] hover:bg-[#065F46] cursor-pointer"
+                        >
+                          {loadingSamples ? 'Loading...' : t.documentsPage.loadSamplesBtn}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        onClick={() => void handleCheckEmptyReadiness()}
+                        className="rounded-xl border border-[#0B1528]/18 px-3.5 py-2 text-xs font-semibold text-[#0B1528] hover:border-[#047857] cursor-pointer"
+                      >
+                        Inspect Scheme Checklist
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#0B1528]/10 pb-3">
+                      <StatusBadge tone={confidenceTone(activeExtractedDoc.confidence)}>
+                        {activeExtractedDoc.document_label}
+                      </StatusBadge>
+                      <span className="text-xs font-bold uppercase tracking-wider text-[#047857]">
+                        {activeExtractedDoc.provider_used === 'manual-user-confirmed'
+                          ? 'Manual Verification'
+                          : `${activeExtractedDoc.confidence} confidence`}
+                      </span>
+                    </div>
+
+                    <p className="font-display text-sm font-bold text-[#0B1528] [overflow-wrap:anywhere]">
+                      {activeExtractedDoc.file_name}
+                    </p>
+
+                    <dl className="divide-y divide-[#0B1528]/10 rounded-xl border border-[#0B1528]/10 bg-[#0B1528]/[0.02] px-3.5 text-xs">
+                      <div className="flex justify-between gap-3 py-2.5">
+                        <dt className="font-semibold text-[#0B1528]/60">Document Type</dt>
+                        <dd className="text-right font-bold text-[#0B1528]">
+                          {activeExtractedDoc.document_label}
+                        </dd>
+                      </div>
+                      <div className="flex justify-between gap-3 py-2.5">
+                        <dt className="font-semibold text-[#0B1528]/60">Issuing Authority</dt>
+                        <dd className="text-right font-semibold text-[#0B1528]">
+                          {activeExtractedDoc.issuing_authority ?? 'Not detected'}
+                        </dd>
+                      </div>
+                      <div className="flex justify-between gap-3 py-2.5">
+                        <dt className="font-semibold text-[#0B1528]/60">Academic Year</dt>
+                        <dd className="text-right font-semibold text-[#0B1528]">
+                          {activeExtractedDoc.academic_year ?? 'Uncertain / N/A'}
+                        </dd>
+                      </div>
+                      <div className="flex justify-between gap-3 py-2.5">
+                        <dt className="font-semibold text-[#0B1528]/60">Issue Date</dt>
+                        <dd className="text-right font-semibold text-[#0B1528]">
+                          {activeExtractedDoc.issue_date ?? 'Not detected'}
+                        </dd>
+                      </div>
+                      <div className="flex justify-between gap-3 py-2.5">
+                        <dt className="font-semibold text-[#0B1528]/60">Valid Until</dt>
+                        <dd className="text-right font-semibold text-[#0B1528]">
+                          {activeExtractedDoc.valid_until ?? 'Not specified'}
+                        </dd>
+                      </div>
+                      <div className="flex justify-between gap-3 py-2.5">
+                        <dt className="font-semibold text-[#0B1528]/60">Detected State</dt>
+                        <dd className="text-right font-semibold text-[#0B1528]">
+                          {activeExtractedDoc.state_or_ut ?? 'Not specified'}
+                        </dd>
+                      </div>
+                    </dl>
+
+                    {activeExtractedDoc.uncertainty_reason && (
+                      <p className="rounded-xl border border-[#B45309]/25 bg-[#B45309]/[0.06] px-3 py-2 text-xs font-medium text-[#92400E]">
+                        {activeExtractedDoc.uncertainty_reason}
+                      </p>
+                    )}
+
+                    {activeExtractedDoc.sensitive_document_warning && (
+                      <p className="rounded-xl border border-[#991B1B]/30 bg-[#B91C1C]/[0.07] px-3 py-2 text-xs font-semibold text-[#991B1B]">
+                        {activeExtractedDoc.sensitive_document_warning}
+                      </p>
+                    )}
+
+                    {activeExtractedDoc.validity_warning && (
+                      <p className="rounded-xl border border-[#B45309]/25 bg-[#B45309]/[0.06] px-3 py-2 text-xs font-medium text-[#92400E]">
+                        {activeExtractedDoc.validity_warning}
+                      </p>
+                    )}
+
+                    {!activeExtractedDoc.sensitive_document_warning &&
+                      (activeExtractedDoc.manual_review_needed ||
+                        activeExtractedDoc.provider_used === 'manual-user-confirmed') && (
+                        <div className="space-y-1.5 rounded-xl border border-[#047857]/30 bg-[#047857]/[0.05] p-3">
+                          <label
+                            htmlFor="manual-doc-select-active"
+                            className="block text-xs font-bold text-[#047857]"
+                          >
+                            Manual Confirmation Workflow (Not AI Extraction)
+                          </label>
+                          <select
+                            id="manual-doc-select-active"
+                            value={activeExtractedDoc.document_type}
+                            onChange={(e) => {
+                              const idxInResult = analyzedDocs.indexOf(activeExtractedDoc)
+                              void handleManualClassifyDocument(
+                                idxInResult >= 0 ? idxInResult : safeActiveIdx,
+                                e.target.value as DocumentCategory,
+                              )
+                            }}
+                            className="w-full rounded-lg border border-[#0B1528]/20 bg-[#F8FAFC] px-3 py-2 text-xs font-semibold text-[#0B1528] focus:border-[#047857] focus:outline-none cursor-pointer"
+                          >
+                            {MANUAL_CATEGORY_OPTIONS.map((option) => (
+                              <option key={option} value={option}>
+                                {MANUAL_CATEGORY_LABELS[option][language]}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                      )}
+
+                    <div className="flex items-center gap-2 rounded-xl border border-[#047857]/25 bg-[#047857]/[0.06] px-3.5 py-2.5 text-xs font-medium text-[#0B1528]">
+                      <CheckCircle2 className="h-4 w-4 shrink-0 text-[#047857]" aria-hidden="true" />
+                      <span>Verify extracted fields carefully before submitting on portals.</span>
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* TAB 2: DETERMINISTIC APPLICATION READINESS */}
+            {rightTab === 'readiness' && (
+              <div className="mt-5 space-y-5">
+                {!activeReadiness ? (
+                  <div className="space-y-3 rounded-xl border border-[#0B1528]/10 bg-[#0B1528]/[0.02] p-5">
+                    <p className="font-display text-base font-bold text-[#0B1528]">
+                      Compute Scheme Readiness
+                    </p>
+                    <p className="text-xs leading-relaxed text-[#0B1528]/70">
+                      Compare staged/confirmed documents against <strong>{resolvedSelectedTitle}</strong> mandatory checklists deterministically.
+                    </p>
                     <button
                       type="button"
-                      disabled={loadingSamples}
-                      onClick={() => void loadSyntheticSamples()}
-                      className="rounded-xl border border-[#047857] bg-[#047857]/[0.08] px-4 py-2 text-xs font-bold text-[#047857] transition-colors hover:bg-[#047857] hover:text-[#F8FAFC] disabled:opacity-50 cursor-pointer"
+                      disabled={inspectingReadiness || analyzing}
+                      onClick={() => void handleCheckEmptyReadiness()}
+                      className="inline-flex items-center gap-2 rounded-xl bg-[#047857] px-4 py-2 text-xs font-semibold text-[#F8FAFC] hover:bg-[#065F46] disabled:opacity-60 cursor-pointer"
                     >
-                      {loadingSamples ? 'Loading...' : t.documentsPage.loadSamplesBtn}
+                      {inspectingReadiness && <Loader2 className="h-3.5 w-3.5 animate-spin text-[#F8FAFC]" aria-hidden="true" />}
+                      <span>{inspectingReadiness ? 'Loading Checklist...' : 'Load Required Documents Checklist'}</span>
                     </button>
-                  )}
-                  <Link
-                    to={selectedSchemeObj ? `/schemes/${selectedSchemeObj.slug}` : '/schemes'}
-                    className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#047857] hover:text-[#0B1528]"
-                  >
-                    <span>Inspect Official Scheme Document List</span>
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </Link>
-                </div>
-              </EditorialCard>
-            ) : (
-              <motion.div
-                key={`readiness-${activeReadiness?.scheme_slug ?? 'none'}-${analysisResult?.gemini_status ?? 'idle'}`}
-                initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: prefersReducedMotion ? 0 : 0.28, ease: 'easeOut' }}
-                className="space-y-6"
-              >
-                {analysisResult?.provider_notice && (
-                  <PhaseNotice
-                    surface="porcelain"
-                    title={`Gemini Status (${analysisResult.gemini_status} · ${analysisResult.gemini_model})`}
-                    description={analysisResult.provider_notice}
-                  />
-                )}
-
-                {activeReadiness && (
-                  <EditorialCard surface="porcelain" className="space-y-6">
-                    <div className="flex flex-wrap items-center justify-between gap-5 border-b border-[#0B1528]/20 pb-5">
-                      <div className="space-y-1.5">
-                        <p className="text-xs font-bold uppercase tracking-widest text-[#047857]">
+                  </div>
+                ) : (
+                  <div className="space-y-5">
+                    <div className="flex items-center justify-between gap-4 border-b border-[#0B1528]/10 pb-4">
+                      <div className="min-w-0">
+                        <p className="text-[11px] font-bold uppercase tracking-wider text-[#047857]">
                           {t.documentsPage.readinessTitle}
                         </p>
-                        <h2 className="font-display text-2xl font-extrabold text-[#0B1528]">
+                        <h3 className="mt-0.5 truncate font-display text-base font-bold text-[#0B1528]">
                           {activeReadiness.scheme_title}
-                        </h2>
-                        <p className="text-xs font-medium text-[#0B1528]/75">
-                          Deadline: {activeReadiness.application_deadline} ·{' '}
+                        </h3>
+                        <p className="mt-1 text-xs text-[#0B1528]/70">
                           <strong className="text-[#047857]">
-                            {activeReadiness.mandatory_satisfied}/{activeReadiness.mandatory_total}{' '}
-                            Mandatory Ready
-                          </strong>
+                            {activeReadiness.mandatory_satisfied}/{activeReadiness.mandatory_total}
+                          </strong>{' '}
+                          Mandatory Ready · {activeReadiness.application_deadline}
                         </p>
                       </div>
-
                       <ReadinessRing
                         percentage={activeReadiness.readiness_percentage}
                         surface="porcelain"
-                        size="lg"
+                        size="md"
                         label="Ready"
                       />
                     </div>
@@ -1033,7 +1319,7 @@ export function DocumentsPage() {
                       aria-valuenow={activeReadiness.readiness_percentage}
                       aria-valuemin={0}
                       aria-valuemax={100}
-                      className="h-2.5 w-full overflow-hidden rounded-full bg-[#0B1528]/12"
+                      className="h-2 w-full overflow-hidden rounded-full bg-[#0B1528]/12"
                     >
                       <div
                         style={{ width: `${activeReadiness.readiness_percentage}%` }}
@@ -1041,17 +1327,17 @@ export function DocumentsPage() {
                       />
                     </div>
 
-                    <p className="rounded-xl border border-[#047857]/25 bg-[#047857]/[0.05] px-4 py-3 text-xs leading-relaxed text-[#0B1528]">
+                    <p className="text-[11px] leading-relaxed text-[#0B1528]/70">
                       {t.documentsPage.readinessDisclaimer}
                     </p>
 
                     {activeReadiness.validity_issues.length > 0 && (
-                      <div className="space-y-1.5 rounded-xl border border-dashed border-[#0B1528]/45 bg-[#0B1528]/[0.04] p-4 text-xs text-[#0B1528]">
-                        <p className="flex items-center gap-1.5 font-bold text-[#0B1528]">
-                          <AlertTriangle className="h-4 w-4 text-[#047857]" />
+                      <div className="space-y-1 rounded-xl border border-[#B45309]/25 bg-[#B45309]/[0.06] p-3 text-xs text-[#92400E]">
+                        <p className="flex items-center gap-1.5 font-bold">
+                          <AlertTriangle className="h-3.5 w-3.5" aria-hidden="true" />
                           <span>{t.documentsPage.validityHeading}</span>
                         </p>
-                        <ul className="list-disc space-y-1 pl-5">
+                        <ul className="list-disc space-y-0.5 pl-4">
                           {activeReadiness.validity_issues.map((issue) => (
                             <li key={issue}>{issue}</li>
                           ))}
@@ -1059,144 +1345,106 @@ export function DocumentsPage() {
                       </div>
                     )}
 
-                    {/* Present vs Missing Mandatory Checklist */}
-                    <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-                      <div className="space-y-2.5 rounded-2xl border border-[#047857]/35 bg-[#047857]/[0.04] p-4">
-                        <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#0B1528]">
-                          <CheckCircle2 className="h-4 w-4 text-[#047857]" />
-                          <span>{t.documentsPage.presentHeading}</span>
-                        </p>
-                        {activeReadiness.present_documents.length === 0 ? (
-                          <p className="text-xs text-[#0B1528]/65">None verified yet.</p>
-                        ) : (
-                          <ul className="space-y-2 text-xs">
-                            {activeReadiness.present_documents.map((doc) => (
-                              <li key={doc.document_code} className="rounded-xl bg-[#F8FAFC] p-2.5">
-                                <p className="font-bold text-[#0B1528]">{doc.document_name}</p>
-                                {doc.matched_files.length > 0 && (
-                                  <p className="text-xs font-medium text-[#047857]">
-                                    Matched: {doc.matched_files.join(', ')}
-                                  </p>
-                                )}
-                                {doc.status === 'manual_confirmed' && (
-                                  <label className="mt-1 inline-flex items-center gap-1.5 text-xs text-[#0B1528]/80 cursor-pointer">
-                                    <input
-                                      type="checkbox"
-                                      checked
-                                      onChange={() =>
-                                        void handleToggleManualConfirmation(doc.document_code)
-                                      }
-                                      className="h-3.5 w-3.5 accent-[#047857]"
-                                    />
-                                    <span>Confirmed privately in checklist</span>
-                                  </label>
-                                )}
-                              </li>
-                            ))}
-                          </ul>
-                        )}
-                      </div>
-
-                      <div className="space-y-2.5 rounded-2xl border border-[#0B1528]/45 bg-[#0B1528]/10 p-4">
-                        <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#047857]">
-                          <XCircle className="h-4 w-4 text-[#0B1528]" />
-                          <span>{t.documentsPage.missingMandatoryHeading}</span>
-                        </p>
-                        {activeReadiness.missing_mandatory_documents.length === 0 ? (
-                          <p className="text-xs font-semibold text-[#0B1528]">
-                            All mandatory items satisfied.
-                          </p>
-                        ) : (
-                          <ul className="space-y-2 text-xs">
-                            {activeReadiness.missing_mandatory_documents.map((doc) => (
-                              <li key={doc.document_code} className="rounded-xl bg-[#F8FAFC] p-2.5">
-                                <p className="font-bold text-[#0B1528]">{doc.document_name}</p>
-                                {doc.issuing_authority && (
-                                  <p className="text-xs text-[#047857]">
-                                    Authority: {doc.issuing_authority}
-                                  </p>
-                                )}
-                                <label className="mt-1.5 inline-flex items-center gap-1.5 text-xs font-semibold text-[#0B1528] cursor-pointer">
-                                  <input
-                                    type="checkbox"
-                                    checked={activeManualConfirmations.includes(doc.document_code)}
-                                    onChange={() =>
-                                      void handleToggleManualConfirmation(doc.document_code)
-                                    }
-                                    className="h-3.5 w-3.5 accent-[#047857]"
-                                  />
-                                  <span>
-                                    {doc.requires_manual_confirmation_only
-                                      ? 'I have this ready privately (do not upload ID/bank files)'
-                                      : 'Mark available physically for readiness'}
-                                  </span>
-                                </label>
-                              </li>
-                            ))}
-                          </ul>
-                        )}
-                      </div>
+                    {/* Missing Mandatory Checklist */}
+                    <div className="space-y-2 rounded-xl border border-[#0B1528]/14 bg-[#0B1528]/[0.025] p-3.5 text-xs">
+                      <p className="flex items-center gap-1.5 font-bold text-[#0B1528]">
+                        <XCircle className="h-3.5 w-3.5 text-[#991B1B]" aria-hidden="true" />
+                        <span>{t.documentsPage.missingMandatoryHeading}</span>
+                      </p>
+                      {activeReadiness.missing_mandatory_documents.length === 0 ? (
+                        <p className="font-semibold text-[#047857]">All mandatory items satisfied.</p>
+                      ) : (
+                        <ul className="space-y-2">
+                          {activeReadiness.missing_mandatory_documents.map((doc) => (
+                            <li key={doc.document_code} className="rounded-lg bg-[#F8FAFC] p-2.5">
+                              <p className="font-bold text-[#0B1528]">{doc.document_name}</p>
+                              <label className="mt-1.5 inline-flex items-center gap-1.5 text-[11px] font-semibold text-[#0B1528]/85 cursor-pointer">
+                                <input
+                                  type="checkbox"
+                                  checked={activeManualConfirmations.includes(doc.document_code)}
+                                  onChange={() =>
+                                    void handleToggleManualConfirmation(doc.document_code)
+                                  }
+                                  className="h-3.5 w-3.5 accent-[#047857]"
+                                />
+                                <span>
+                                  {doc.requires_manual_confirmation_only
+                                    ? 'Confirmed privately (no upload)'
+                                    : 'Mark available manually'}
+                                </span>
+                              </label>
+                            </li>
+                          ))}
+                        </ul>
+                      )}
                     </div>
 
-                    {activeReadiness.conditional_documents.length > 0 && (
-                      <div className="space-y-2 rounded-2xl border border-[#0B1528]/20 p-4 text-xs">
-                        <p className="flex items-center gap-1.5 font-bold uppercase tracking-wider text-[#0B1528]">
-                          <HelpCircle className="h-4 w-4 text-[#047857]" />
-                          <span>{t.documentsPage.conditionalHeading}</span>
+                    {/* Present Documents */}
+                    {activeReadiness.present_documents.length > 0 && (
+                      <div className="space-y-2 rounded-xl border border-[#047857]/25 bg-[#047857]/[0.04] p-3.5 text-xs">
+                        <p className="flex items-center gap-1.5 font-bold text-[#047857]">
+                          <CheckCircle2 className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span>{t.documentsPage.presentHeading}</span>
                         </p>
-                        <ul className="space-y-1.5 text-[#0B1528]/85">
-                          {activeReadiness.conditional_documents.map((doc) => (
-                            <li key={doc.document_code}>
-                              <strong>{doc.document_name}</strong>
-                              {doc.notes ? ` — ${doc.notes}` : ''}
+                        <ul className="space-y-1.5">
+                          {activeReadiness.present_documents.map((doc) => (
+                            <li key={doc.document_code} className="rounded-lg bg-[#F8FAFC] p-2">
+                              <p className="font-bold text-[#0B1528]">{doc.document_name}</p>
+                              {doc.matched_files.length > 0 && (
+                                <p className="text-[11px] text-[#047857]">
+                                  Matched: {doc.matched_files.join(', ')}
+                                </p>
+                              )}
+                              {doc.status === 'manual_confirmed' && (
+                                <button
+                                  type="button"
+                                  onClick={() =>
+                                    void handleToggleManualConfirmation(doc.document_code)
+                                  }
+                                  className="mt-1 text-[11px] font-semibold text-[#0B1528]/70 underline cursor-pointer"
+                                >
+                                  Undo manual confirmation
+                                </button>
+                              )}
                             </li>
                           ))}
                         </ul>
                       </div>
                     )}
 
-                    {/* Next Steps & Adaption Plan Dark Contrast Frame */}
-                    <div className="space-y-3 rounded-2xl bg-[#0B1528] p-5 text-[#F8FAFC]">
-                      <p className="border-l-2 border-[#047857] pl-2.5 text-xs font-bold uppercase tracking-wider text-[#F8FAFC]">
+                    {/* Deterministic Next Steps + Adaption Prep Plan */}
+                    <div className="space-y-2.5 rounded-xl bg-[#0B1528] p-4 text-xs text-[#F8FAFC]">
+                      <p className="font-bold uppercase tracking-wider text-[#F8FAFC]">
                         {t.documentsPage.nextStepsHeading}
                       </p>
-                      <ul className="list-disc space-y-1.5 pl-4 text-xs leading-relaxed text-[#F8FAFC]/90">
+                      <ul className="list-disc space-y-1 pl-4 text-[#F8FAFC]/85">
                         {activeReadiness.personalized_next_steps.map((step) => (
                           <li key={step}>{step}</li>
                         ))}
                       </ul>
 
                       {activeReadiness.adaption_plan && (
-                        <div className="mt-3 space-y-1.5 border-t border-[#F8FAFC]/15 pt-3 text-xs">
-                          <p className="flex items-center gap-1.5 font-bold uppercase tracking-wider text-[#F8FAFC]">
-                            <Sparkles className="h-3.5 w-3.5 text-[#047857]" />
-                            <span>{t.documentsPage.adaptionPlanHeading}</span>
+                        <div className="mt-2.5 border-t border-[#F8FAFC]/15 pt-2.5">
+                          <p className="flex items-center gap-1.5 font-bold text-[#047857]">
+                            <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                            <span>{t.documentsPage.adaptionPlanHeading} (AI Recommendation)</span>
                           </p>
                           <FormattedProse
                             text={activeReadiness.adaption_plan}
                             tone="navy"
-                            className="text-[#F8FAFC]/90"
+                            className="mt-1 text-[#F8FAFC]/90"
                           />
                         </div>
                       )}
-
-                      {includeAdaptionPlan &&
-                        activeReadiness.adaption_status === 'credential_required' && (
-                          <p className="text-xs text-[#F8FAFC]/75">
-                            Adaption AI plan skipped (ADAPTION_API_KEY not configured on FastAPI);
-                            deterministic plan shown above.
-                          </p>
-                        )}
                     </div>
 
-                    {/* Save Checklist & Portal Link */}
-                    <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#0B1528]/20 pt-4">
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1">
                       {isAuthenticated ? (
                         <button
                           type="button"
                           disabled={savingChecklist}
                           onClick={() => void handleSaveChecklistToWorkspace()}
-                          className="inline-flex items-center gap-2 rounded-full bg-[#0B1528] px-5 py-2.5 text-xs font-bold text-[#F8FAFC] hover:bg-[#047857] disabled:opacity-50 cursor-pointer"
+                          className="inline-flex items-center gap-1.5 rounded-xl bg-[#0B1528] px-4 py-2 text-xs font-semibold text-[#F8FAFC] hover:bg-[#047857] disabled:opacity-50 cursor-pointer"
                         >
                           <Save className="h-3.5 w-3.5 text-[#047857]" />
                           <span>
@@ -1204,18 +1452,18 @@ export function DocumentsPage() {
                           </span>
                         </button>
                       ) : (
-                        <p className="text-xs font-medium text-[#047857]">
+                        <span className="text-[11px] font-medium text-[#047857]">
                           {t.documentsPage.signInToSaveHint}
-                        </p>
+                        </span>
                       )}
 
                       <a
                         href={activeReadiness.official_page_url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 text-xs font-bold text-[#0B1528] hover:text-[#047857]"
+                        className="inline-flex items-center gap-1 text-xs font-bold text-[#0B1528] hover:text-[#047857]"
                       >
-                        <span>Official Application Portal</span>
+                        <span>Official Portal</span>
                         <ArrowUpRight className="h-3.5 w-3.5" />
                       </a>
                     </div>
@@ -1223,127 +1471,16 @@ export function DocumentsPage() {
                     {saveMessage && (
                       <p
                         role="status"
-                        className="rounded-xl border border-[#0B1528]/30 bg-[#047857]/25 px-3.5 py-2.5 text-xs font-semibold text-[#0B1528]"
+                        className="rounded-xl border border-[#047857]/30 bg-[#047857]/[0.08] px-3 py-2 text-xs font-semibold text-[#0B1528]"
                       >
                         {saveMessage}
                       </p>
                     )}
-                  </EditorialCard>
+                  </div>
                 )}
-
-                {/* Extracted Document Metadata Cards with Honest Manual Confirmation Workflow */}
-                {analysisResult && analysisResult.analyzed_documents.length > 0 && (
-                  <EditorialCard surface="porcelain" className="space-y-4">
-                    <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#0B1528]/20 pb-3">
-                      <div className="flex items-center gap-2">
-                        <FileCheck2 className="h-5 w-5 text-[#047857]" />
-                        <h3 className="font-display text-lg font-extrabold text-[#0B1528]">
-                          Extracted Document Metadata (Non-Sensitive Only)
-                        </h3>
-                      </div>
-                      {activeReadiness && activeReadiness.unreadable_documents.length > 0 && (
-                        <span className="text-xs font-bold text-[#0B1528]">
-                          {activeReadiness.unreadable_documents.length}{' '}
-                          {t.documentsPage.unreadableHeading}
-                        </span>
-                      )}
-                    </div>
-
-                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                      {analysisResult.analyzed_documents.map((doc, docIndex) => (
-                        <div
-                          key={`${doc.file_name}-${doc.file_size_bytes}-${docIndex}`}
-                          className="space-y-2.5 rounded-2xl border border-[#0B1528]/15 bg-[#F8FAFC] p-4 text-xs"
-                        >
-                          <div className="flex flex-wrap items-center justify-between gap-2">
-                            <StatusBadge tone={confidenceTone(doc.confidence)}>
-                              {doc.document_label}
-                            </StatusBadge>
-                            <span className="text-xs font-bold uppercase tracking-wider text-[#047857]">
-                              {doc.provider_used === 'manual-user-confirmed'
-                                ? 'Manual Verification'
-                                : `${doc.confidence} confidence`}
-                            </span>
-                          </div>
-
-                          <p className="font-display text-sm font-extrabold text-[#0B1528] [overflow-wrap:anywhere]">
-                            {doc.file_name}
-                          </p>
-
-                          <details className="group rounded-xl bg-[#0B1528]/[0.03] px-3 py-2">
-                            <summary className="flex cursor-pointer list-none items-center justify-between font-semibold text-[#0B1528]/80">
-                              <span>Inspect Extracted Metadata Fields</span>
-                              <ChevronDown className="h-3.5 w-3.5 text-[#047857] transition-transform group-open:rotate-180" />
-                            </summary>
-                            <dl className="mt-2 space-y-1 border-t border-[#0B1528]/10 pt-2 text-[#0B1528]/85">
-                              <div>
-                                <dt className="inline font-bold text-[#0B1528]">Authority: </dt>
-                                <dd className="inline">{doc.issuing_authority ?? 'Not detected'}</dd>
-                              </div>
-                              <div>
-                                <dt className="inline font-bold text-[#0B1528]">Academic Year: </dt>
-                                <dd className="inline">{doc.academic_year ?? 'Uncertain / N/A'}</dd>
-                              </div>
-                              <div>
-                                <dt className="inline font-bold text-[#0B1528]">Valid Until: </dt>
-                                <dd className="inline">{doc.valid_until ?? 'Not specified'}</dd>
-                              </div>
-                            </dl>
-                          </details>
-
-                          {doc.uncertainty_reason && (
-                            <p className="rounded-lg bg-[#0B1528]/[0.04] px-2.5 py-1.5 text-xs font-medium text-[#0B1528]/80">
-                              {doc.uncertainty_reason}
-                            </p>
-                          )}
-                          {doc.sensitive_document_warning && (
-                            <p className="rounded-lg border-l-4 border-[#047857] bg-[#0B1528] px-3 py-2 text-xs text-[#F8FAFC]">
-                              {doc.sensitive_document_warning}
-                            </p>
-                          )}
-                          {doc.validity_warning && (
-                            <p className="rounded-lg border border-[#0B1528]/25 bg-[#0B1528]/[0.05] px-2.5 py-1.5 text-xs font-medium text-[#0B1528]">
-                              {doc.validity_warning}
-                            </p>
-                          )}
-
-                          {!doc.sensitive_document_warning &&
-                            (doc.manual_review_needed ||
-                              doc.provider_used === 'manual-user-confirmed') && (
-                              <div className="space-y-1.5 rounded-xl border border-[#047857]/35 bg-[#047857]/[0.045] p-3">
-                                <label
-                                  htmlFor={`manual-doc-select-${docIndex}`}
-                                  className="block text-xs font-bold text-[#047857]"
-                                >
-                                  Manual Confirmation Workflow (Not AI Extraction)
-                                </label>
-                                <select
-                                  id={`manual-doc-select-${docIndex}`}
-                                  value={doc.document_type}
-                                  onChange={(e) =>
-                                    void handleManualClassifyDocument(
-                                      docIndex,
-                                      e.target.value as DocumentCategory,
-                                    )
-                                  }
-                                  className="w-full rounded-lg border border-[#0B1528]/25 bg-[#F8FAFC] px-3 py-2 text-xs font-semibold text-[#0B1528] focus:border-[#047857] focus:outline-none cursor-pointer"
-                                >
-                                  {MANUAL_CATEGORY_OPTIONS.map((option) => (
-                                    <option key={option} value={option}>
-                                      {MANUAL_CATEGORY_LABELS[option][language]}
-                                    </option>
-                                  ))}
-                                </select>
-                              </div>
-                            )}
-                        </div>
-                      ))}
-                    </div>
-                  </EditorialCard>
-                )}
-              </motion.div>
+              </div>
             )}
-          </div>
+          </section>
         </div>
       </div>
     </PageShell>

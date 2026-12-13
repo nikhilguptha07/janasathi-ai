@@ -1,8 +1,10 @@
 import type { ReactNode } from 'react'
+import { ChevronRight } from 'lucide-react'
 import { StatusBadge } from '../ui/StatusBadge'
 
 interface PageShellProps {
   eyebrow: string
+  breadcrumbSection?: string
   title: string
   subtitle: string
   badge?: string
@@ -13,6 +15,7 @@ interface PageShellProps {
 
 export function PageShell({
   eyebrow,
+  breadcrumbSection,
   title,
   subtitle,
   badge,
@@ -32,32 +35,44 @@ export function PageShell({
       }
     >
       <section
-        className={`relative border-b pt-6 pb-5 sm:pt-8 sm:pb-6 ${
+        className={`relative border-b pt-6 pb-5 sm:pt-7 sm:pb-6 ${
           isLight
             ? 'border-[#0B1528]/10 bg-[#F8FAFC]'
             : 'border-[#F8FAFC]/12 bg-[#0B1528]'
         }`}
       >
         <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10">
-          <div className="flex flex-wrap items-center gap-2.5">
-            {isLight ? (
-              <span className="inline-flex items-center gap-2 text-xs font-semibold text-[#047857]">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#047857]" aria-hidden="true" />
-                {cleanEyebrow}
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            {breadcrumbSection ? (
+              <span
+                className={`inline-flex items-center gap-1.5 font-medium ${
+                  isLight ? 'text-[#0B1528]/60' : 'text-[#F8FAFC]/65'
+                }`}
+              >
+                <span>{breadcrumbSection}</span>
+                <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                <span className={isLight ? 'font-semibold text-[#047857]' : 'font-semibold text-[#F8FAFC]'}>
+                  {cleanEyebrow}
+                </span>
               </span>
             ) : (
-              <span className="inline-flex items-center gap-2 rounded-full border border-[#047857]/60 bg-[#047857]/20 px-3 py-1 text-xs font-semibold text-[#F8FAFC]">
+              <span
+                className={`inline-flex items-center gap-2 font-semibold ${
+                  isLight ? 'text-[#047857]' : 'text-[#F8FAFC]/85'
+                }`}
+              >
                 <span className="h-1.5 w-1.5 rounded-full bg-[#047857]" aria-hidden="true" />
-                {cleanEyebrow}
+                <span>{cleanEyebrow}</span>
               </span>
             )}
-            {badge && <StatusBadge tone={isLight ? 'emerald' : 'navy'}>{badge}</StatusBadge>}
+
+            {badge && <StatusBadge tone={isLight ? 'emerald-soft' : 'navy'}>{badge}</StatusBadge>}
           </div>
 
           <div className="mt-2.5 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
             <div className="max-w-3xl">
               <h1
-                className={`font-display text-3xl font-bold tracking-tight sm:text-4xl lg:text-[40px] lg:leading-[1.1] ${
+                className={`font-display text-3xl font-bold tracking-tight sm:text-4xl lg:text-[38px] lg:leading-[1.1] ${
                   isLight ? 'text-[#0B1528]' : 'text-[#F8FAFC]'
                 }`}
               >
@@ -66,8 +81,8 @@ export function PageShell({
 
               {subtitle && (
                 <p
-                  className={`mt-2 text-sm leading-relaxed sm:text-base ${
-                    isLight ? 'text-[#0B1528]/75' : 'text-[#F8FAFC]/80'
+                  className={`mt-1.5 text-sm leading-relaxed sm:text-[15px] ${
+                    isLight ? 'text-[#0B1528]/70' : 'text-[#F8FAFC]/78'
                   }`}
                 >
                   {subtitle}
@@ -75,7 +90,7 @@ export function PageShell({
               )}
             </div>
 
-            {actions && <div className="shrink-0">{actions}</div>}
+            {actions && <div className="flex flex-wrap items-center gap-2.5 shrink-0">{actions}</div>}
           </div>
         </div>
       </section>

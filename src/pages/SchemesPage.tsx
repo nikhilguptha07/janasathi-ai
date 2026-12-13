@@ -26,6 +26,10 @@ import { StatusBadge } from '../components/ui/StatusBadge'
 import { OFFICIAL_GOVERNMENT_PORTALS } from '../data/officialSources'
 import { useLanguage, useSession } from '../context/contextStore'
 import { fetchVerifiedSchemes } from '../services/apiClient'
+import {
+  getCachedPublicSchemeList,
+  setCachedPublicSchemeList,
+} from '../services/publicSchemeCache'
 import { translateWithCache } from '../services/translationCache'
 import type { SchemeListApiResponse } from '../types'
 
@@ -68,12 +72,24 @@ export function SchemesPage() {
       params.level = 'central'
     }
 
+    const cacheKey = JSON.stringify(params)
+    const cached = getCachedPublicSchemeList(cacheKey)
+    if (cached) {
+      setApiResult(cached)
+      setApiMode('connected')
+      setApiLoading(false)
+    } else {
+      setApiLoading(true)
+    }
+    setApiError(null)
+
     void fetchVerifiedSchemes(params, controller.signal).then((res) => {
       if (controller.signal.aborted) return
       if (res.ok && res.data) {
+        setCachedPublicSchemeList(cacheKey, res.data)
         setApiResult(res.data)
         setApiMode('connected')
-      } else {
+      } else if (!cached) {
         setApiMode('offline')
         setApiError(res.error || 'Could not reach scheme API.')
       }

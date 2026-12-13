@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from 'react'
 import { MotionContext } from './contextStore'
 
-const INTRO_SESSION_KEY = 'janasathi_intro_seen_v1'
+const INTRO_REPLAY_KEY = 'janasathi_monolith_intro_requested'
 const MOTION_PREF_KEY = 'janasathi_motion_pref'
 
 export function MotionProvider({ children }: { children: ReactNode }) {
@@ -17,9 +17,10 @@ export function MotionProvider({ children }: { children: ReactNode }) {
     return 'system'
   })
 
+  // Prioritize the product-led hero by default; play intro overlay only when explicitly replayed
   const [introDismissed, setIntroDismissed] = useState<boolean>(() => {
     if (typeof window === 'undefined') return true
-    return window.sessionStorage.getItem(INTRO_SESSION_KEY) === 'true'
+    return window.sessionStorage.getItem(INTRO_REPLAY_KEY) !== 'true'
   })
 
   useEffect(() => {
@@ -45,12 +46,12 @@ export function MotionProvider({ children }: { children: ReactNode }) {
   }
 
   const dismissIntro = () => {
-    window.sessionStorage.setItem(INTRO_SESSION_KEY, 'true')
+    window.sessionStorage.removeItem(INTRO_REPLAY_KEY)
     setIntroDismissed(true)
   }
 
   const replayIntro = () => {
-    window.sessionStorage.removeItem(INTRO_SESSION_KEY)
+    window.sessionStorage.setItem(INTRO_REPLAY_KEY, 'true')
     setIntroDismissed(false)
   }
 

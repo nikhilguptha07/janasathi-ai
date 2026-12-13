@@ -19,9 +19,14 @@
   --bg-porcelain: #F8FAFC;
   --bg-navy: #0B1528;
   --accent-emerald: #047857;
+  --accent-emerald-hover: #065F46;
   --surface-tint: rgba(11, 21, 40, 0.035);
-  --surface-emerald-tint: rgba(4, 120, 87, 0.06);
-  --border-subtle: rgba(11, 21, 40, 0.12);
+  --surface-emerald-tint: rgba(4, 120, 87, 0.07);
+  --border-subtle: rgba(11, 21, 40, 0.11);
+  --shadow-editorial: 0 1px 2px rgba(11, 21, 40, 0.04), 0 12px 32px -12px rgba(11, 21, 40, 0.08);
+  --motion-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --motion-hover-ms: 160ms;
+  --motion-control-ms: 190ms;
 }
 
 @layer base {
@@ -98,39 +103,29 @@
   }
 }
 
-/* Continuous RTL subtle marquee utility */
-@keyframes marquee-rtl {
-  0% {
-    transform: translate3d(0, 0, 0);
-  }
-  100% {
-    transform: translate3d(-50%, 0, 0);
-  }
-}
-
-.animate-marquee-rtl {
-  display: flex;
-  width: max-content;
-  animation: marquee-rtl 42s linear infinite;
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .animate-marquee-rtl {
-    animation: none;
-  }
-}
-
-/* Restrained architectural grid rules derived purely from Navy & Porcelain */
+/* Restrained architectural grid rules derived cleanly from Navy & Porcelain */
 .hairline-grid-dark {
   background-image:
-    linear-gradient(to right, rgba(248, 250, 252, 0.055) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(248, 250, 252, 0.055) 1px, transparent 1px);
+    linear-gradient(to right, rgba(248, 250, 252, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(248, 250, 252, 0.045) 1px, transparent 1px);
   background-size: 64px 64px;
 }
 
 .hairline-grid-light {
   background-image:
-    linear-gradient(to right, rgba(11, 21, 40, 0.055) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(11, 21, 40, 0.055) 1px, transparent 1px);
+    linear-gradient(to right, rgba(11, 21, 40, 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(11, 21, 40, 0.045) 1px, transparent 1px);
   background-size: 64px 64px;
+}
+
+/* Tactile micro-interaction button & surface utilities */
+.monolith-card {
+  background-color: #F8FAFC;
+  border: 1px solid rgba(11, 21, 40, 0.11);
+  border-radius: 16px;
+  box-shadow: var(--shadow-editorial);
+}
+
+.monolith-divider {
+  border-color: rgba(11, 21, 40, 0.1);
 }

@@ -64,7 +64,7 @@ function captureDomRects(): Record<string, MorphSnapshotItem> {
 }
 
 function renderItemIcon(id: string) {
-  const cls = 'h-[17px] w-[17px] shrink-0'
+  const cls = 'h-[16px] w-[16px] shrink-0'
   switch (id) {
     case 'nav-item-schemes':
       return <Compass className={cls} aria-hidden="true" />
@@ -84,8 +84,8 @@ function renderItemIcon(id: string) {
 }
 
 /**
- * Coordinates GSAP Flip transformations between the horizontal Public Topbar (`MainLayout`)
- * and vertical Workspace Sidebar (`WorkspaceLayout`) exclusively when crossing that boundary.
+ * Coordinates crisp GSAP Flip geometry transformations between the Porcelain Public Topbar
+ * and Midnight Navy Workspace Sidebar cleanly inside 400–520ms.
  */
 export function NavigationMorphProvider({ children }: { children: ReactNode }) {
   const location = useLocation()
@@ -109,7 +109,6 @@ export function NavigationMorphProvider({ children }: { children: ReactNode }) {
       const enteringWorkspace = fromPublic && toWorkspace
       const returningHome = fromWorkspace && toPublic
 
-      // Do not trigger when navigating within workspace pages or non-boundary routes
       if (!enteringWorkspace && !returningHome) {
         return false
       }
@@ -126,11 +125,9 @@ export function NavigationMorphProvider({ children }: { children: ReactNode }) {
       const captured = captureDomRects()
 
       if (returningHome && toPath === '/') {
-        // Returning from Workspace to Public Home skips cinematic intro splash so reverse morph is unobstructed
         dismissIntro()
       }
 
-      // Abort any prior in-flight transition cleanly
       if (flipCleanupRef.current) {
         flipCleanupRef.current()
         flipCleanupRef.current = null
@@ -152,7 +149,6 @@ export function NavigationMorphProvider({ children }: { children: ReactNode }) {
     [dismissIntro, navigate, prefersReducedMotion],
   )
 
-  // Step 1: On destination layout mount, compute target rects and schedule shared Flip overlay
   useLayoutEffect(() => {
     const pending = pendingRef.current
     if (!pending) return
@@ -162,7 +158,7 @@ export function NavigationMorphProvider({ children }: { children: ReactNode }) {
 
     for (const id of MORPH_TRACKED_IDS) {
       const fromEntry = pending.items[id]
-      const toEntry = destRects[id]
+      const toEntry = destRects[id] || (id === 'nav-item-home' ? destRects['nav-brand'] : undefined)
       if (!fromEntry || !toEntry) continue
 
       const destPathMatchesItem =
@@ -197,7 +193,6 @@ export function NavigationMorphProvider({ children }: { children: ReactNode }) {
     })
   }, [location.pathname])
 
-  // Step 2: Execute GSAP Flip.from cleanly once overlay proxies exist in DOM
   useLayoutEffect(() => {
     if (!overlayRun) return
     const container = overlayContainerRef.current
@@ -220,24 +215,22 @@ export function NavigationMorphProvider({ children }: { children: ReactNode }) {
       gsap.fromTo(
         mainEl,
         {
-          opacity: 0,
-          x: overlayRun.isMobile ? 0 : toWorkspace ? 24 : -20,
-          y: overlayRun.isMobile ? 12 : 0,
+          opacity: 0.25,
+          x: overlayRun.isMobile ? 0 : toWorkspace ? 18 : -16,
+          y: overlayRun.isMobile ? 10 : 0,
         },
         {
           opacity: 1,
           x: 0,
           y: 0,
-          duration: 0.56,
+          duration: 0.4,
           ease: 'power3.out',
           clearProps: 'transform,opacity',
         },
       )
     }
 
-    const proxyEls = Array.from(
-      container.querySelectorAll('[data-morph-proxy]'),
-    ) as HTMLElement[]
+    const proxyEls = Array.from(container.querySelectorAll('[data-morph-proxy]')) as HTMLElement[]
 
     if (proxyEls.length === 0) {
       if (realShell) gsap.set(realShell, { clearProps: 'opacity' })
@@ -247,42 +240,33 @@ export function NavigationMorphProvider({ children }: { children: ReactNode }) {
       return
     }
 
-    // Explicitly restore exact FROM geometry before Flip.getState so React StrictMode double-mounts work identically
+    // Explicit initial FROM geometry (Porcelain Topbar <-> Navy Sidebar)
     for (const item of overlayRun.items) {
-      const el = container.querySelector(
-        `[data-morph-proxy="${item.id}"]`,
-      ) as HTMLElement | null
+      const el = container.querySelector(`[data-morph-proxy="${item.id}"]`) as HTMLElement | null
       if (!el) continue
       gsap.killTweensOf(el)
       el.style.left = `${item.from.left}px`
       el.style.top = `${item.from.top}px`
       el.style.width = `${item.from.width}px`
       el.style.height = `${item.from.height}px`
+
       if (item.id === 'nav-surface') {
-        el.style.backgroundColor = '#0B1528'
+        el.style.backgroundColor = fromWorkspace ? '#0B1528' : '#F8FAFC'
         el.style.borderRadius = '0px'
-      } else if (item.id.startsWith('nav-item-')) {
-        el.style.borderRadius = '8px'
-        el.style.justifyContent = fromWorkspace || item.id === 'nav-item-home' ? 'center' : 'flex-start'
-        el.style.paddingLeft =
-          item.id === 'nav-item-home' ? '6px' : fromWorkspace && !overlayRun.isMobile ? '16px' : '10px'
-        el.style.paddingRight =
-          item.id === 'nav-item-home' ? '6px' : fromWorkspace && !overlayRun.isMobile ? '16px' : '10px'
+      } else if (item.id.startsWith('nav-item-') || item.id === 'nav-brand' || item.id === 'nav-lang') {
+        el.style.color = fromWorkspace ? '#F8FAFC' : '#0B1528'
         el.style.backgroundColor =
           fromWorkspace && item.isActiveTarget ? '#047857' : 'transparent'
       }
     }
 
-    // Capture exact initial horizontal/vertical geometry state via GSAP Flip
     const flipState = Flip.getState(proxyEls, {
-      props: 'backgroundColor,borderRadius,padding,opacity',
+      props: 'backgroundColor,color,borderRadius,padding,opacity',
     })
 
-    // Apply exact target positions/dimensions on the same nodes
+    // Apply exact TO geometry & palette colors
     for (const item of overlayRun.items) {
-      const el = container.querySelector(
-        `[data-morph-proxy="${item.id}"]`,
-      ) as HTMLElement | null
+      const el = container.querySelector(`[data-morph-proxy="${item.id}"]`) as HTMLElement | null
       if (!el) continue
       el.style.left = `${item.to.left}px`
       el.style.top = `${item.to.top}px`
@@ -290,28 +274,28 @@ export function NavigationMorphProvider({ children }: { children: ReactNode }) {
       el.style.height = `${item.to.height}px`
 
       if (item.id === 'nav-surface') {
+        el.style.backgroundColor = toWorkspace ? '#0B1528' : '#F8FAFC'
         el.style.borderRadius = '0px'
-      } else if (item.id.startsWith('nav-item-')) {
-        if (item.id === 'nav-item-home') {
-          el.style.borderRadius = '6px'
-          el.style.justifyContent = 'center'
-          el.style.paddingLeft = '4px'
-          el.style.paddingRight = '4px'
-          el.style.backgroundColor = 'transparent'
-        } else if (toWorkspace && !overlayRun.isMobile) {
-          el.style.borderRadius = '12px'
-          el.style.justifyContent = 'flex-start'
-          el.style.paddingLeft = '16px'
-          el.style.paddingRight = '16px'
-          if (item.isActiveTarget) {
-            el.style.backgroundColor = '#047857'
+      } else if (item.id.startsWith('nav-item-') || item.id === 'nav-brand' || item.id === 'nav-lang') {
+        el.style.color = toWorkspace ? '#F8FAFC' : '#0B1528'
+        if (item.id.startsWith('nav-item-')) {
+          if (item.id === 'nav-item-home') {
+            el.style.borderRadius = '6px'
+            el.style.justifyContent = 'center'
+            el.style.backgroundColor = 'transparent'
+          } else if (toWorkspace && !overlayRun.isMobile) {
+            el.style.borderRadius = '12px'
+            el.style.justifyContent = 'flex-start'
+            el.style.paddingLeft = '14px'
+            el.style.paddingRight = '14px'
+            el.style.backgroundColor = item.isActiveTarget ? '#047857' : 'transparent'
+          } else {
+            el.style.borderRadius = '8px'
+            el.style.justifyContent = 'center'
+            el.style.paddingLeft = '12px'
+            el.style.paddingRight = '12px'
+            el.style.backgroundColor = 'transparent'
           }
-        } else {
-          el.style.borderRadius = '8px'
-          el.style.justifyContent = 'center'
-          el.style.paddingLeft = '10px'
-          el.style.paddingRight = '10px'
-          el.style.backgroundColor = 'transparent'
         }
       }
     }
@@ -322,12 +306,12 @@ export function NavigationMorphProvider({ children }: { children: ReactNode }) {
     if (iconsToReveal.length > 0) {
       gsap.fromTo(
         iconsToReveal,
-        { opacity: toWorkspace ? 0 : 1, scale: toWorkspace ? 0.72 : 1 },
+        { opacity: toWorkspace ? 0 : 1, scale: toWorkspace ? 0.78 : 1 },
         {
           opacity: toWorkspace ? 1 : 0,
-          scale: toWorkspace ? 1 : 0.72,
-          duration: 0.42,
-          delay: toWorkspace ? 0.14 : 0,
+          scale: toWorkspace ? 1 : 0.78,
+          duration: 0.34,
+          delay: toWorkspace ? 0.08 : 0,
           ease: 'power2.out',
         },
       )
@@ -346,20 +330,19 @@ export function NavigationMorphProvider({ children }: { children: ReactNode }) {
       flipCleanupRef.current = null
     }
 
-    // Smooth cross-reveal of full real sidebar/navbar right as items land (500-680ms total range)
     const shellRevealTween = realShell
       ? gsap.to(realShell, {
           opacity: 1,
           duration: 0.14,
-          delay: 0.34,
+          delay: 0.28,
           ease: 'power2.out',
         })
       : null
 
     const flipAnim = Flip.from(flipState, {
       targets: proxyEls,
-      duration: overlayRun.isMobile ? 0.44 : 0.44,
-      stagger: overlayRun.isMobile ? 0 : 0.008,
+      duration: 0.4,
+      stagger: 0,
       ease: 'power3.inOut',
       scale: false,
       absolute: true,
@@ -426,34 +409,41 @@ export function NavigationMorphProvider({ children }: { children: ReactNode }) {
               height: item.from.height,
               zIndex: isSurface ? 1 : 2,
               backgroundColor: isSurface
-                ? '#0B1528'
+                ? fromWorkspace
+                  ? '#0B1528'
+                  : '#F8FAFC'
                 : isNavLink && fromWorkspace && item.isActiveTarget
                   ? '#047857'
                   : isCta && !isAuthenticated
                     ? '#047857'
                     : 'transparent',
-              borderRadius: isNavLink ? (fromWorkspace ? '12px' : '8px') : isCta ? '10px' : '0px',
+              color: fromWorkspace || (isCta && !isAuthenticated) ? '#F8FAFC' : '#0B1528',
+              borderRadius: isNavLink ? (fromWorkspace ? '12px' : '8px') : isCta ? '8px' : '0px',
             }}
-            className={`flex items-center whitespace-nowrap text-[#F8FAFC] ${
+            className={`flex items-center whitespace-nowrap ${
               isBrand ? 'overflow-visible' : 'overflow-hidden'
             } ${
               isSurface
-                ? 'border-b border-r border-[#F8FAFC]/12 shadow-xl'
+                ? 'border-b border-r border-[#0B1528]/12 shadow-lg'
                 : isBrand
                   ? 'gap-2.5 px-1'
                   : isNavLink
-                    ? `gap-3 font-medium ${item.id === 'nav-item-home' && !fromWorkspace ? 'text-xs' : 'text-sm'} ${fromWorkspace && !overlayRun.isMobile ? 'justify-start px-4' : 'justify-center px-2.5'}`
+                    ? `gap-3 text-sm font-medium ${fromWorkspace && !overlayRun.isMobile ? 'justify-start px-3.5' : 'justify-center px-3'}`
                     : isLang
-                      ? 'justify-center gap-1.5 rounded-lg border border-[#F8FAFC]/20 bg-[#0B1528] px-2.5 text-xs font-medium'
+                      ? 'justify-center gap-1.5 rounded-lg border border-current/20 px-2.5 text-xs font-semibold'
                       : isCta
-                        ? 'justify-center gap-1.5 px-3.5 text-xs font-semibold'
+                        ? 'justify-center gap-1.5 px-4 text-xs font-semibold text-[#F8FAFC]'
                         : ''
             }`}
           >
             {isBrand && (
               <>
-                <IrisLogo size={32} surface="navy" className="shrink-0" />
-                <span className="font-display text-[15px] font-bold tracking-[0.06em] text-[#F8FAFC]">
+                <IrisLogo
+                  size={32}
+                  surface={fromWorkspace ? 'navy' : 'porcelain'}
+                  className="shrink-0"
+                />
+                <span className="font-display text-[15px] font-bold tracking-[0.06em]">
                   {t.brandName}
                 </span>
               </>

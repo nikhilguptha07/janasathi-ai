@@ -1,12 +1,10 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
-import Lenis from 'lenis'
 import {
   Compass,
   ExternalLink,
   FileCheck2,
-  Globe,
   LayoutDashboard,
   LogIn,
   LogOut,
@@ -19,6 +17,7 @@ import {
 } from 'lucide-react'
 import { IrisLogo } from '../brand/IrisLogo'
 import { useLanguage, useMotionPreference, useSession } from '../../context/contextStore'
+import { prefetchRouteChunk } from '../../utils/routePrefetch'
 import type { SupportedLanguage } from '../../types'
 
 const LANGUAGE_TABS: readonly { code: SupportedLanguage; short: string; label: string }[] = [
@@ -34,18 +33,16 @@ export function WorkspaceLayout() {
   const location = useLocation()
   const navigate = useNavigate()
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false)
-  const lenisRef = useRef<Lenis | null>(null)
 
   const isDedicatedChatRoute = location.pathname === '/assistant'
 
-  const workspaceLinks = [
+  const primaryLinks = [
     { to: '/dashboard', label: t.nav.dashboard, icon: LayoutDashboard, morphId: undefined },
     { to: '/schemes', label: t.nav.schemes, icon: Compass, morphId: 'nav-item-schemes' },
     { to: '/eligibility', label: t.nav.eligibility, icon: Scale, morphId: 'nav-item-eligibility' },
     { to: '/documents', label: t.nav.documents, icon: FileCheck2, morphId: 'nav-item-documents' },
     { to: '/assistant', label: t.nav.assistant, icon: Sparkles, morphId: 'nav-item-assistant' },
     { to: '/journey', label: t.nav.journey, icon: MapIcon, morphId: 'nav-item-journey' },
-    { to: '/settings', label: t.nav.settings, icon: Settings, morphId: undefined },
   ]
 
   useEffect(() => {
@@ -53,28 +50,7 @@ export function WorkspaceLayout() {
   }, [location.pathname])
 
   useEffect(() => {
-    if (prefersReducedMotion || isDedicatedChatRoute) return
-    const lenis = new Lenis({ duration: 0.95, smoothWheel: true, touchMultiplier: 1.1 })
-    lenisRef.current = lenis
-    let rafId = 0
-    const loop = (time: number) => {
-      lenis.raf(time)
-      rafId = window.requestAnimationFrame(loop)
-    }
-    rafId = window.requestAnimationFrame(loop)
-    return () => {
-      window.cancelAnimationFrame(rafId)
-      lenis.destroy()
-      lenisRef.current = null
-    }
-  }, [prefersReducedMotion, isDedicatedChatRoute])
-
-  useEffect(() => {
-    if (lenisRef.current) {
-      lenisRef.current.scrollTo(0, { immediate: true })
-    } else {
-      window.scrollTo(0, 0)
-    }
+    window.scrollTo(0, 0)
   }, [location.pathname])
 
   useEffect(() => {
@@ -92,38 +68,42 @@ export function WorkspaceLayout() {
   }
 
   const citizenLabel = isAuthenticated
-    ? citizenName || citizenEmail?.split('@')[0] || t.workspace.guestTitle
+    ? citizenName || citizenEmail?.split('@')[0] || 'Citizen Account'
     : t.workspace.guestTitle
+
+  const initials = citizenLabel
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((part) => part.charAt(0).toUpperCase())
+    .join('') || 'C'
 
   const renderSidebarContent = () => (
     <div className="flex h-full flex-col justify-between">
-      {/* Brand + Enlarged Primary Navigation */}
+      {/* Top: Brand + Clean Architectural Navigation List */}
       <div className="space-y-6 p-5">
         <Link to="/" data-nav-morph-id="nav-brand" className="group flex items-center gap-3 text-[#F8FAFC]">
-          <IrisLogo size={34} surface="navy" className="shrink-0" />
-          <div>
-            <span className="block font-display text-[15px] font-bold tracking-[0.06em] text-[#F8FAFC]">
-              {t.brandName}
-            </span>
-            <span className="block text-xs text-[#F8FAFC]/60">{t.workspace.subtitle}</span>
-          </div>
+          <IrisLogo size={32} surface="navy" className="shrink-0" />
+          <span className="font-display text-[15px] font-bold tracking-[0.06em] text-[#F8FAFC]">
+            {t.brandName}
+          </span>
         </Link>
 
         <nav aria-label="Workspace Navigation">
-          <ul className="space-y-1.5">
-            {workspaceLinks.map((item) => {
+          <ul className="space-y-1">
+            {primaryLinks.map((item) => {
               const Icon = item.icon
               return (
                 <li key={item.to}>
                   <NavLink
                     to={item.to}
+                    onMouseEnter={() => prefetchRouteChunk(item.to)}
                     data-nav-morph-id={item.morphId}
                     data-nav-morph-label={item.label}
                     className={({ isActive }) =>
-                      `relative flex min-h-[44px] items-center gap-3.5 overflow-hidden rounded-xl px-4 py-2.5 text-[15px] font-medium transition-colors ${
+                      `relative flex min-h-[42px] items-center gap-3 overflow-hidden rounded-xl px-3.5 py-2.5 text-[14px] font-medium transition-colors duration-150 ${
                         isActive
                           ? 'font-semibold text-[#F8FAFC]'
-                          : 'text-[#F8FAFC]/80 hover:bg-[#F8FAFC]/[0.08] hover:text-[#F8FAFC]'
+                          : 'text-[#F8FAFC]/75 hover:bg-[#F8FAFC]/[0.07] hover:text-[#F8FAFC]'
                       }`
                     }
                   >
@@ -132,12 +112,12 @@ export function WorkspaceLayout() {
                         {isActive && (
                           <motion.span
                             layoutId={prefersReducedMotion ? undefined : 'workspace-sidebar-active'}
-                            transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                            transition={{ duration: 0.2, ease: 'easeOut' }}
                             aria-hidden="true"
                             className="absolute inset-0 rounded-xl bg-[#047857]"
                           />
                         )}
-                        <Icon className="relative z-10 h-[18px] w-[18px] shrink-0" aria-hidden="true" />
+                        <Icon className="relative z-10 h-[17px] w-[17px] shrink-0" aria-hidden="true" />
                         <span className="relative z-10 truncate">{item.label}</span>
                       </>
                     )}
@@ -149,34 +129,32 @@ export function WorkspaceLayout() {
         </nav>
       </div>
 
-      {/* Lower Subordinate Sculptural Iris Artwork + Language + Auth Dock */}
-      <div className="relative flex flex-col justify-end overflow-hidden border-t border-[#F8FAFC]/10 px-5 pb-5 pt-4">
-        <div
-          aria-hidden="true"
-          className="pointer-events-none mx-auto mb-2.5 hidden h-24 w-24 overflow-hidden lg:block"
+      {/* Bottom Utility Section: Settings + Language + Account Identity (No Decorative Illustrations) */}
+      <div className="space-y-3 border-t border-[#F8FAFC]/12 px-5 pb-5 pt-4">
+        <NavLink
+          to="/settings"
+          onMouseEnter={() => prefetchRouteChunk('/settings')}
+          className={({ isActive }) =>
+            `flex min-h-[40px] items-center gap-3 rounded-xl px-3.5 py-2 text-[14px] font-medium transition-colors ${
+              isActive
+                ? 'bg-[#047857] font-semibold text-[#F8FAFC]'
+                : 'text-[#F8FAFC]/75 hover:bg-[#F8FAFC]/[0.07] hover:text-[#F8FAFC]'
+            }`
+          }
         >
-          <img
-            src="/assets/visuals/sculptural-iris.webp"
-            alt=""
-            className="h-full w-full object-contain opacity-75 mix-blend-lighten"
-            style={{
-              WebkitMaskImage: 'radial-gradient(circle, black 48%, transparent 86%)',
-              maskImage: 'radial-gradient(circle, black 48%, transparent 86%)',
-            }}
-          />
-        </div>
+          <Settings className="h-[17px] w-[17px] shrink-0" aria-hidden="true" />
+          <span>{t.nav.settings}</span>
+        </NavLink>
 
-        <div className="space-y-2">
-          <div className="flex items-center justify-between text-xs text-[#F8FAFC]/65">
-            <span className="inline-flex items-center gap-1.5">
-              <Globe className="h-3.5 w-3.5 text-[#047857]" aria-hidden="true" />
-              <span>{t.workspace.languageLabel}</span>
-            </span>
+        {/* Compact Language + Return Home Strip */}
+        <div className="space-y-2 pt-1">
+          <div className="flex items-center justify-between text-xs text-[#F8FAFC]/60">
+            <span>{t.workspace.languageLabel}</span>
             <Link
               to="/"
               data-nav-morph-id="nav-item-home"
               data-nav-morph-label={t.nav.home}
-              className="inline-flex items-center gap-1 text-[#F8FAFC]/75 hover:text-[#F8FAFC]"
+              className="inline-flex items-center gap-1 text-[#F8FAFC]/75 transition-colors hover:text-[#F8FAFC]"
             >
               <span>{t.workspace.publicHome}</span>
               <ExternalLink className="h-3 w-3" aria-hidden="true" />
@@ -185,7 +163,7 @@ export function WorkspaceLayout() {
           <div
             data-nav-morph-id="nav-lang"
             data-nav-morph-label={(LANGUAGE_TABS.find((tab) => tab.code === language) ?? LANGUAGE_TABS[0]).short}
-            className="grid grid-cols-3 gap-1 rounded-xl border border-[#F8FAFC]/15 bg-[#F8FAFC]/[0.04] p-1"
+            className="grid grid-cols-3 gap-1 rounded-xl border border-[#F8FAFC]/12 bg-[#F8FAFC]/[0.04] p-1"
           >
             {LANGUAGE_TABS.map((tab) => (
               <button
@@ -194,10 +172,10 @@ export function WorkspaceLayout() {
                 onClick={() => setLanguage(tab.code)}
                 aria-label={`${t.workspace.switchLangAriaPrefix} ${tab.label}`}
                 aria-pressed={language === tab.code}
-                className={`rounded-lg py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
+                className={`rounded-lg py-1 text-xs font-semibold transition-colors cursor-pointer ${
                   language === tab.code
                     ? 'bg-[#047857] text-[#F8FAFC]'
-                    : 'text-[#F8FAFC]/75 hover:text-[#F8FAFC]'
+                    : 'text-[#F8FAFC]/70 hover:text-[#F8FAFC]'
                 }`}
               >
                 {tab.label}
@@ -206,12 +184,18 @@ export function WorkspaceLayout() {
           </div>
         </div>
 
-        <div className="mt-3.5 flex items-center justify-between gap-2 border-t border-[#F8FAFC]/10 pt-3">
-          <div className="min-w-0">
-            <p className="truncate text-xs font-semibold text-[#F8FAFC]">{citizenLabel}</p>
-            <p className="text-xs text-[#F8FAFC]/60">
-              {isAuthenticated ? t.workspace.signedInBadge : t.workspace.guestBadge}
-            </p>
+        {/* Citizen Account Identity Chip matching Concept Boards */}
+        <div className="flex items-center justify-between gap-2.5 border-t border-[#F8FAFC]/12 pt-3">
+          <div className="flex min-w-0 items-center gap-2.5">
+            <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[#047857] text-xs font-bold text-[#F8FAFC]">
+              {initials}
+            </span>
+            <div className="min-w-0">
+              <p className="truncate text-xs font-semibold text-[#F8FAFC]">{citizenLabel}</p>
+              <p className="text-[11px] text-[#F8FAFC]/60">
+                {isAuthenticated ? t.workspace.signedInBadge : t.workspace.guestBadge}
+              </p>
+            </div>
           </div>
 
           {isAuthenticated ? (
@@ -221,16 +205,16 @@ export function WorkspaceLayout() {
               data-nav-morph-id="nav-cta"
               data-nav-morph-label={t.nav.dashboard}
               aria-label={t.workspace.signOutAria}
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#F8FAFC]/20 text-[#F8FAFC] transition-colors hover:border-[#047857] hover:bg-[#047857] cursor-pointer"
+              className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-[#F8FAFC]/18 text-[#F8FAFC]/80 transition-colors hover:border-[#047857] hover:bg-[#047857] hover:text-[#F8FAFC] cursor-pointer"
             >
-              <LogOut className="h-4 w-4" aria-hidden="true" />
+              <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
           ) : (
             <Link
               to="/login"
               data-nav-morph-id="nav-cta"
               data-nav-morph-label={t.nav.login}
-              className="inline-flex h-9 shrink-0 items-center gap-1.5 rounded-xl bg-[#047857] px-3.5 text-xs font-semibold text-[#F8FAFC] transition-colors hover:bg-[#047857]/90"
+              className="inline-flex h-8 shrink-0 items-center gap-1 rounded-lg bg-[#047857] px-2.5 text-xs font-semibold text-[#F8FAFC] transition-colors hover:bg-[#065F46]"
             >
               <LogIn className="h-3.5 w-3.5" aria-hidden="true" />
               <span>{t.nav.login}</span>
@@ -250,7 +234,7 @@ export function WorkspaceLayout() {
         {t.workspace.skipToContent}
       </a>
 
-      {/* Desktop Midnight Navy Sidebar (Compact Footprint Preserving Workspace Width) */}
+      {/* Desktop Midnight Navy Sidebar */}
       <aside
         aria-label="Application Sidebar"
         data-nav-shell="workspace"
@@ -260,7 +244,7 @@ export function WorkspaceLayout() {
         {renderSidebarContent()}
       </aside>
 
-      {/* Mobile Top Header */}
+      {/* Mobile Workspace Topbar */}
       <header
         data-nav-mobile-header="workspace"
         data-nav-morph-id="nav-surface"
@@ -315,7 +299,7 @@ export function WorkspaceLayout() {
               initial={{ x: '-100%' }}
               animate={{ x: 0 }}
               exit={{ x: '-100%' }}
-              transition={{ duration: 0.24, ease: 'easeOut' }}
+              transition={{ duration: 0.22, ease: 'easeOut' }}
               className="relative z-10 h-full w-72 overflow-y-auto bg-[#0B1528] text-[#F8FAFC] shadow-2xl"
             >
               {renderSidebarContent()}
@@ -324,14 +308,14 @@ export function WorkspaceLayout() {
         )}
       </AnimatePresence>
 
-      {/* Main Content Area */}
+      {/* Main Porcelain Content Workspace */}
       <div className="flex min-w-0 flex-1 flex-col bg-[#F8FAFC]">
         <main id="main-content" className="flex-1">
           <motion.div
             key={location.pathname}
-            initial={prefersReducedMotion ? false : { opacity: 0.5 }}
+            initial={prefersReducedMotion ? false : { opacity: 0.6 }}
             animate={{ opacity: 1 }}
-            transition={{ duration: prefersReducedMotion ? 0 : 0.18, ease: 'easeOut' }}
+            transition={{ duration: prefersReducedMotion ? 0 : 0.16, ease: 'easeOut' }}
             className={isDedicatedChatRoute ? 'h-full' : undefined}
           >
             <Outlet />

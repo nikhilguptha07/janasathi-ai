@@ -1,22 +1,17 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { AnimatePresence, motion } from 'motion/react'
+import { motion } from 'motion/react'
 import {
-  AlertCircle,
   ArrowRight,
   Bookmark,
-  Calendar,
+  Check,
   CheckCircle2,
   ChevronDown,
   ChevronUp,
   Compass,
   ExternalLink,
-  FileCheck2,
   HelpCircle,
-  PanelRightOpen,
   RefreshCw,
-  Scale,
-  Sparkles,
   UserCheck,
   XCircle,
 } from 'lucide-react'
@@ -24,9 +19,7 @@ import { DashboardCopilotPanel } from '../components/dashboard/DashboardCopilotP
 import { EditorialCard } from '../components/ui/EditorialCard'
 import { MagneticButton } from '../components/ui/MagneticButton'
 import { PhaseNotice } from '../components/ui/PhaseNotice'
-import { ReadinessRing } from '../components/ui/ReadinessRing'
 import { StatusBadge } from '../components/ui/StatusBadge'
-import { SubtleTiltSurface } from '../components/ui/SubtleTiltSurface'
 import { useLanguage, useMotionPreference, useSession } from '../context/contextStore'
 import { evaluateEligibility, fetchVerifiedSchemeDetail } from '../services/apiClient'
 import type {
@@ -38,7 +31,14 @@ import type {
 } from '../types'
 
 const INPUT_CLASS =
-  'mt-1.5 w-full rounded-xl border border-[#0B1528]/20 bg-[#F8FAFC] px-3.5 py-2.5 text-sm text-[#0B1528] placeholder:text-[#0B1528]/45 focus:border-[#047857] focus:outline-none'
+  'mt-1.5 w-full rounded-xl border border-[#0B1528]/18 bg-[#F8FAFC] px-3.5 py-2.5 text-sm text-[#0B1528] placeholder:text-[#0B1528]/45 focus:border-[#047857] focus:outline-none'
+
+function getTimeGreeting(): string {
+  const hr = new Date().getHours()
+  if (hr < 12) return 'Good morning'
+  if (hr < 17) return 'Good afternoon'
+  return 'Good evening'
+}
 
 function formatVerifiedDeadline(raw?: string | null): { text: string; isConfirmed: boolean } {
   if (!raw || /varies|unknown|tbd|not confirmed|see official/i.test(raw)) {
@@ -93,7 +93,7 @@ function CitizenProfilePanel({
     setSaveMessage('')
     setIsError(false)
     const result = await onSave({
-      full_name: fullName.trim(),
+      full_name: fullName.trim() || fallbackName || 'Citizen',
       preferred_language: prefLang,
       state_or_ut: stateOrUt.trim(),
       district: district.trim(),
@@ -111,7 +111,10 @@ function CitizenProfilePanel({
   }
 
   return (
-    <form onSubmit={handleSaveProfile} className="grid gap-4 border-t border-[#0B1528]/10 pt-4 sm:grid-cols-2 lg:grid-cols-3">
+    <form
+      onSubmit={handleSaveProfile}
+      className="mt-4 grid gap-4 border-t border-[#0B1528]/10 pt-4 sm:grid-cols-2 lg:grid-cols-3"
+    >
       <div>
         <label htmlFor="dash-full-name" className="block text-xs font-semibold text-[#0B1528]">
           Full Name
@@ -201,7 +204,11 @@ function CitizenProfilePanel({
       <div className="flex flex-wrap items-center justify-between gap-3 sm:col-span-2 lg:col-span-3">
         <div>
           {saveMessage && (
-            <p className={`text-xs font-semibold ${isError ? 'text-[#0B1528] underline' : 'text-[#047857]'}`}>
+            <p
+              className={`text-xs font-semibold ${
+                isError ? 'text-[#991B1B] underline' : 'text-[#047857]'
+              }`}
+            >
               {saveMessage}
             </p>
           )}
@@ -209,7 +216,7 @@ function CitizenProfilePanel({
         <button
           type="submit"
           disabled={saving}
-          className="inline-flex min-h-[40px] items-center justify-center rounded-xl bg-[#047857] px-5 py-2 text-xs font-semibold text-[#F8FAFC] hover:bg-[#047857]/90 disabled:opacity-50 cursor-pointer"
+          className="inline-flex min-h-[40px] items-center justify-center rounded-xl bg-[#047857] px-5 py-2 text-xs font-semibold text-[#F8FAFC] hover:bg-[#065F46] disabled:opacity-50 cursor-pointer"
         >
           {saving ? 'Saving...' : 'Save Citizen Profile'}
         </button>
@@ -246,7 +253,6 @@ export function DashboardPage() {
   const [detailsLoading, setDetailsLoading] = useState(false)
   const [profileExpanded, setProfileExpanded] = useState(false)
   const [syncRefreshing, setSyncRefreshing] = useState(false)
-  const [copilotOpen, setCopilotOpen] = useState(true)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -312,23 +318,84 @@ export function DashboardPage() {
     { totalDocs: 0, completedDocs: 0 },
   )
 
-  const docReadinessPct =
-    docStats.totalDocs > 0 ? Math.round((docStats.completedDocs / docStats.totalDocs) * 100) : 0
-
-  const completedMilestones = journeyMilestones.filter((m) => m.status === 'completed').length
-  const totalMilestones = journeyMilestones.length || 4
-
-  const upcomingDeadlinesCount = savedSchemeSlugs.filter((slug) => {
-    const d = savedSchemeDetails[slug]
-    return d ? formatVerifiedDeadline(d.application_deadline).isConfirmed : false
-  }).length
-
   const profileMissingFields = [
-    !profile?.state_or_ut && 'State/UT',
+    !profile?.state_or_ut && 'State / UT',
     !profile?.district && 'District',
     !profile?.age_band && 'Age band',
-    !profile?.occupation && 'Study/occupation stage',
+    !profile?.occupation && 'Study stage',
   ].filter(Boolean) as string[]
+
+  const profileComplete = profileMissingFields.length === 0
+  const docsReady = docStats.totalDocs > 0 && docStats.completedDocs === docStats.totalDocs
+  const proceedReady = journeyMilestones.some((m) => m.id === 'proceed' && m.status === 'completed')
+
+  // Connected 4-stage Application Preparation Stepper aligned directly with Concept Board 02
+  const prepSteps = [
+    {
+      id: 'profile',
+      label: 'Profile',
+      sublabel: profileComplete ? 'Complete' : `${profileMissingFields.length} missing`,
+      done: profileComplete,
+    },
+    {
+      id: 'eligibility',
+      label: 'Eligibility',
+      sublabel: hasExplicitEvaluation ? 'Evaluated' : 'Pending run',
+      done: hasExplicitEvaluation,
+    },
+    {
+      id: 'documents',
+      label: 'Documents',
+      sublabel:
+        docStats.totalDocs > 0
+          ? `${docStats.completedDocs}/${docStats.totalDocs} ready`
+          : savedSchemeSlugs.length > 0
+            ? 'In progress'
+            : 'No saved scheme',
+      done: docsReady,
+    },
+    {
+      id: 'portal',
+      label: 'Official Portal',
+      sublabel: proceedReady ? 'Ready' : 'Next',
+      done: proceedReady,
+    },
+  ]
+
+  const firstIncompleteIdx = prepSteps.findIndex((s) => !s.done)
+  const activeStepIdx = firstIncompleteIdx === -1 ? prepSteps.length - 1 : firstIncompleteIdx
+
+  const nextStepBanner = !profileComplete
+    ? {
+        label: `Complete ${profileMissingFields[0]} in your profile to refine regional scheme matches.`,
+        to: '#profile-editor',
+        isProfileToggle: true,
+      }
+    : !hasExplicitEvaluation
+      ? {
+          label: 'Run the rule-by-rule eligibility wizard to evaluate all 9 verified schemes.',
+          to: '/eligibility',
+          isProfileToggle: false,
+        }
+      : docStats.totalDocs > 0 && !docsReady
+        ? {
+            label: `Prepare ${docStats.totalDocs - docStats.completedDocs} remaining certificate${
+              docStats.totalDocs - docStats.completedDocs === 1 ? '' : 's'
+            } in Document Intelligence.`,
+            to: '/documents',
+            isProfileToggle: false,
+          }
+        : savedSchemeSlugs.length === 0
+          ? {
+              label: 'Bookmark a verified scholarship to unlock personalized document checklists.',
+              to: '/schemes',
+              isProfileToggle: false,
+            }
+          : {
+              label: 'Review your Interactive Journey roadmap and verified official portals.',
+              to: '/journey',
+              isProfileToggle: false,
+            }
 
   const syncBadgeText =
     syncStatus === 'connected'
@@ -343,72 +410,39 @@ export function DashboardPage() {
     setSyncRefreshing(false)
   }
 
-  const nextActionLabel =
-    savedSchemeSlugs.length === 0
-      ? 'Explore & Save a Scholarship'
-      : !hasExplicitEvaluation
-        ? 'Run Rule-by-Rule Eligibility Check'
-        : docReadinessPct < 100
-          ? 'Verify Saved Document Checklist'
-          : 'Open Official Portal Checklist'
-
-  const nextActionRoute =
-    savedSchemeSlugs.length === 0
-      ? '/schemes'
-      : !hasExplicitEvaluation
-        ? '/eligibility'
-        : docReadinessPct < 100
-          ? '/documents'
-          : '/journey'
-
   return (
     <div className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
-      {/* Compact Workspace Header Bar */}
-      <header className="flex flex-col justify-between gap-4 border-b border-[#0B1528]/10 pb-6 lg:flex-row lg:items-end">
+      {/* Header matching Concept Board 02 Top-Right Panel */}
+      <header className="flex flex-col justify-between gap-4 border-b border-[#0B1528]/10 pb-6 lg:flex-row lg:items-center">
         <div>
-          <div className="flex flex-wrap items-center gap-3">
-            <span className="inline-flex items-center gap-2 text-sm font-semibold text-[#047857]">
-              <span className="h-2 w-2 rounded-full bg-[#047857]" aria-hidden="true" />
-              Citizen workspace
-            </span>
-            <StatusBadge tone={syncStatus === 'connected' ? 'emerald' : 'dashed'}>
-              {syncBadgeText}
+          <div className="flex flex-wrap items-center gap-2.5">
+            <h1 className="font-display text-3xl font-bold tracking-tight text-[#0B1528] sm:text-[36px]">
+              {getTimeGreeting()}, {displayName}.
+            </h1>
+            <StatusBadge tone={syncStatus === 'connected' ? 'emerald-soft' : 'dashed'}>
+              {syncBadgeText} · {isAuthenticated ? 'Synced Account' : 'Guest Mode'}
             </StatusBadge>
           </div>
-          <h1 className="mt-2 font-editorial text-3xl font-bold tracking-tight text-[#0B1528] sm:text-4xl lg:text-[46px]">
-            Welcome back, {displayName}.
-          </h1>
-          <p className="mt-2 max-w-2xl text-base leading-relaxed text-[#0B1528]/75">
-            Track verified scholarship matches, certificate readiness, and preparation stages directly from live Supabase records.
+          <p className="mt-1.5 text-sm text-[#0B1528]/70 sm:text-base">
+            Here&apos;s your genuine scholarship preparation at a glance.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5 shrink-0">
-          <MagneticButton to="/schemes" variant="primary" className="gap-2 px-5 py-2.5 text-xs">
-            <Compass className="h-4 w-4" aria-hidden="true" />
-            <span>Discover Scholarships</span>
-          </MagneticButton>
-
           <button
             type="button"
             onClick={() => void handleRefreshWorkspace()}
             disabled={syncRefreshing}
-            className="inline-flex h-10 items-center gap-1.5 rounded-full border border-[#0B1528]/20 bg-[#F8FAFC] px-4 text-xs font-semibold text-[#0B1528] hover:border-[#047857] cursor-pointer disabled:opacity-50"
+            className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#0B1528]/15 bg-[#F8FAFC] px-3.5 text-xs font-semibold text-[#0B1528] transition-colors hover:border-[#047857] cursor-pointer disabled:opacity-50"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${syncRefreshing ? 'animate-spin' : ''}`} aria-hidden="true" />
             <span>Refresh</span>
           </button>
 
-          {!copilotOpen && (
-            <button
-              type="button"
-              onClick={() => setCopilotOpen(true)}
-              className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#0B1528] px-4 text-xs font-semibold text-[#F8FAFC] hover:bg-[#047857] cursor-pointer"
-            >
-              <PanelRightOpen className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>AI Copilot</span>
-            </button>
-          )}
+          <MagneticButton to="/schemes" variant="primary" className="h-10 gap-2 px-4 py-2 text-xs font-semibold">
+            <Compass className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>Find New Opportunities</span>
+          </MagneticButton>
         </div>
       </header>
 
@@ -421,508 +455,504 @@ export function DashboardPage() {
         </div>
       )}
 
-      {/* Center Main Workspace + Right Smoothly Collapsible AI Copilot */}
-      <div className="mt-7 grid gap-8 xl:grid-cols-12 xl:items-start">
-        <motion.div
-          initial={prefersReducedMotion ? false : { opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: prefersReducedMotion ? 0 : 0.42, ease: 'easeOut' }}
-          className={`space-y-8 ${copilotOpen ? 'xl:col-span-8' : 'xl:col-span-12'}`}
+      {/* Concept Board 02 Asymmetric 2x2 Bento Grid */}
+      <motion.div
+        initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: prefersReducedMotion ? 0 : 0.3, ease: 'easeOut' }}
+        className="mt-7 grid gap-6 lg:grid-cols-12"
+      >
+        {/* TOP-LEFT: Application Preparation Stepper */}
+        <section
+          aria-label="Application Preparation"
+          className="flex flex-col justify-between rounded-2xl border border-[#0B1528]/12 bg-[#F8FAFC] p-6 shadow-[0_1px_2px_rgba(11,21,40,0.04)] lg:col-span-7"
         >
-          {/* Large Navy Application Readiness Anchor Panel with Subtle Desktop Tilt */}
-          <SubtleTiltSurface intensity={1.8}>
-          <EditorialCard surface="navy" className="relative overflow-hidden p-7 sm:p-8">
-            <img
-              src="/assets/visuals/sculptural-iris.webp"
-              alt=""
-              aria-hidden="true"
-              className="pointer-events-none -bottom-12 -right-8 absolute h-64 w-64 opacity-20 mix-blend-lighten"
-              style={{
-                WebkitMaskImage: 'radial-gradient(circle, black 45%, transparent 78%)',
-                maskImage: 'radial-gradient(circle, black 45%, transparent 78%)',
-              }}
-            />
-
-            <div className="relative z-10 flex flex-col justify-between gap-7 sm:flex-row sm:items-center">
-              <div className="min-w-0 flex-1 space-y-4">
-                <div className="flex flex-wrap items-center gap-2.5">
-                  <span className="inline-flex items-center gap-2 text-xs font-semibold text-[#F8FAFC]/80">
-                    <span className="h-2 w-2 rounded-full bg-[#047857]" aria-hidden="true" />
-                    Application Readiness
-                  </span>
-                  <span className="text-xs text-[#F8FAFC]/55">
-                    · {isAuthenticated ? 'Synced Account' : 'Guest Mode'}
-                  </span>
-                </div>
-
-                <h2 className="font-editorial text-3xl font-bold leading-tight text-[#F8FAFC] sm:text-4xl">
-                  {savedSchemeSlugs.length > 0
-                    ? `${savedSchemeSlugs.length} Active Scholarship Track${savedSchemeSlugs.length === 1 ? '' : 's'}`
-                    : 'Bookmark a verified scholarship to begin'}
-                </h2>
-
-                <p className="max-w-xl text-sm leading-relaxed text-[#F8FAFC]/75 sm:text-base">
-                  {docStats.totalDocs > 0
-                    ? `${docStats.completedDocs} of ${docStats.totalDocs} checklist certificates verified across saved opportunities. Review missing items before visiting official portals.`
-                    : 'Evaluate deterministic rule eligibility or stage redacted certificates to compute real application readiness.'}
-                </p>
-
-                <div className="flex flex-wrap items-center gap-4 pt-2">
-                  <MagneticButton to={nextActionRoute} variant="primary" className="gap-2 px-6 py-3 text-sm font-semibold">
-                    <span>{nextActionLabel}</span>
-                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                  </MagneticButton>
-                  <Link
-                    to="/journey"
-                    className="text-sm font-semibold text-[#F8FAFC]/80 underline decoration-[#047857] underline-offset-4 hover:text-[#F8FAFC]"
-                  >
-                    Open Journey Timeline
-                  </Link>
-                </div>
-              </div>
-
-              <div className="flex shrink-0 justify-center sm:pr-2">
-                <ReadinessRing percentage={docReadinessPct} surface="navy" size="lg" label="Readiness" />
-              </div>
+          <div>
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="font-display text-lg font-bold text-[#0B1528]">Application Preparation</h2>
+              <span className="text-xs font-semibold text-[#047857]">
+                {savedSchemeSlugs.length} saved · {prepSteps.filter((s) => s.done).length}/4 complete
+              </span>
             </div>
-          </EditorialCard>
-          </SubtleTiltSurface>
 
-          {/* Genuine 4-Metric Hairline Strip */}
-          <div className="grid divide-y divide-[#0B1528]/10 rounded-2xl bg-[#0B1528]/[0.025] sm:grid-cols-2 sm:divide-x sm:divide-y-0 lg:grid-cols-4">
+            {/* Connected Horizontal Preparation Stepper */}
+            <div className="mt-7 grid grid-cols-4 gap-2">
+              {prepSteps.map((step, idx) => {
+                const isActive = idx === activeStepIdx && !step.done
+                return (
+                  <div key={step.id} className="relative flex flex-col items-center text-center">
+                    {/* Horizontal Connecting Rule */}
+                    {idx < prepSteps.length - 1 && (
+                      <div
+                        aria-hidden="true"
+                        className={`absolute left-1/2 top-4 h-0.5 w-full ${
+                          step.done ? 'bg-[#047857]' : 'bg-[#0B1528]/12'
+                        }`}
+                      />
+                    )}
+
+                    <div
+                      className={`relative z-10 flex h-8 w-8 items-center justify-center rounded-full border-2 text-xs font-bold transition-colors ${
+                        step.done
+                          ? 'border-[#047857] bg-[#047857] text-[#F8FAFC]'
+                          : isActive
+                            ? 'border-[#047857] bg-[#F8FAFC] ring-4 ring-[#047857]/20 text-[#047857]'
+                            : 'border-[#0B1528]/20 bg-[#F8FAFC] text-[#0B1528]/55'
+                      }`}
+                    >
+                      {step.done ? (
+                        <Check className="h-4 w-4" aria-hidden="true" />
+                      ) : (
+                        <span>{idx + 1}</span>
+                      )}
+                    </div>
+
+                    <p className="mt-2.5 text-xs font-bold text-[#0B1528]">{step.label}</p>
+                    <p
+                      className={`mt-0.5 text-[11px] font-medium ${
+                        step.done ? 'text-[#047857]' : isActive ? 'text-[#0B1528]' : 'text-[#0B1528]/55'
+                      }`}
+                    >
+                      {step.sublabel}
+                    </p>
+                  </div>
+                )
+              })}
+            </div>
+          </div>
+
+          <div className="mt-6">
+            {nextStepBanner.isProfileToggle ? (
+              <button
+                type="button"
+                onClick={() => setProfileExpanded(true)}
+                className="flex w-full items-center justify-between gap-3 rounded-xl border border-[#047857]/25 bg-[#047857]/[0.07] px-4 py-3 text-left text-xs font-semibold text-[#0B1528] transition-colors hover:bg-[#047857]/[0.12] cursor-pointer"
+              >
+                <span>{nextStepBanner.label}</span>
+                <ArrowRight className="h-4 w-4 shrink-0 text-[#047857]" aria-hidden="true" />
+              </button>
+            ) : (
+              <Link
+                to={nextStepBanner.to}
+                className="flex w-full items-center justify-between gap-3 rounded-xl border border-[#047857]/25 bg-[#047857]/[0.07] px-4 py-3 text-xs font-semibold text-[#0B1528] transition-colors hover:bg-[#047857]/[0.12]"
+              >
+                <span>{nextStepBanner.label}</span>
+                <ArrowRight className="h-4 w-4 shrink-0 text-[#047857]" aria-hidden="true" />
+              </Link>
+            )}
+          </div>
+        </section>
+
+        {/* TOP-RIGHT: Your Opportunities (Live Evaluated or Curated Records) */}
+        <section
+          aria-label="Your Opportunities"
+          className="flex flex-col justify-between rounded-2xl border border-[#0B1528]/12 bg-[#F8FAFC] p-6 shadow-[0_1px_2px_rgba(11,21,40,0.04)] lg:col-span-5"
+        >
+          <div>
+            <div className="flex items-center justify-between gap-2">
+              <h2 className="font-display text-lg font-bold text-[#0B1528]">Your Opportunities</h2>
+              <StatusBadge tone="emerald-soft">
+                {activeEvaluation
+                  ? `${matchingSchemes.length} ${hasExplicitEvaluation ? 'matched' : 'available'}`
+                  : 'Verified'}
+              </StatusBadge>
+            </div>
+
+            <div className="mt-4 space-y-2.5">
+              {matchingSchemes.length === 0 ? (
+                <div className="rounded-xl border border-[#0B1528]/10 bg-[#0B1528]/[0.02] p-4 text-xs text-[#0B1528]/70">
+                  Run deterministic eligibility rules or browse all verified schemes to identify matching opportunities.
+                </div>
+              ) : (
+                matchingSchemes.slice(0, 3).map((item) => (
+                  <Link
+                    key={item.slug}
+                    to={`/schemes/${item.slug}`}
+                    className="group flex items-center justify-between gap-3 rounded-xl border border-[#0B1528]/10 bg-[#F8FAFC] px-4 py-3 transition-colors hover:border-[#047857] hover:bg-[#047857]/[0.03]"
+                  >
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <p className="truncate font-display text-sm font-bold text-[#0B1528] group-hover:text-[#047857]">
+                          {item.title}
+                        </p>
+                      </div>
+                      <p className="mt-0.5 truncate text-xs text-[#0B1528]/65">
+                        {item.benefits_summary}
+                      </p>
+                    </div>
+                    <ArrowRight
+                      className="h-4 w-4 shrink-0 text-[#0B1528]/45 transition-transform group-hover:translate-x-0.5 group-hover:text-[#047857]"
+                      aria-hidden="true"
+                    />
+                  </Link>
+                ))
+              )}
+            </div>
+          </div>
+
+          <div className="mt-4 flex items-center justify-between border-t border-[#0B1528]/10 pt-3 text-xs">
+            <span className="text-[#0B1528]/60">
+              {hasExplicitEvaluation ? 'Based on rule evaluation' : 'General curated matches'}
+            </span>
+            <Link to="/schemes" className="font-semibold text-[#047857] hover:underline">
+              Explore all →
+            </Link>
+          </div>
+        </section>
+
+        {/* BOTTOM-LEFT: Next Actions Checklist Derived From Genuine State */}
+        <section
+          aria-label="Next Actions"
+          className="rounded-2xl border border-[#0B1528]/12 bg-[#F8FAFC] p-6 shadow-[0_1px_2px_rgba(11,21,40,0.04)] lg:col-span-7"
+        >
+          <div className="flex items-center justify-between">
+            <h2 className="font-display text-lg font-bold text-[#0B1528]">Next Actions</h2>
+            <Link to="/journey" className="text-xs font-semibold text-[#047857] hover:underline">
+              Full timeline →
+            </Link>
+          </div>
+
+          <div className="mt-4 divide-y divide-[#0B1528]/10 border-t border-[#0B1528]/10">
+            <button
+              type="button"
+              onClick={() => setProfileExpanded(true)}
+              className="flex w-full items-center justify-between gap-3 py-3.5 text-left transition-colors hover:bg-[#047857]/[0.025] cursor-pointer"
+            >
+              <div className="flex items-center gap-3 min-w-0">
+                <span
+                  className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border ${
+                    profileComplete
+                      ? 'border-[#047857] bg-[#047857] text-[#F8FAFC]'
+                      : 'border-[#0B1528]/25 bg-[#F8FAFC]'
+                  }`}
+                >
+                  {profileComplete && <Check className="h-3.5 w-3.5" aria-hidden="true" />}
+                </span>
+                <span className={`truncate text-sm font-medium ${profileComplete ? 'text-[#0B1528]/60 line-through' : 'text-[#0B1528]'}`}>
+                  {profileComplete ? 'Complete citizen domicile & study profile' : `Complete ${profileMissingFields.join(', ')} in profile`}
+                </span>
+              </div>
+              <StatusBadge tone={profileComplete ? 'emerald-soft' : 'warning'}>
+                {profileComplete ? 'Done' : 'Required'}
+              </StatusBadge>
+            </button>
+
             <Link
               to="/eligibility"
-              className="flex flex-col justify-between p-5 transition-colors hover:bg-[#047857]/[0.04]"
+              className="flex items-center justify-between gap-3 py-3.5 transition-colors hover:bg-[#047857]/[0.025]"
             >
-              <div className="flex items-center justify-between text-sm font-semibold text-[#0B1528]/75">
-                <span>Matching Schemes</span>
-                <Scale className="h-4 w-4 text-[#047857]" aria-hidden="true" />
+              <div className="flex items-center gap-3 min-w-0">
+                <span
+                  className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border ${
+                    hasExplicitEvaluation
+                      ? 'border-[#047857] bg-[#047857] text-[#F8FAFC]'
+                      : 'border-[#0B1528]/25 bg-[#F8FAFC]'
+                  }`}
+                >
+                  {hasExplicitEvaluation && <Check className="h-3.5 w-3.5" aria-hidden="true" />}
+                </span>
+                <span className="truncate text-sm font-medium text-[#0B1528]">
+                  {hasExplicitEvaluation
+                    ? 'Review rule-by-rule eligibility results'
+                    : 'Run deterministic eligibility evaluation'}
+                </span>
               </div>
-              <p className="mt-3 font-display text-3xl font-bold text-[#0B1528] tabular-nums">
-                {activeEvaluation ? matchingSchemes.length : '—'}
-              </p>
-              <span className="mt-1.5 text-sm font-medium text-[#047857]">
-                {hasExplicitEvaluation ? 'From rule evaluation →' : 'Evaluate profile →'}
-              </span>
-            </Link>
-
-            <Link
-              to="/schemes"
-              className="flex flex-col justify-between p-5 transition-colors hover:bg-[#047857]/[0.04]"
-            >
-              <div className="flex items-center justify-between text-sm font-semibold text-[#0B1528]/75">
-                <span>Saved Schemes</span>
-                <Bookmark className="h-4 w-4 text-[#047857]" aria-hidden="true" />
-              </div>
-              <p className="mt-3 font-display text-3xl font-bold text-[#0B1528] tabular-nums">
-                {savedSchemeSlugs.length}
-              </p>
-              <span className="mt-1.5 text-sm font-medium text-[#047857]">
-                Confirmed deadlines: {upcomingDeadlinesCount}
-              </span>
+              <ArrowRight className="h-4 w-4 shrink-0 text-[#0B1528]/45" aria-hidden="true" />
             </Link>
 
             <Link
               to="/documents"
-              className="flex flex-col justify-between p-5 transition-colors hover:bg-[#047857]/[0.04]"
+              className="flex items-center justify-between gap-3 py-3.5 transition-colors hover:bg-[#047857]/[0.025]"
             >
-              <div className="flex items-center justify-between text-sm font-semibold text-[#0B1528]/75">
-                <span>Documents Ready</span>
-                <FileCheck2 className="h-4 w-4 text-[#047857]" aria-hidden="true" />
+              <div className="flex items-center gap-3 min-w-0">
+                <span
+                  className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border ${
+                    docsReady
+                      ? 'border-[#047857] bg-[#047857] text-[#F8FAFC]'
+                      : 'border-[#0B1528]/25 bg-[#F8FAFC]'
+                  }`}
+                >
+                  {docsReady && <Check className="h-3.5 w-3.5" aria-hidden="true" />}
+                </span>
+                <span className="truncate text-sm font-medium text-[#0B1528]">
+                  {docStats.totalDocs > 0
+                    ? `Verify documents (${docStats.completedDocs}/${docStats.totalDocs} ready)`
+                    : 'Inspect required certificate checklist in Document Studio'}
+                </span>
               </div>
-              <p className="mt-3 font-display text-3xl font-bold text-[#0B1528] tabular-nums">
-                {docStats.totalDocs > 0 ? `${docStats.completedDocs}/${docStats.totalDocs}` : '0'}
-              </p>
-              <span className="mt-1.5 text-sm font-medium text-[#047857]">Verify files →</span>
+              <ArrowRight className="h-4 w-4 shrink-0 text-[#0B1528]/45" aria-hidden="true" />
             </Link>
 
             <Link
               to="/journey"
-              className="flex flex-col justify-between p-5 transition-colors hover:bg-[#047857]/[0.04]"
+              className="flex items-center justify-between gap-3 py-3.5 transition-colors hover:bg-[#047857]/[0.025]"
             >
-              <div className="flex items-center justify-between text-sm font-semibold text-[#0B1528]/75">
-                <span>Journey Progress</span>
-                <Calendar className="h-4 w-4 text-[#047857]" aria-hidden="true" />
+              <div className="flex items-center gap-3 min-w-0">
+                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded border border-[#0B1528]/25 bg-[#F8FAFC]" />
+                <span className="truncate text-sm font-medium text-[#0B1528]">
+                  Confirm application portal steps ({savedSchemeSlugs.length} bookmarked schemes)
+                </span>
               </div>
-              <p className="mt-3 font-display text-3xl font-bold text-[#0B1528] tabular-nums">
-                {completedMilestones}/{totalMilestones}
-              </p>
-              <span className="mt-1.5 text-sm font-medium text-[#047857]">View timeline →</span>
+              <ArrowRight className="h-4 w-4 shrink-0 text-[#0B1528]/45" aria-hidden="true" />
             </Link>
           </div>
+        </section>
 
-          {/* Mobile/Tablet Quick Copilot Launcher when collapsed */}
-          {!copilotOpen && (
-            <div className="flex items-center justify-between rounded-2xl border border-[#047857]/35 bg-[#047857]/[0.05] p-4">
-              <div className="flex items-center gap-3">
-                <Sparkles className="h-5 w-5 text-[#047857]" aria-hidden="true" />
-                <div>
-                  <p className="text-sm font-bold text-[#0B1528]">Need quick scheme clarification?</p>
-                  <p className="text-xs text-[#0B1528]/70">
-                    Open the grounded AI Copilot right beside your workspace.
-                  </p>
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={() => setCopilotOpen(true)}
-                className="rounded-xl bg-[#047857] px-4 py-2 text-xs font-semibold text-[#F8FAFC] cursor-pointer"
-              >
-                Open Copilot
-              </button>
-            </div>
-          )}
+        {/* BOTTOM-RIGHT: Embedded Ask JANASATHI AI Copilot */}
+        <div className="lg:col-span-5">
+          <DashboardCopilotPanel embedded />
+        </div>
+      </motion.div>
 
-          {/* Real Next Actions */}
-          <section aria-label="Next actions" className="space-y-4">
-            <h2 className="font-display text-xl font-bold text-[#0B1528]">Next Actions</h2>
-            <div className="grid gap-4 sm:grid-cols-3">
-              <button
-                type="button"
-                onClick={() => setProfileExpanded(true)}
-                className="flex flex-col justify-between rounded-2xl bg-[#0B1528]/[0.03] p-5 text-left transition-colors hover:bg-[#047857]/[0.06] cursor-pointer"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-semibold text-[#047857]">Profile</span>
-                  {profileMissingFields.length === 0 ? (
-                    <CheckCircle2 className="h-4 w-4 text-[#047857]" aria-hidden="true" />
-                  ) : (
-                    <AlertCircle className="h-4 w-4 text-[#0B1528]/65" aria-hidden="true" />
-                  )}
-                </div>
-                <p className="mt-2.5 text-base font-semibold text-[#0B1528]">
-                  {profileMissingFields.length > 0
-                    ? `Complete ${profileMissingFields[0]}`
-                    : 'Profile complete'}
-                </p>
-              </button>
-
-              <Link
-                to="/eligibility"
-                className="flex flex-col justify-between rounded-2xl bg-[#0B1528]/[0.03] p-5 transition-colors hover:bg-[#047857]/[0.06]"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-semibold text-[#047857]">Eligibility rules</span>
-                  <Scale className="h-4 w-4 text-[#0B1528]/65" aria-hidden="true" />
-                </div>
-                <p className="mt-2.5 text-base font-semibold text-[#0B1528]">
-                  {hasExplicitEvaluation ? 'Review rule breakdown →' : 'Run Eligibility Wizard →'}
-                </p>
-              </Link>
-
-              <Link
-                to="/documents"
-                className="flex flex-col justify-between rounded-2xl bg-[#0B1528]/[0.03] p-5 transition-colors hover:bg-[#047857]/[0.06]"
-              >
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-semibold text-[#047857]">Documents</span>
-                  <FileCheck2 className="h-4 w-4 text-[#0B1528]/65" aria-hidden="true" />
-                </div>
-                <p className="mt-2.5 text-base font-semibold text-[#0B1528]">
-                  Inspect required certificates →
-                </p>
-              </Link>
-            </div>
-          </section>
-
-          {/* Visual Preparation Pathway Showcase Anchor */}
-          <EditorialCard
-            surface="porcelain"
-            className="grid items-center gap-5 overflow-hidden p-5 sm:grid-cols-12 sm:p-6"
-          >
-            <div className="overflow-hidden rounded-xl border border-[#0B1528]/10 bg-[#F8FAFC] sm:col-span-5">
-              <img
-                src="/assets/visuals/journey-pathway.webp"
-                alt="Four-stage citizen preparation progression toward official government portals"
-                className="aspect-[16/9] w-full object-cover mix-blend-multiply"
-              />
-            </div>
-            <div className="space-y-2.5 sm:col-span-7">
-              <span className="inline-flex items-center gap-2 text-xs font-semibold text-[#047857]">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#047857]" aria-hidden="true" />
-                Preparation Pathway · {completedMilestones}/{totalMilestones} Complete
+      {/* Collapsible Citizen Profile Editor */}
+      <div id="profile-editor" className="mt-8">
+        <EditorialCard surface="porcelain">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[#0B1528] text-[#F8FAFC]">
+                <UserCheck className="h-4 w-4 text-[#047857]" aria-hidden="true" />
               </span>
-              <h3 className="font-display text-lg font-bold text-[#0B1528]">
-                Track every step from evaluation to portal submission
-              </h3>
-              <p className="text-xs leading-relaxed text-[#0B1528]/75">
-                Update confirmed checkpoints, review required documents, and launch verified official scholarship portals cleanly without losing progress.
-              </p>
-              <Link
-                to="/journey"
-                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#047857] hover:underline"
-              >
-                <span>Open Interactive Journey Roadmap</span>
-                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-              </Link>
-            </div>
-          </EditorialCard>
-
-          {/* Collapsible Citizen Profile Strip */}
-          <EditorialCard surface="porcelain">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex items-center gap-3">
-                <span className="inline-flex h-9 w-9 items-center justify-center rounded-xl bg-[#0B1528] text-[#F8FAFC]">
-                  <UserCheck className="h-4 w-4 text-[#047857]" aria-hidden="true" />
-                </span>
-                <div>
-                  <h2 className="font-display text-sm font-bold text-[#0B1528]">
-                    Citizen Profile ({displayName})
-                  </h2>
-                  <p className="text-xs text-[#0B1528]/70">
-                    State: {profile?.state_or_ut || 'Not set'} · Language: {language.toUpperCase()} · Stage:{' '}
-                    {profile?.occupation || 'Not set'}
-                  </p>
-                </div>
-              </div>
-
-              <button
-                type="button"
-                onClick={() => setProfileExpanded((prev) => !prev)}
-                aria-expanded={profileExpanded}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-[#0B1528]/20 px-3.5 py-2 text-xs font-semibold text-[#0B1528] hover:border-[#047857] cursor-pointer"
-              >
-                <span>{profileExpanded ? 'Close Editor' : 'Edit Profile'}</span>
-                {profileExpanded ? (
-                  <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
-                ) : (
-                  <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
-                )}
-              </button>
-            </div>
-
-            {profileExpanded && (
-              <CitizenProfilePanel
-                initialProfile={profile}
-                fallbackName={citizenName}
-                fallbackLang={language}
-                onSave={saveProfile}
-              />
-            )}
-          </EditorialCard>
-
-          {/* Saved Opportunities & Preparation Tracking */}
-          <section aria-label="Saved opportunities" className="space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="font-display text-xl font-bold text-[#0B1528]">
-                Saved Opportunities &amp; Document Trackers
-              </h2>
-              <Link to="/schemes" className="text-xs font-semibold text-[#047857] hover:underline">
-                Explore All 9 Schemes →
-              </Link>
-            </div>
-
-            {savedSchemeSlugs.length === 0 ? (
-              <EditorialCard surface="porcelain" className="py-10 text-center">
-                <Bookmark className="mx-auto h-8 w-8 text-[#047857]" aria-hidden="true" />
-                <h3 className="mt-3 font-display text-lg font-bold text-[#0B1528]">
-                  No scholarships bookmarked yet
-                </h3>
-                <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-[#0B1528]/70">
-                  Save verified schemes to manage document readiness checklists and preparation stages here.
+              <div>
+                <h2 className="font-display text-sm font-bold text-[#0B1528]">
+                  Citizen Profile ({displayName})
+                </h2>
+                <p className="text-xs text-[#0B1528]/65">
+                  State: {profile?.state_or_ut || 'Not set'} · Language: {language.toUpperCase()} · Stage:{' '}
+                  {profile?.occupation || 'Not set'}
                 </p>
-                <div className="mt-5 flex flex-wrap justify-center gap-3">
-                  <MagneticButton to="/schemes" variant="primary" className="text-xs">
-                    Browse Schemes
-                  </MagneticButton>
-                  <MagneticButton to="/eligibility" variant="secondary" className="text-xs">
-                    Check Eligibility
-                  </MagneticButton>
-                </div>
-              </EditorialCard>
-            ) : detailsLoading && Object.keys(savedSchemeDetails).length === 0 ? (
-              <div className="grid gap-4 md:grid-cols-2">
-                {[0, 1].map((idx) => (
-                  <div
-                    key={idx}
-                    className="h-52 animate-pulse rounded-2xl border border-[#0B1528]/10 bg-[#0B1528]/[0.04]"
-                  />
-                ))}
               </div>
-            ) : (
-              <div className="grid gap-5 md:grid-cols-2">
-                {savedSchemeSlugs.map((slug) => {
-                  const detail = savedSchemeDetails[slug]
-                  const progress = progressRemote.find((p) => p.scheme_slug === slug)
-                  const currentStatus: ApplicationProgressStatus = progress?.status ?? 'not_started'
-                  const checklistState = progress?.checklist_state ?? {}
-                  const docs = detail?.required_documents ?? []
-                  const evalMatch = activeEvaluation?.results.find((r) => r.slug === slug)
-                  const deadlineInfo = formatVerifiedDeadline(detail?.application_deadline)
+            </div>
 
-                  return (
-                    <SubtleTiltSurface key={slug} intensity={2.2} className="h-full">
-                    <EditorialCard surface="porcelain" className="flex h-full flex-col justify-between space-y-4">
-                      <div>
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="flex flex-wrap items-center gap-1.5">
-                            <StatusBadge tone="navy">
-                              {detail?.state_or_ut || 'Central'}
-                            </StatusBadge>
-                            {hasExplicitEvaluation && evalMatch && (
-                              <StatusBadge
-                                tone={
-                                  evalMatch.verdict === 'potentially_eligible'
-                                    ? 'emerald'
-                                    : evalMatch.verdict === 'needs_more_info'
-                                      ? 'dashed'
-                                      : 'outline'
-                                }
-                              >
-                                {evalMatch.verdict === 'potentially_eligible' && (
-                                  <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
-                                )}
-                                {evalMatch.verdict === 'needs_more_info' && (
-                                  <HelpCircle className="h-3 w-3" aria-hidden="true" />
-                                )}
-                                {evalMatch.verdict === 'not_eligible' && (
-                                  <XCircle className="h-3 w-3" aria-hidden="true" />
-                                )}
-                                <span>
-                                  {evalMatch.verdict === 'potentially_eligible'
-                                    ? 'Eligible'
-                                    : evalMatch.verdict === 'needs_more_info'
-                                      ? 'Info Needed'
-                                      : 'Unmet'}
-                                </span>
-                              </StatusBadge>
-                            )}
-                          </div>
-
-                          <button
-                            type="button"
-                            onClick={() => void toggleSavedScheme(slug, detail?.id)}
-                            className="text-xs font-medium text-[#0B1528]/65 hover:text-[#0B1528] cursor-pointer"
-                          >
-                            Remove
-                          </button>
-                        </div>
-
-                        <h3 className="mt-2.5 font-display text-lg font-bold text-[#0B1528]">
-                          <Link to={`/schemes/${slug}`} className="hover:text-[#047857]">
-                            {detail?.title ?? slug}
-                          </Link>
-                        </h3>
-
-                        {detail?.benefits_summary && (
-                          <p className="mt-2 text-xs leading-relaxed text-[#0B1528]/80">
-                            <strong className="text-[#047857]">Benefit: </strong>
-                            {detail.benefits_summary}
-                          </p>
-                        )}
-                      </div>
-
-                      <div className="space-y-3 border-t border-[#0B1528]/10 pt-3">
-                        <div className="flex items-center justify-between gap-2 text-xs">
-                          <label htmlFor={`stage-${slug}`} className="font-semibold text-[#0B1528]/75">
-                            Stage:
-                          </label>
-                          <select
-                            id={`stage-${slug}`}
-                            value={currentStatus}
-                            onChange={(e) =>
-                              void updateSchemeProgress(slug, {
-                                scheme_id: detail?.id ?? null,
-                                status: e.target.value as ApplicationProgressStatus,
-                                checklist_state: checklistState,
-                              })
-                            }
-                            className="rounded-lg border border-[#0B1528]/20 bg-[#F8FAFC] px-2.5 py-1 text-xs font-semibold text-[#0B1528] cursor-pointer"
-                          >
-                            <option value="not_started">Not Started</option>
-                            <option value="preparing_documents">Preparing Documents</option>
-                            <option value="ready_to_apply">Ready for Official Portal</option>
-                            <option value="submitted_externally">User Submitted Externally</option>
-                          </select>
-                        </div>
-
-                        {docs.length > 0 && (
-                          <details className="group rounded-xl bg-[#0B1528]/[0.03] px-3.5 py-2.5 text-xs">
-                            <summary className="flex cursor-pointer list-none items-center justify-between font-semibold text-[#0B1528]">
-                              <span>
-                                Document Checklist (
-                                {
-                                  docs.filter((doc) =>
-                                    Boolean(checklistState[doc.document_code ?? doc.id]),
-                                  ).length
-                                }
-                                /{docs.length} ready)
-                              </span>
-                              <ChevronDown className="h-3.5 w-3.5 text-[#047857] transition-transform group-open:rotate-180" />
-                            </summary>
-                            <ul className="mt-2.5 space-y-1.5 border-t border-[#0B1528]/10 pt-2.5">
-                              {docs.map((doc) => {
-                                const docKey = doc.document_code ?? doc.id
-                                const checked = Boolean(checklistState[docKey])
-                                return (
-                                  <li key={doc.id}>
-                                    <label className="flex cursor-pointer items-center gap-2 text-[#0B1528]">
-                                      <input
-                                        type="checkbox"
-                                        checked={checked}
-                                        onChange={(e) =>
-                                          void updateSchemeProgress(slug, {
-                                            scheme_id: detail?.id ?? null,
-                                            status: currentStatus,
-                                            checklist_state: {
-                                              ...checklistState,
-                                              [docKey]: e.target.checked,
-                                            },
-                                          })
-                                        }
-                                        className="h-3.5 w-3.5 accent-[#047857]"
-                                      />
-                                      <span className={checked ? 'line-through text-[#0B1528]/50' : ''}>
-                                        {doc.document_name}
-                                      </span>
-                                    </label>
-                                  </li>
-                                )
-                              })}
-                            </ul>
-                          </details>
-                        )}
-
-                        <div className="flex items-center justify-between pt-1 text-xs">
-                          <span className="text-[#0B1528]/65">Deadline: {deadlineInfo.text}</span>
-                          {detail?.official_page_url && (
-                            <a
-                              href={detail.official_page_url}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 font-semibold text-[#047857] hover:underline"
-                            >
-                              <span>Official Portal</span>
-                              <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                            </a>
-                          )}
-                        </div>
-                      </div>
-                    </EditorialCard>
-                    </SubtleTiltSurface>
-                  )
-                })}
-              </div>
-            )}
-          </section>
-        </motion.div>
-
-        {/* Right Region: Smoothly Expanding & Collapsing AI Copilot */}
-        <AnimatePresence mode="wait">
-          {copilotOpen && (
-            <motion.div
-              key="dashboard-copilot-drawer"
-              initial={prefersReducedMotion ? false : { opacity: 0, x: 18 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={prefersReducedMotion ? undefined : { opacity: 0, x: 18 }}
-              transition={{ duration: prefersReducedMotion ? 0 : 0.24, ease: 'easeOut' }}
-              className="xl:col-span-4"
+            <button
+              type="button"
+              onClick={() => setProfileExpanded((prev) => !prev)}
+              aria-expanded={profileExpanded}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#0B1528]/18 px-3.5 py-2 text-xs font-semibold text-[#0B1528] hover:border-[#047857] cursor-pointer"
             >
-              <DashboardCopilotPanel onCollapse={() => setCopilotOpen(false)} />
-            </motion.div>
+              <span>{profileExpanded ? 'Close Editor' : 'Edit Profile'}</span>
+              {profileExpanded ? (
+                <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+              ) : (
+                <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+              )}
+            </button>
+          </div>
+
+          {profileExpanded && (
+            <CitizenProfilePanel
+              initialProfile={profile}
+              fallbackName={citizenName}
+              fallbackLang={language}
+              onSave={saveProfile}
+            />
           )}
-        </AnimatePresence>
+        </EditorialCard>
       </div>
+
+      {/* Saved Opportunities & Document Checklists */}
+      <section aria-label="Saved opportunities" className="mt-8 space-y-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="font-display text-xl font-bold text-[#0B1528]">
+            Saved Opportunities &amp; Document Trackers
+          </h2>
+          <Link to="/schemes" className="text-xs font-semibold text-[#047857] hover:underline">
+            Explore All 9 Schemes →
+          </Link>
+        </div>
+
+        {savedSchemeSlugs.length === 0 ? (
+          <EditorialCard surface="porcelain" className="py-10 text-center">
+            <Bookmark className="mx-auto h-8 w-8 text-[#047857]" aria-hidden="true" />
+            <h3 className="mt-3 font-display text-lg font-bold text-[#0B1528]">
+              No scholarships bookmarked yet
+            </h3>
+            <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-[#0B1528]/70">
+              Save verified schemes to manage document readiness checklists and preparation stages here.
+            </p>
+            <div className="mt-5 flex flex-wrap justify-center gap-3">
+              <MagneticButton to="/schemes" variant="primary" className="text-xs">
+                Browse Schemes
+              </MagneticButton>
+              <MagneticButton to="/eligibility" variant="secondary" className="text-xs">
+                Check Eligibility
+              </MagneticButton>
+            </div>
+          </EditorialCard>
+        ) : detailsLoading && Object.keys(savedSchemeDetails).length === 0 ? (
+          <div className="grid gap-4 md:grid-cols-2">
+            {[0, 1].map((idx) => (
+              <div
+                key={idx}
+                className="h-52 animate-pulse rounded-2xl border border-[#0B1528]/10 bg-[#0B1528]/[0.04]"
+              />
+            ))}
+          </div>
+        ) : (
+          <div className="grid gap-5 md:grid-cols-2">
+            {savedSchemeSlugs.map((slug) => {
+              const detail = savedSchemeDetails[slug]
+              const progress = progressRemote.find((p) => p.scheme_slug === slug)
+              const currentStatus: ApplicationProgressStatus = progress?.status ?? 'not_started'
+              const checklistState = progress?.checklist_state ?? {}
+              const docs = detail?.required_documents ?? []
+              const evalMatch = activeEvaluation?.results.find((r) => r.slug === slug)
+              const deadlineInfo = formatVerifiedDeadline(detail?.application_deadline)
+
+              return (
+                <EditorialCard
+                  key={slug}
+                  surface="porcelain"
+                  className="flex h-full flex-col justify-between space-y-4"
+                >
+                  <div>
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <StatusBadge tone="navy">{detail?.state_or_ut || 'Central'}</StatusBadge>
+                        {hasExplicitEvaluation && evalMatch && (
+                          <StatusBadge
+                            tone={
+                              evalMatch.verdict === 'potentially_eligible'
+                                ? 'emerald-soft'
+                                : evalMatch.verdict === 'needs_more_info'
+                                  ? 'dashed'
+                                  : 'error'
+                            }
+                          >
+                            {evalMatch.verdict === 'potentially_eligible' && (
+                              <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+                            )}
+                            {evalMatch.verdict === 'needs_more_info' && (
+                              <HelpCircle className="h-3 w-3" aria-hidden="true" />
+                            )}
+                            {evalMatch.verdict === 'not_eligible' && (
+                              <XCircle className="h-3 w-3" aria-hidden="true" />
+                            )}
+                            <span>
+                              {evalMatch.verdict === 'potentially_eligible'
+                                ? 'Potentially Eligible'
+                                : evalMatch.verdict === 'needs_more_info'
+                                  ? 'Info Needed'
+                                  : 'Unmet'}
+                            </span>
+                          </StatusBadge>
+                        )}
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={() => void toggleSavedScheme(slug, detail?.id)}
+                        className="text-xs font-medium text-[#0B1528]/60 hover:text-[#991B1B] cursor-pointer"
+                      >
+                        Remove
+                      </button>
+                    </div>
+
+                    <h3 className="mt-2.5 font-display text-lg font-bold text-[#0B1528]">
+                      <Link to={`/schemes/${slug}`} className="hover:text-[#047857]">
+                        {detail?.title ?? slug}
+                      </Link>
+                    </h3>
+
+                    {detail?.benefits_summary && (
+                      <p className="mt-2 text-xs leading-relaxed text-[#0B1528]/75">
+                        <strong className="text-[#047857]">Benefit: </strong>
+                        {detail.benefits_summary}
+                      </p>
+                    )}
+                  </div>
+
+                  <div className="space-y-3 border-t border-[#0B1528]/10 pt-3">
+                    <div className="flex items-center justify-between gap-2 text-xs">
+                      <label htmlFor={`stage-${slug}`} className="font-semibold text-[#0B1528]/75">
+                        Preparation Stage:
+                      </label>
+                      <select
+                        id={`stage-${slug}`}
+                        value={currentStatus}
+                        onChange={(e) =>
+                          void updateSchemeProgress(slug, {
+                            scheme_id: detail?.id ?? null,
+                            status: e.target.value as ApplicationProgressStatus,
+                            checklist_state: checklistState,
+                          })
+                        }
+                        className="rounded-lg border border-[#0B1528]/18 bg-[#F8FAFC] px-2.5 py-1 text-xs font-semibold text-[#0B1528] cursor-pointer"
+                      >
+                        <option value="not_started">Not Started</option>
+                        <option value="preparing_documents">Preparing Documents</option>
+                        <option value="ready_to_apply">Ready for Official Portal</option>
+                        <option value="submitted_externally">User Submitted Externally</option>
+                      </select>
+                    </div>
+
+                    {docs.length > 0 && (
+                      <details className="group rounded-xl bg-[#0B1528]/[0.025] px-3.5 py-2.5 text-xs">
+                        <summary className="flex cursor-pointer list-none items-center justify-between font-semibold text-[#0B1528]">
+                          <span>
+                            Document Checklist (
+                            {
+                              docs.filter((doc) =>
+                                Boolean(checklistState[doc.document_code ?? doc.id]),
+                              ).length
+                            }
+                            /{docs.length} ready)
+                          </span>
+                          <ChevronDown className="h-3.5 w-3.5 text-[#047857] transition-transform group-open:rotate-180" />
+                        </summary>
+                        <ul className="mt-2.5 space-y-1.5 border-t border-[#0B1528]/10 pt-2.5">
+                          {docs.map((doc) => {
+                            const docKey = doc.document_code ?? doc.id
+                            const checked = Boolean(checklistState[docKey])
+                            return (
+                              <li key={doc.id}>
+                                <label className="flex cursor-pointer items-center gap-2 text-[#0B1528]">
+                                  <input
+                                    type="checkbox"
+                                    checked={checked}
+                                    onChange={(e) =>
+                                      void updateSchemeProgress(slug, {
+                                        scheme_id: detail?.id ?? null,
+                                        status: currentStatus,
+                                        checklist_state: {
+                                          ...checklistState,
+                                          [docKey]: e.target.checked,
+                                        },
+                                      })
+                                    }
+                                    className="h-3.5 w-3.5 accent-[#047857]"
+                                  />
+                                  <span className={checked ? 'line-through text-[#0B1528]/50' : ''}>
+                                    {doc.document_name}
+                                  </span>
+                                </label>
+                              </li>
+                            )
+                          })}
+                        </ul>
+                      </details>
+                    )}
+
+                    <div className="flex items-center justify-between pt-1 text-xs">
+                      <span className="text-[#0B1528]/65">Deadline: {deadlineInfo.text}</span>
+                      {detail?.official_page_url && (
+                        <a
+                          href={detail.official_page_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 font-semibold text-[#047857] hover:underline"
+                        >
+                          <span>Official Portal</span>
+                          <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                        </a>
+                      )}
+                    </div>
+                  </div>
+                </EditorialCard>
+              )
+            })}
+          </div>
+        )}
+      </section>
     </div>
   )
 }

@@ -23,16 +23,20 @@ export function PhaseNotice({
   const containerClass = isDark
     ? 'border-[#047857] bg-[#F8FAFC]/[0.06] text-[#F8FAFC]'
     : tone === 'warning'
-      ? 'border-[#0B1528] bg-[#0B1528]/[0.05] text-[#0B1528]'
-      : 'border-[#047857] bg-[#047857]/[0.05] text-[#0B1528]'
+      ? 'border-[#92400E]/60 bg-[#B45309]/[0.06] text-[#0B1528]'
+      : 'border-[#047857]/75 bg-[#047857]/[0.055] text-[#0B1528]'
 
   const descClass = isDark ? 'text-[#F8FAFC]/80' : 'text-[#0B1528]/80'
-  const iconClass = isDark ? 'text-[#F8FAFC]' : tone === 'warning' ? 'text-[#0B1528]' : 'text-[#047857]'
+  const iconClass = isDark
+    ? 'text-[#F8FAFC]'
+    : tone === 'warning'
+      ? 'text-[#92400E]'
+      : 'text-[#047857]'
 
   return (
     <div
       role="note"
-      className={`flex items-start gap-3 rounded-r-xl border-l-4 px-4 py-3.5 text-sm ${containerClass}`}
+      className={`flex items-start gap-3 rounded-r-xl border-l-[3px] px-4 py-3 text-sm ${containerClass}`}
     >
       <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${iconClass}`} aria-hidden="true" />
       <div className="space-y-0.5">
