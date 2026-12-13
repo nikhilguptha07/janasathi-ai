@@ -1,7 +1,6 @@
-import { useState, type FormEvent } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Eye, EyeOff, ShieldCheck, UserPlus } from 'lucide-react'
-import { AuthShowcasePanel } from '../components/auth/AuthShowcasePanel'
+import { ArrowRight, Eye, EyeOff, ShieldCheck, UserPlus } from 'lucide-react'
 import { MagneticButton } from '../components/ui/MagneticButton'
 import { PhaseNotice } from '../components/ui/PhaseNotice'
 import { useLanguage, useSession } from '../context/contextStore'
@@ -27,7 +26,7 @@ function formatRegistrationError(raw: string): string {
 
 export function RegisterPage() {
   const navigate = useNavigate()
-  const { language } = useLanguage()
+  const { language, t } = useLanguage()
   const { startLocalGuestSession } = useSession()
   const [fullName, setFullName] = useState('')
   const [stateUt, setStateUt] = useState('')
@@ -37,6 +36,13 @@ export function RegisterPage() {
   const [submitting, setSubmitting] = useState(false)
   const [errorMsg, setErrorMsg] = useState('')
   const [confirmationNotice, setConfirmationNotice] = useState('')
+
+  useEffect(() => {
+    const id = window.setTimeout(() => {
+      void import('./LoginPage')
+    }, 800)
+    return () => window.clearTimeout(id)
+  }, [])
 
   const handleRegister = async (e: FormEvent) => {
     e.preventDefault()
@@ -89,53 +95,40 @@ export function RegisterPage() {
   }
 
   return (
-    <div className="min-h-[calc(100vh-4.25rem)] bg-[#F8FAFC] text-[#0B1528] lg:grid lg:grid-cols-12">
-      {/* Desktop Left Panel: Royal Midnight Navy + Frameless Sculptural Emerald Iris */}
-      <AuthShowcasePanel
-        badgeText="Create Account"
-        heading="Build your private scholarship readiness workspace."
-        description="Keep your verified checklists, regional language preference, and saved schemes organized under Row-Level Security."
-        guestNote="Prefer exploring first? Browse schemes, check eligibility, and ask the AI assistant without registering."
-        guestButtonLabel="Continue as Guest"
-        onGuestContinue={() => {
-          startLocalGuestSession('Citizen Guest')
-          navigate('/schemes')
-        }}
-        glowAlignment="right"
-      />
-
-      {/* Right Panel: Porcelain Registration Form */}
-      <div className="flex items-center justify-center px-4 py-10 sm:px-8 lg:col-span-7 lg:py-16">
-        <div className="w-full max-w-md space-y-6">
-          <div>
-            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-[#047857]">
-              <UserPlus className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Citizen Registration</span>
-            </div>
-            <h2 className="mt-2 font-display text-2xl font-bold text-[#0B1528] sm:text-3xl">
-              Create your account
-            </h2>
-            <p className="mt-1.5 text-sm text-[#0B1528]/70">
-              Your email confirmation is handled directly by Supabase Auth.
-            </p>
+    <>
+      {/* Step 4: Citizen Registration Heading & Notices */}
+      <div data-genesis-step="heading" className="mt-5 space-y-2">
+        <p className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-[0.14em] text-[#047857]">
+          <span className="h-1.5 w-1.5 rounded-full bg-[#047857]" aria-hidden="true" />
+          <span>{t.auth.registerBadge}</span>
+        </p>
+        <h1 className="font-editorial text-3xl font-bold leading-tight text-[#0B1528] sm:text-[34px]">
+          {t.auth.registerHeading}
+        </h1>
+        <p className="text-sm leading-relaxed text-[#0B1528]/70">{t.auth.registerSubtitle}</p>
+        {(!supabaseBoundary.isConfigured || confirmationNotice) && (
+          <div className="space-y-3 pt-2">
+            {!supabaseBoundary.isConfigured && (
+              <PhaseNotice tone="warning" title={t.auth.supabaseMissingTitle}>
+                {t.auth.supabaseMissingRegister}
+              </PhaseNotice>
+            )}
+            {confirmationNotice && (
+              <PhaseNotice tone="info" title="Email Confirmation Required">
+                {confirmationNotice}
+              </PhaseNotice>
+            )}
           </div>
+        )}
+      </div>
 
-          {!supabaseBoundary.isConfigured && (
-            <PhaseNotice tone="warning" title="Supabase Configuration Missing">
-              Configure VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY locally to register citizen accounts.
-            </PhaseNotice>
-          )}
-
-          {confirmationNotice && (
-            <PhaseNotice tone="info" title="Email Confirmation Required">
-              {confirmationNotice}
-            </PhaseNotice>
-          )}
-
-          <form onSubmit={handleRegister} className="space-y-4 rounded-2xl border border-[#0B1528]/12 bg-[#F8FAFC] p-6 shadow-sm sm:p-8">
+      {/* Step 5, 6, 7: Name, State, Email, Password & Emerald CTA */}
+      <form onSubmit={handleRegister} noValidate className="mt-5 space-y-4">
+        <div data-genesis-step="fields" className="space-y-4">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 sm:items-end">
             <div>
               <label htmlFor="reg-name" className="block text-sm font-semibold text-[#0B1528]">
-                Full Name
+                {t.auth.fullNameLabel}
               </label>
               <input
                 id="reg-name"
@@ -143,112 +136,127 @@ export function RegisterPage() {
                 autoComplete="name"
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
-                placeholder="e.g., Sai Kiran"
+                placeholder={t.auth.fullNamePlaceholder}
                 className={`mt-1.5 ${INPUT_CLASS}`}
               />
             </div>
 
             <div>
               <label htmlFor="reg-state" className="block text-sm font-semibold text-[#0B1528]">
-                State / Union Territory (optional)
+                {t.auth.stateLabel}
               </label>
               <input
                 id="reg-state"
                 type="text"
                 value={stateUt}
                 onChange={(e) => setStateUt(e.target.value)}
-                placeholder="e.g., Andhra Pradesh"
+                placeholder={t.auth.statePlaceholder}
                 className={`mt-1.5 ${INPUT_CLASS}`}
               />
             </div>
+          </div>
 
-            <div>
-              <label htmlFor="reg-email" className="block text-sm font-semibold text-[#0B1528]">
-                Email Address
-              </label>
-              <input
-                id="reg-email"
-                type="email"
-                required
-                autoComplete="email"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="citizen@example.in"
-                className={`mt-1.5 ${INPUT_CLASS}`}
-              />
-            </div>
-
-            <div>
-              <label htmlFor="reg-password" className="block text-sm font-semibold text-[#0B1528]">
-                Password
-              </label>
-              <div className="relative mt-1.5">
-                <input
-                  id="reg-password"
-                  type={showPassword ? 'text' : 'password'}
-                  required
-                  minLength={6}
-                  autoComplete="new-password"
-                  value={password}
-                  onChange={(e) => setPassword(e.target.value)}
-                  placeholder="Minimum 6 characters"
-                  className={`${INPUT_CLASS} pr-11`}
-                />
-                <button
-                  type="button"
-                  onClick={() => setShowPassword((prev) => !prev)}
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
-                  className="absolute right-3 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-[#0B1528]/60 hover:bg-[#0B1528]/10 hover:text-[#0B1528] cursor-pointer"
-                >
-                  {showPassword ? (
-                    <EyeOff className="h-4 w-4" aria-hidden="true" />
-                  ) : (
-                    <Eye className="h-4 w-4" aria-hidden="true" />
-                  )}
-                </button>
-              </div>
-            </div>
-
-            {errorMsg && (
-              <div
-                role="alert"
-                className="rounded-xl border border-[#0B1528] bg-[#0B1528]/[0.05] px-4 py-3 text-xs font-semibold text-[#0B1528]"
-              >
-                {errorMsg}
-              </div>
-            )}
-
-            <div className="space-y-3 pt-2">
-              <MagneticButton
-                type="submit"
-                variant="primary"
-                disabled={submitting}
-                className="w-full gap-2 py-3 text-sm"
-              >
-                <UserPlus className="h-4 w-4" aria-hidden="true" />
-                <span>{submitting ? 'Creating Account...' : 'Create Account'}</span>
-              </MagneticButton>
-
-              <p className="text-center text-xs text-[#0B1528]/75">
-                Already registered?{' '}
-                <Link
-                  to="/login"
-                  className="font-semibold text-[#047857] underline-offset-4 hover:underline"
-                >
-                  Sign In
-                </Link>
-              </p>
-            </div>
-          </form>
-
-          <div className="flex items-start gap-2.5 rounded-xl border border-[#0B1528]/10 bg-[#0B1528]/[0.03] px-4 py-3 text-xs text-[#0B1528]/75">
-            <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#047857]" aria-hidden="true" />
-            <span>
-              JANASATHI AI never asks for Aadhaar numbers, PAN cards, or bank passwords during registration.
-            </span>
+          <div>
+            <label htmlFor="reg-email" className="block text-sm font-semibold text-[#0B1528]">
+              {t.auth.emailLabel}
+            </label>
+            <input
+              id="reg-email"
+              type="email"
+              required
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder={t.auth.emailPlaceholder}
+              className={`mt-1.5 ${INPUT_CLASS}`}
+            />
           </div>
         </div>
+
+        <div data-genesis-step="password" className="space-y-4">
+          <div>
+            <label htmlFor="reg-password" className="block text-sm font-semibold text-[#0B1528]">
+              {t.auth.passwordLabel}
+            </label>
+            <div className="relative mt-1.5">
+              <input
+                id="reg-password"
+                type={showPassword ? 'text' : 'password'}
+                required
+                minLength={6}
+                autoComplete="new-password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder={t.auth.registerPasswordPlaceholder}
+                className={`${INPUT_CLASS} pr-11`}
+              />
+              <button
+                type="button"
+                onClick={() => setShowPassword((prev) => !prev)}
+                aria-label={showPassword ? t.auth.hidePasswordAria : t.auth.showPasswordAria}
+                className="absolute right-3 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-[#0B1528]/60 hover:bg-[#0B1528]/10 hover:text-[#0B1528] cursor-pointer"
+              >
+                {showPassword ? (
+                  <EyeOff className="h-4 w-4" aria-hidden="true" />
+                ) : (
+                  <Eye className="h-4 w-4" aria-hidden="true" />
+                )}
+              </button>
+            </div>
+          </div>
+
+          {errorMsg && (
+            <div
+              role="alert"
+              className="rounded-xl border border-[#0B1528] bg-[#0B1528]/[0.05] px-4 py-3 text-xs font-semibold text-[#0B1528]"
+            >
+              {errorMsg}
+            </div>
+          )}
+        </div>
+
+        <div data-genesis-step="cta" className="pt-1">
+          <MagneticButton
+            type="submit"
+            variant="primary"
+            disabled={submitting}
+            className="w-full gap-2 py-3 text-sm"
+          >
+            <UserPlus className="h-4 w-4" aria-hidden="true" />
+            <span>{submitting ? t.auth.creatingAccountBtn : t.auth.createAccountBtn}</span>
+          </MagneticButton>
+        </div>
+      </form>
+
+      {/* Step 8: Sign In Switch, Guest Exploration & Privacy Note */}
+      <div data-genesis-step="footer" className="mt-5 space-y-4 border-t border-[#0B1528]/10 pt-5">
+        <p className="text-center text-xs text-[#0B1528]/75">
+          {t.auth.existingCitizenPrompt}{' '}
+          <Link
+            to="/login"
+            className="font-semibold text-[#047857] underline-offset-4 hover:underline"
+          >
+            {t.auth.signInLink}
+          </Link>
+        </p>
+
+        <button
+          type="button"
+          onClick={() => {
+            startLocalGuestSession('Citizen Guest')
+            navigate('/schemes')
+          }}
+          className="flex min-h-[42px] w-full items-center justify-center gap-2 rounded-xl border border-[#0B1528]/20 bg-[#F8FAFC] px-4 py-2.5 text-xs font-semibold text-[#0B1528] transition-colors hover:border-[#047857] hover:bg-[#047857]/[0.05] hover:text-[#047857] cursor-pointer"
+        >
+          <span>{t.auth.guestBtn}</span>
+          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+        </button>
+
+        <div className="flex items-start gap-2 rounded-xl border border-[#0B1528]/10 bg-[#0B1528]/[0.03] px-3.5 py-2.5 text-xs text-[#0B1528]/75">
+          <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#047857]" aria-hidden="true" />
+          <span>{t.auth.privacyNoteRegister}</span>
+        </div>
       </div>
-    </div>
+    </>
   )
 }

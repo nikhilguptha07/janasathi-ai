@@ -70,6 +70,17 @@ export function IrisTransitionProvider({ children }: { children: ReactNode }) {
         return
       }
 
+      // Preserve continuous Iris Genesis sculpture when switching directly between Login and Registration
+      const isDirectAuthSwitch =
+        (current.pathname === '/login' || current.pathname === '/register') &&
+        (parsed.pathname === '/login' || parsed.pathname === '/register')
+      if (isDirectAuthSwitch) {
+        event.preventDefault()
+        event.stopPropagation()
+        navigate(nextPath, { state: { skipIrisGenesis: true } })
+        return
+      }
+
       // Block duplicate navigation triggers cleanly while shutter is active
       if (phaseRef.current !== 'idle') {
         event.preventDefault()

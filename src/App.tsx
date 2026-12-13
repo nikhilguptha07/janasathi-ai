@@ -9,6 +9,12 @@ import { MainLayout } from './components/layout/MainLayout'
 import { WorkspaceLayout } from './components/layout/WorkspaceLayout'
 import { HomePage } from './pages/HomePage'
 
+const IrisGenesisRouteLayout = lazy(() =>
+  import('./components/auth/IrisGenesisAuthShell').then((m) => ({
+    default: m.IrisGenesisRouteLayout,
+  })),
+)
+
 const LoginPage = lazy(() =>
   import('./pages/LoginPage').then((m) => ({ default: m.LoginPage })),
 )
@@ -76,8 +82,10 @@ export function App() {
                   {/* Public Editorial Pages (Horizontal Navbar) */}
                   <Route element={<MainLayout />}>
                     <Route path="/" element={<HomePage />} />
-                    <Route path="/login" element={<LoginPage />} />
-                    <Route path="/register" element={<RegisterPage />} />
+                    <Route element={<IrisGenesisRouteLayout />}>
+                      <Route path="/login" element={<LoginPage />} />
+                      <Route path="/register" element={<RegisterPage />} />
+                    </Route>
                     <Route path="/privacy" element={<PrivacyPage />} />
                     <Route path="/about" element={<AboutPage />} />
                     <Route path="*" element={<NotFoundPage />} />
