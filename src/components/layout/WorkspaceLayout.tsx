@@ -91,7 +91,9 @@ export function WorkspaceLayout() {
     navigate('/login')
   }
 
-  const citizenLabel = citizenName || citizenEmail?.split('@')[0] || 'Guest Session'
+  const citizenLabel = isAuthenticated
+    ? citizenName || citizenEmail?.split('@')[0] || t.workspace.guestTitle
+    : t.workspace.guestTitle
 
   const renderSidebarContent = () => (
     <div className="flex h-full flex-col justify-between">
@@ -103,7 +105,7 @@ export function WorkspaceLayout() {
             <span className="block font-display text-[15px] font-bold tracking-[0.06em] text-[#F8FAFC]">
               {t.brandName}
             </span>
-            <span className="block text-xs text-[#F8FAFC]/60">Citizen Workspace</span>
+            <span className="block text-xs text-[#F8FAFC]/60">{t.workspace.subtitle}</span>
           </div>
         </Link>
 
@@ -166,10 +168,10 @@ export function WorkspaceLayout() {
           <div className="flex items-center justify-between text-xs text-[#F8FAFC]/65">
             <span className="inline-flex items-center gap-1.5">
               <Globe className="h-3.5 w-3.5 text-[#047857]" aria-hidden="true" />
-              <span>Language</span>
+              <span>{t.workspace.languageLabel}</span>
             </span>
             <Link to="/" className="inline-flex items-center gap-1 text-[#F8FAFC]/75 hover:text-[#F8FAFC]">
-              <span>Home</span>
+              <span>{t.workspace.publicHome}</span>
               <ExternalLink className="h-3 w-3" aria-hidden="true" />
             </Link>
           </div>
@@ -179,7 +181,7 @@ export function WorkspaceLayout() {
                 key={tab.code}
                 type="button"
                 onClick={() => setLanguage(tab.code)}
-                aria-label={`Switch workspace language to ${tab.label}`}
+                aria-label={`${t.workspace.switchLangAriaPrefix} ${tab.label}`}
                 aria-pressed={language === tab.code}
                 className={`rounded-lg py-1.5 text-xs font-semibold transition-colors cursor-pointer ${
                   language === tab.code
@@ -197,7 +199,7 @@ export function WorkspaceLayout() {
           <div className="min-w-0">
             <p className="truncate text-xs font-semibold text-[#F8FAFC]">{citizenLabel}</p>
             <p className="text-xs text-[#F8FAFC]/60">
-              {isAuthenticated ? 'Signed in' : 'Guest mode'}
+              {isAuthenticated ? t.workspace.signedInBadge : t.workspace.guestBadge}
             </p>
           </div>
 
@@ -205,7 +207,7 @@ export function WorkspaceLayout() {
             <button
               type="button"
               onClick={() => void handleSignOut()}
-              aria-label="Sign out of JANASATHI AI"
+              aria-label={t.workspace.signOutAria}
               className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#F8FAFC]/20 text-[#F8FAFC] transition-colors hover:border-[#047857] hover:bg-[#047857] cursor-pointer"
             >
               <LogOut className="h-4 w-4" aria-hidden="true" />
@@ -230,7 +232,7 @@ export function WorkspaceLayout() {
         href="#main-content"
         className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-50 focus:rounded-full focus:bg-[#047857] focus:px-4 focus:py-2 focus:text-xs focus:font-bold focus:text-[#F8FAFC]"
       >
-        Skip to workspace content
+        {t.workspace.skipToContent}
       </a>
 
       {/* Desktop Midnight Navy Sidebar (Compact Footprint Preserving Workspace Width) */}
@@ -269,7 +271,7 @@ export function WorkspaceLayout() {
             type="button"
             onClick={() => setMobileDrawerOpen((prev) => !prev)}
             aria-expanded={mobileDrawerOpen}
-            aria-label={mobileDrawerOpen ? 'Close workspace menu' : 'Open workspace menu'}
+            aria-label={mobileDrawerOpen ? t.workspace.closeMenuAria : t.workspace.openMenuAria}
             className="inline-flex h-10 w-10 items-center justify-center rounded-xl border border-[#F8FAFC]/20 text-[#F8FAFC] cursor-pointer"
           >
             {mobileDrawerOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
@@ -321,7 +323,7 @@ export function WorkspaceLayout() {
                   {t.footer.privacy}
                 </Link>
                 <Link to="/" className="font-medium hover:text-[#047857]">
-                  Public Home
+                  {t.workspace.publicHome}
                 </Link>
               </div>
             </div>

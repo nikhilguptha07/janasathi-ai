@@ -22,6 +22,7 @@ import { SCHEME_CATEGORY_BLUEPRINTS } from '../data/officialSources'
 import { useLanguage, useSession } from '../context/contextStore'
 import { fetchVerifiedSchemeDetail } from '../services/apiClient'
 import { translateWithCache } from '../services/translationCache'
+import { formatStudentDeadline } from '../components/schemes/schemeDisplay'
 import type { VerifiedSchemeDetail } from '../types'
 
 function formatDeadline(raw?: string | null): { text: string; isConfirmed: boolean } {
@@ -122,6 +123,14 @@ export function SchemeDetailsPage() {
 
   if (dbScheme) {
     const deadline = formatDeadline(dbScheme.application_deadline)
+    const studentDeadline = formatStudentDeadline(
+      dbScheme.application_deadline,
+      {
+        notConfirmed: t.schemesPage.deadlineNotConfirmed,
+        closed: t.schemesPage.deadlineClosed,
+      },
+      language,
+    )
     return (
       <PageShell
         eyebrow={dbScheme.category}
@@ -158,9 +167,9 @@ export function SchemeDetailsPage() {
                   </strong>
                 </div>
                 <div>
-                  <span className="block text-[#0B1528]/60">{t.schemeDetails.deadlineTitle}</span>
+                  <span className="block text-[#0B1528]/60">{t.schemesPage.studentDeadlineLabel}</span>
                   <strong className="mt-0.5 block font-semibold text-[#0B1528]">
-                    {deadline.text}
+                    {studentDeadline.text}
                   </strong>
                 </div>
                 <div>
@@ -182,6 +191,14 @@ export function SchemeDetailsPage() {
               <p className="mt-3 font-display text-lg font-semibold leading-relaxed text-[#F8FAFC] sm:text-xl">
                 {tx(dbScheme.benefits_summary)}
               </p>
+              {dbScheme.application_deadline && (
+                <div className="mt-4 border-t border-[#F8FAFC]/15 pt-3 text-xs leading-relaxed text-[#F8FAFC]/80">
+                  <strong className="font-semibold text-[#F8FAFC]">
+                    {t.schemeDetails.deadlineTitle}:{' '}
+                  </strong>
+                  <span>{deadline.text}</span>
+                </div>
+              )}
             </EditorialCard>
 
             {/* 3. Eligibility Requirements */}

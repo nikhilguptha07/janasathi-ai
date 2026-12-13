@@ -247,15 +247,15 @@ export function HeroSection() {
               <img
                 src="/assets/visuals/emerald-black-hole.webp"
                 alt="Volumetric emerald gravitational black hole transforming citizen circulars into clear guidance"
-                className="h-full w-full scale-[1.14] object-cover object-center opacity-100 lg:translate-x-8"
+                className="h-full w-full object-cover object-center opacity-100 lg:scale-[1.12] lg:translate-x-6"
                 style={{
                   WebkitMaskImage:
-                    'radial-gradient(ellipse 68% 66% at 54% 50%, black 42%, transparent 90%)',
+                    'radial-gradient(ellipse 68% 66% at 52% 50%, black 42%, transparent 90%)',
                   maskImage:
-                    'radial-gradient(ellipse 68% 66% at 54% 50%, black 42%, transparent 90%)',
+                    'radial-gradient(ellipse 68% 66% at 52% 50%, black 42%, transparent 90%)',
                   transform: prefersReducedMotion
                     ? undefined
-                    : `scale(1.16) translate(${32 + parallax.x * -14}px, ${parallax.y * -10}px)`,
+                    : `translate(${parallax.x * -10}px, ${parallax.y * -8}px)`,
                   transition: 'transform 220ms ease-out',
                 }}
               />

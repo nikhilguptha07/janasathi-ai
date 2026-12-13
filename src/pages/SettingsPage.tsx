@@ -27,6 +27,7 @@ export function SettingsPage() {
   const [initialChecked, setInitialChecked] = useState(false)
   const [checkingHealth, setCheckingHealth] = useState(false)
   const [sessionNotice, setSessionNotice] = useState('')
+  const [confirmingClear, setConfirmingClear] = useState(false)
 
   useEffect(() => {
     const controller = new AbortController()
@@ -57,7 +58,8 @@ export function SettingsPage() {
 
   const handleResetLocal = () => {
     resetLocalSession()
-    setSessionNotice('Local browser drafts and unauthenticated progress reset.')
+    setConfirmingClear(false)
+    setSessionNotice(t.settingsPage.draftsClearedNotice)
   }
 
   const handleSignOut = async () => {
@@ -86,7 +88,7 @@ export function SettingsPage() {
 
             <div className="space-y-2.5">
               <p className="text-xs font-semibold uppercase tracking-wider text-[#047857]">
-                Display &amp; AI Output Script
+                {t.settingsPage.displayScriptLabel}
               </p>
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
                 {(
@@ -116,15 +118,15 @@ export function SettingsPage() {
               <div className="flex items-center gap-2">
                 <Sliders className="h-4 w-4 text-[#047857]" aria-hidden="true" />
                 <p className="text-xs font-semibold uppercase tracking-wider text-[#047857]">
-                  Accessibility &amp; Motion Preference
+                  {t.settingsPage.motionHeading}
                 </p>
               </div>
               <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
                 {(
                   [
-                    { mode: 'system', label: 'Match System' },
-                    { mode: 'full', label: 'Full Motion' },
-                    { mode: 'reduced', label: 'Reduced Motion' },
+                    { mode: 'system', label: t.settingsPage.motionSystem },
+                    { mode: 'full', label: t.settingsPage.motionFull },
+                    { mode: 'reduced', label: t.settingsPage.motionReduced },
                   ] as const
                 ).map((item) => (
                   <button
@@ -143,28 +145,31 @@ export function SettingsPage() {
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-3 border-t border-[#0B1528]/10 pt-5">
+            <div className="space-y-1.5 border-t border-[#0B1528]/10 pt-5">
               <button
                 type="button"
                 onClick={handleReplayIntro}
                 className="inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-[#0B1528]/20 bg-[#F8FAFC] px-4 py-2 text-xs font-semibold text-[#0B1528] transition-colors hover:border-[#047857] hover:text-[#047857] cursor-pointer"
               >
                 <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Replay Intro Sequence</span>
+                <span>{t.settingsPage.replaySampleLabel}</span>
               </button>
+              <p className="text-xs text-[#0B1528]/65">{t.settingsPage.replaySampleHint}</p>
             </div>
           </EditorialCard>
 
           <EditorialCard surface="porcelain" className="space-y-4">
             <div className="flex items-center gap-2.5 border-b border-[#0B1528]/10 pb-3.5 text-[#0B1528]">
               <ShieldCheck className="h-5 w-5 text-[#047857]" aria-hidden="true" />
-              <h2 className="font-display text-lg font-bold">Account &amp; Privacy Controls</h2>
+              <h2 className="font-display text-lg font-bold">
+                {t.settingsPage.accountPrivacyTitle}
+              </h2>
             </div>
 
             <p className="text-sm leading-relaxed text-[#0B1528]/75">
               {isAuthenticated
-                ? `Signed in as ${citizenEmail || 'authenticated citizen'}. Your profile and saved checklists sync under Supabase RLS.`
-                : 'Browsing in guest mode. Eligibility drafts and milestones live only inside local browser storage.'}
+                ? `${t.settingsPage.signedInAccountPrefix} ${citizenEmail || t.settingsPage.signedInAccountFallback}. ${t.settingsPage.signedInPrivacyCopy}`
+                : t.settingsPage.guestPrivacyCopy}
             </p>
 
             {sessionNotice && (
@@ -174,13 +179,39 @@ export function SettingsPage() {
             )}
 
             <div className="flex flex-wrap items-center gap-3">
-              <button
-                type="button"
-                onClick={handleResetLocal}
-                className="inline-flex min-h-[40px] items-center rounded-xl border border-[#0B1528]/20 bg-[#F8FAFC] px-4 py-2 text-xs font-semibold text-[#0B1528] transition-colors hover:border-[#0B1528] cursor-pointer"
-              >
-                Clear Local Browser Drafts
-              </button>
+              {!confirmingClear ? (
+                <button
+                  type="button"
+                  onClick={() => setConfirmingClear(true)}
+                  className="inline-flex min-h-[40px] items-center rounded-xl border border-[#0B1528]/20 bg-[#F8FAFC] px-4 py-2 text-xs font-semibold text-[#0B1528] transition-colors hover:border-[#0B1528] cursor-pointer"
+                >
+                  {t.settingsPage.clearDraftsBtn}
+                </button>
+              ) : (
+                <div
+                  role="region"
+                  aria-label={t.settingsPage.confirmRegionAria}
+                  className="flex flex-wrap items-center gap-2 rounded-xl border border-[#0B1528]/25 bg-[#0B1528]/[0.04] px-3 py-2 text-xs"
+                >
+                  <span className="font-semibold text-[#0B1528]">
+                    {t.settingsPage.confirmClearQuestion}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleResetLocal}
+                    className="rounded-lg bg-[#0B1528] px-3 py-1 font-semibold text-[#F8FAFC] hover:bg-[#047857] cursor-pointer"
+                  >
+                    {t.settingsPage.confirmClearBtn}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmingClear(false)}
+                    className="rounded-lg border border-[#0B1528]/20 bg-[#F8FAFC] px-3 py-1 font-semibold text-[#0B1528] hover:border-[#047857] cursor-pointer"
+                  >
+                    {t.settingsPage.cancelBtn}
+                  </button>
+                </div>
+              )}
 
               {isAuthenticated ? (
                 <button
@@ -189,14 +220,14 @@ export function SettingsPage() {
                   className="inline-flex min-h-[40px] items-center gap-2 rounded-xl bg-[#0B1528] px-4 py-2 text-xs font-semibold text-[#F8FAFC] transition-colors hover:bg-[#047857] cursor-pointer"
                 >
                   <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Sign Out</span>
+                  <span>{t.settingsPage.signOutBtn}</span>
                 </button>
               ) : (
                 <Link
                   to="/login"
                   className="inline-flex min-h-[40px] items-center rounded-xl bg-[#047857] px-4 py-2 text-xs font-semibold text-[#F8FAFC] transition-colors hover:bg-[#047857]/90"
                 >
-                  Sign In to Sync Across Devices
+                  {t.settingsPage.signInSyncBtn}
                 </Link>
               )}
             </div>
@@ -230,59 +261,65 @@ export function SettingsPage() {
 
             <dl className="space-y-3 text-xs">
               <div className="flex items-center justify-between border-b border-[#0B1528]/10 pb-2.5">
-                <dt className="font-medium text-[#0B1528]/75">Frontend Supabase Client</dt>
+                <dt className="font-medium text-[#0B1528]/75">
+                  {t.settingsPage.supabaseClientLabel}
+                </dt>
                 <dd>
                   <StatusBadge tone={appEnv.isSupabaseConfigured ? 'emerald' : 'dashed'}>
-                    {appEnv.isSupabaseConfigured ? 'Configured' : 'Pending'}
+                    {appEnv.isSupabaseConfigured
+                      ? t.settingsPage.configuredTag
+                      : t.settingsPage.pendingTag}
                   </StatusBadge>
                 </dd>
               </div>
 
               <div className="flex items-center justify-between border-b border-[#0B1528]/10 pb-2.5">
-                <dt className="font-medium text-[#0B1528]/75">FastAPI Backend</dt>
+                <dt className="font-medium text-[#0B1528]/75">{t.settingsPage.fastApiLabel}</dt>
                 <dd>
                   <StatusBadge
                     tone={!initialChecked ? 'dashed' : health ? 'emerald' : 'outline'}
                   >
                     {!initialChecked
-                      ? 'Checking...'
+                      ? t.settingsPage.checkingTag
                       : health
-                        ? 'Reachable'
-                        : 'Offline'}
+                        ? t.settingsPage.reachableTag
+                        : t.settingsPage.offlineTag}
                   </StatusBadge>
                 </dd>
               </div>
 
               <div className="flex items-center justify-between border-b border-[#0B1528]/10 pb-2.5">
-                <dt className="font-medium text-[#0B1528]/75">Supabase PostgreSQL</dt>
+                <dt className="font-medium text-[#0B1528]/75">{t.settingsPage.postgresLabel}</dt>
                 <dd className="font-semibold text-[#0B1528]">
-                  {health?.database_reachable ? 'Connected' : 'Pending / Unverified'}
+                  {health?.database_reachable
+                    ? t.settingsPage.connectedTag
+                    : t.settingsPage.unverifiedTag}
                 </dd>
               </div>
 
               <div className="flex items-center justify-between border-b border-[#0B1528]/10 pb-2.5">
-                <dt className="font-medium text-[#0B1528]/75">Gemini AI (Server-Side)</dt>
+                <dt className="font-medium text-[#0B1528]/75">{t.settingsPage.geminiLabel}</dt>
                 <dd className="font-semibold text-[#0B1528]">
                   {aiStatus?.gemini_configured
-                    ? `Active (${aiStatus.gemini_model})`
-                    : 'Unavailable'}
+                    ? `${t.settingsPage.activePrefix} (${aiStatus.gemini_model})`
+                    : t.settingsPage.unavailableTag}
                 </dd>
               </div>
 
               <div className="flex items-center justify-between border-b border-[#0B1528]/10 pb-2.5">
-                <dt className="font-medium text-[#0B1528]/75">Adaption AI Failover</dt>
+                <dt className="font-medium text-[#0B1528]/75">{t.settingsPage.adaptionLabel}</dt>
                 <dd className="font-semibold text-[#0B1528]">
                   {aiStatus?.adaption_configured
-                    ? `Active (${aiStatus.adaption_model})`
-                    : 'Not configured'}
+                    ? `${t.settingsPage.activePrefix} (${aiStatus.adaption_model})`
+                    : t.settingsPage.notConfiguredTag}
                 </dd>
               </div>
             </dl>
 
             <p className="text-xs leading-relaxed text-[#0B1528]/70">
-              All API credentials stay strictly server-side inside the FastAPI environment. Never expose secret keys in browser bundles.{' '}
+              {t.settingsPage.securityFootnote}{' '}
               <Link to="/privacy" className="font-semibold text-[#047857] hover:underline">
-                Review Privacy Policy →
+                {t.settingsPage.reviewPrivacyLink} →
               </Link>
             </p>
           </EditorialCard>

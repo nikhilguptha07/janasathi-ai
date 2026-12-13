@@ -625,6 +625,39 @@ export function DashboardPage() {
             </div>
           </section>
 
+          {/* Visual Preparation Pathway Showcase Anchor */}
+          <EditorialCard
+            surface="porcelain"
+            className="grid items-center gap-5 overflow-hidden p-5 sm:grid-cols-12 sm:p-6"
+          >
+            <div className="overflow-hidden rounded-xl border border-[#0B1528]/10 bg-[#F8FAFC] sm:col-span-5">
+              <img
+                src="/assets/visuals/journey-pathway.webp"
+                alt="Four-stage citizen preparation progression toward official government portals"
+                className="aspect-[16/9] w-full object-cover mix-blend-multiply"
+              />
+            </div>
+            <div className="space-y-2.5 sm:col-span-7">
+              <span className="inline-flex items-center gap-2 text-xs font-semibold text-[#047857]">
+                <span className="h-1.5 w-1.5 rounded-full bg-[#047857]" aria-hidden="true" />
+                Preparation Pathway · {completedMilestones}/{totalMilestones} Complete
+              </span>
+              <h3 className="font-display text-lg font-bold text-[#0B1528]">
+                Track every step from evaluation to portal submission
+              </h3>
+              <p className="text-xs leading-relaxed text-[#0B1528]/75">
+                Update confirmed checkpoints, review required documents, and launch verified official scholarship portals cleanly without losing progress.
+              </p>
+              <Link
+                to="/journey"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#047857] hover:underline"
+              >
+                <span>Open Interactive Journey Roadmap</span>
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
+            </div>
+          </EditorialCard>
+
           {/* Collapsible Citizen Profile Strip */}
           <EditorialCard surface="porcelain">
             <div className="flex flex-wrap items-center justify-between gap-3">

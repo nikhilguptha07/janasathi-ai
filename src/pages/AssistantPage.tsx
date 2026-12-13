@@ -43,7 +43,11 @@ function MiniIrisProcessing({ reducedMotion }: { reducedMotion: boolean }) {
 }
 import { StatusBadge } from '../components/ui/StatusBadge'
 import { useLanguage, useMotionPreference, useSession } from '../context/contextStore'
-import { fetchAssistantStatus, sendAssistantMessage } from '../services/apiClient'
+import {
+  fetchAssistantStatus,
+  fetchVerifiedSchemes,
+  sendAssistantMessage,
+} from '../services/apiClient'
 import type {
   AssistantChatResponse,
   AssistantCitation,
@@ -51,6 +55,7 @@ import type {
   AssistantStatusResponse,
   EligibilitySummarySchemeContext,
   SupportedLanguage,
+  VerifiedSchemeSummary,
 } from '../types'
 
 interface ConversationEntry {
@@ -81,23 +86,37 @@ export function AssistantPage() {
   const [input, setInput] = useState('')
   const [isLoading, setIsLoading] = useState(false)
   const [apiError, setApiError] = useState('')
+  const [lastFailedPrompt, setLastFailedPrompt] = useState('')
   const [statusInfo, setStatusInfo] = useState<AssistantStatusResponse | null>(null)
+  const [verifiedSchemes, setVerifiedSchemes] = useState<VerifiedSchemeSummary[]>([])
   const [detailsOpen, setDetailsOpen] = useState(false)
   const [includeEligibilitySummary, setIncludeEligibilitySummary] = useState(
     Boolean(latestEvaluation && latestEvaluation.results.length > 0),
   )
   const [includeAdaptionBrief, setIncludeAdaptionBrief] = useState(true)
   const messagesEndRef = useRef<HTMLDivElement | null>(null)
+  const activeRequestRef = useRef<AbortController | null>(null)
 
   useEffect(() => {
     const controller = new AbortController()
-    void fetchAssistantStatus(controller.signal).then((res) => {
-      if (!controller.signal.aborted && res.ok && res.data) {
-        setStatusInfo(res.data)
-      }
+    void Promise.all([
+      fetchAssistantStatus(controller.signal),
+      fetchVerifiedSchemes({}, controller.signal),
+    ]).then(([statusRes, schemesRes]) => {
+      if (controller.signal.aborted) return
+      if (statusRes.ok && statusRes.data) setStatusInfo(statusRes.data)
+      if (schemesRes.ok && schemesRes.data) setVerifiedSchemes(schemesRes.data.items)
     })
-    return () => controller.abort()
+    return () => {
+      controller.abort()
+      activeRequestRef.current?.abort()
+    }
   }, [])
+
+  const verifiedFocusedScheme = useMemo(
+    () => (focusedSlug ? verifiedSchemes.find((s) => s.slug === focusedSlug) ?? null : null),
+    [focusedSlug, verifiedSchemes],
+  )
 
   const anonymizedEligibilitySummary: EligibilitySummarySchemeContext[] | undefined = useMemo(() => {
     if (!includeEligibilitySummary || !latestEvaluation?.results.length) {
@@ -141,25 +160,34 @@ export function AssistantPage() {
     setConversation((prev) => [...prev, userMsg])
     setInput('')
     setApiError('')
+    setLastFailedPrompt('')
     setIsLoading(true)
+
+    activeRequestRef.current?.abort()
+    const requestController = new AbortController()
+    activeRequestRef.current = requestController
 
     const envelope = await sendAssistantMessage(
       {
         message: trimmed,
         language,
         history: recentHistory,
-        scheme_slugs: focusedSlug ? [focusedSlug] : [],
+        scheme_slugs: verifiedFocusedScheme ? [verifiedFocusedScheme.slug] : [],
         include_adaption_brief: includeAdaptionBrief,
         eligibility_summary: anonymizedEligibilitySummary,
       },
       isAuthenticated && accessToken ? accessToken : undefined,
+      requestController.signal,
     )
+
+    if (requestController.signal.aborted) return
 
     if (!envelope.ok || !envelope.data) {
       setApiError(
         envelope.error ??
           'Unable to reach FastAPI Assistant endpoint. Verify backend server connectivity.',
       )
+      setLastFailedPrompt(trimmed)
       setIsLoading(false)
       return
     }
@@ -229,13 +257,15 @@ export function AssistantPage() {
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <h1 className="font-display text-lg font-bold text-[#0B1528] sm:text-xl">
-                  AI Assistant
+                  {t.assistantPage.eyebrow}
                 </h1>
                 <StatusBadge tone="emerald">{language.toUpperCase()}</StatusBadge>
-                {focusedSlug && <StatusBadge tone="navy">{focusedSlug}</StatusBadge>}
+                {verifiedFocusedScheme && (
+                  <StatusBadge tone="navy">{verifiedFocusedScheme.title}</StatusBadge>
+                )}
               </div>
               <p className="truncate text-xs text-[#0B1528]/65">
-                Grounded in 9 verified scholarship records with clickable portal citations
+                {t.assistantPage.subtitle}
               </p>
             </div>
           </div>
@@ -257,7 +287,13 @@ export function AssistantPage() {
 
             <button
               type="button"
-              onClick={() => setConversation([])}
+              onClick={() => {
+                activeRequestRef.current?.abort()
+                setConversation([])
+                setApiError('')
+                setLastFailedPrompt('')
+                setIsLoading(false)
+              }}
               className="inline-flex h-9 items-center gap-1.5 rounded-xl border border-[#0B1528]/20 px-3 text-xs font-semibold text-[#0B1528] transition-colors hover:border-[#047857] hover:text-[#047857] cursor-pointer"
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
@@ -359,26 +395,47 @@ export function AssistantPage() {
                     isCitizen
                       ? 'max-w-[90%] bg-[#0B1528] text-[#F8FAFC] shadow-sm sm:max-w-[78%]'
                       : isWelcome
-                        ? 'w-full border border-[#0B1528]/10 bg-[#0B1528]/[0.025] text-[#0B1528]'
+                        ? 'w-full border border-[#0B1528] bg-[#0B1528] text-[#F8FAFC] shadow-sm'
                         : 'w-full border border-[#0B1528]/12 border-l-4 border-l-[#047857] bg-[#F8FAFC] text-[#0B1528] shadow-xs'
                   }`}
                 >
                   {!isCitizen && (
-                    <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[#0B1528]/10 pb-2.5">
+                    <div
+                      className={`mb-3 flex flex-wrap items-center justify-between gap-2 border-b pb-2.5 ${
+                        isWelcome ? 'border-[#F8FAFC]/15' : 'border-[#0B1528]/10'
+                      }`}
+                    >
                       <div className="flex items-center gap-2.5">
-                        {isWelcome && <IrisLogo size={22} surface="porcelain" />}
-                        <StatusBadge
-                          tone={
-                            msg.engine === 'gemini-via-fastapi' ||
-                            msg.engine === 'adaption-ai-via-fastapi'
-                              ? 'emerald'
-                              : 'navy'
-                          }
-                        >
-                          {msg.modelUsed || 'Verified Registry Grounded'}
-                        </StatusBadge>
+                        {isWelcome && <IrisLogo size={32} surface="navy" />}
+                        {isWelcome ? (
+                          <div>
+                            <p className="font-display text-base font-bold text-[#F8FAFC]">
+                              {t.assistantPage.shellTitle}
+                            </p>
+                            <p className="text-xs text-[#F8FAFC]/65">{msg.timestamp}</p>
+                          </div>
+                        ) : (
+                          <StatusBadge
+                            tone={
+                              msg.engine === 'gemini-via-fastapi' ||
+                              msg.engine === 'adaption-ai-via-fastapi'
+                                ? 'emerald'
+                                : 'navy'
+                            }
+                          >
+                            {msg.modelUsed || 'Verified Registry Grounded'}
+                          </StatusBadge>
+                        )}
                       </div>
-                      <span className="text-xs text-[#0B1528]/60">{msg.timestamp}</span>
+                      {isWelcome ? (
+                        <StatusBadge tone="emerald">
+                          {statusInfo?.gemini_configured
+                            ? statusInfo.gemini_model
+                            : 'Verified RAG'}
+                        </StatusBadge>
+                      ) : (
+                        <span className="text-xs text-[#0B1528]/60">{msg.timestamp}</span>
+                      )}
                     </div>
                   )}
 
@@ -387,7 +444,12 @@ export function AssistantPage() {
                       {msg.content}
                     </p>
                   ) : (
-                    <FormattedProse text={msg.content} className="text-[15px] leading-relaxed text-[#0B1528]/90" />
+                    <FormattedProse
+                      text={msg.content}
+                      className={`text-[15px] leading-relaxed ${
+                        isWelcome ? 'text-[#F8FAFC]/90' : 'text-[#0B1528]/90'
+                      }`}
+                    />
                   )}
 
                   {!isCitizen && msg.providerNotice && (
@@ -502,9 +564,19 @@ export function AssistantPage() {
           {apiError && (
             <div
               role="alert"
-              className="rounded-xl border border-[#0B1528] bg-[#0B1528]/[0.05] px-4 py-3 text-xs font-semibold text-[#0B1528]"
+              className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#0B1528] bg-[#0B1528]/[0.05] px-4 py-3 text-xs font-semibold text-[#0B1528]"
             >
-              {apiError}
+              <span>{apiError}</span>
+              {lastFailedPrompt && (
+                <button
+                  type="button"
+                  onClick={() => void submitPrompt(lastFailedPrompt)}
+                  className="inline-flex items-center gap-1 rounded-lg bg-[#047857] px-3 py-1.5 font-semibold text-[#F8FAFC] hover:bg-[#0B1528] cursor-pointer"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Retry question</span>
+                </button>
+              )}
             </div>
           )}
           <div ref={messagesEndRef} />

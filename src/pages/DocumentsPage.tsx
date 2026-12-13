@@ -201,6 +201,9 @@ export function DocumentsPage() {
 
   const [docStatus, setDocStatus] = useState<DocumentsStatusResponse | null>(null)
   const [schemes, setSchemes] = useState<VerifiedSchemeSummary[]>([])
+  const [schemesLoading, setSchemesLoading] = useState(true)
+  const [schemesError, setSchemesError] = useState('')
+  const [schemesReloadTick, setSchemesReloadTick] = useState(0)
   const [selectedSlug, setSelectedSlug] = useState<string>(
     () => queryScheme || savedSchemeSlugs[0] || 'central-pm-usp-csss',
   )
@@ -232,6 +235,16 @@ export function DocumentsPage() {
   }, [])
 
   useEffect(() => {
+    if (queryScheme) {
+      setSelectedSlug(queryScheme)
+      setAnalysisResult(null)
+      setReadinessOverride(null)
+      setSaveMessage('')
+      setFileError('')
+    }
+  }, [queryScheme])
+
+  useEffect(() => {
     const controller = new AbortController()
     void Promise.all([
       fetchDocumentsStatus(controller.signal),
@@ -242,13 +255,19 @@ export function DocumentsPage() {
       if (schRes.ok && schRes.data) {
         const items = schRes.data.items
         setSchemes(items)
-        if (items.length > 0 && !items.some((i) => i.slug === selectedSlug)) {
-          setSelectedSlug(items[0].slug)
+        setSchemesError('')
+        if (!queryScheme && items.length > 0) {
+          setSelectedSlug((curr) =>
+            items.some((i) => i.slug === curr) ? curr : items[0].slug,
+          )
         }
+      } else {
+        setSchemesError(t.documentsPage.schemesLoadErrorNotice)
       }
+      setSchemesLoading(false)
     })
     return () => controller.abort()
-  }, [selectedSlug])
+  }, [schemesReloadTick, queryScheme, t.documentsPage.schemesLoadErrorNotice])
 
   const persistedChecklistForScheme = useMemo(() => {
     const rec = progressRemote.find((p) => p.scheme_slug === selectedSlug)
@@ -265,6 +284,22 @@ export function DocumentsPage() {
 
   const activeReadiness = readinessOverride ?? analysisResult?.readiness ?? null
   const selectedSchemeObj = schemes.find((s) => s.slug === selectedSlug) ?? null
+  const unknownRequestedSlug =
+    !schemesLoading && !schemesError && schemes.length > 0 && !selectedSchemeObj
+  const resolvedSelectedTitle = schemesLoading
+    ? t.documentsPage.loadingSchemeLabel
+    : (selectedSchemeObj?.title ??
+      (unknownRequestedSlug
+        ? t.documentsPage.unknownSchemeTitle
+        : t.documentsPage.loadingSchemeLabel))
+
+  const handleSelectScheme = (nextSlug: string) => {
+    setSelectedSlug(nextSlug)
+    setAnalysisResult(null)
+    setReadinessOverride(null)
+    setSaveMessage('')
+    setFileError('')
+  }
 
   const stageIncomingFiles = (incoming: File[]) => {
     setFileError('')
@@ -560,6 +595,34 @@ export function DocumentsPage() {
           )}
         </div>
 
+        {schemesError && (
+          <div
+            role="alert"
+            className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#0B1528]/25 bg-[#0B1528]/[0.04] px-4 py-3 text-xs text-[#0B1528]"
+          >
+            <span className="font-semibold">{schemesError}</span>
+            <button
+              type="button"
+              onClick={() => {
+                setSchemesError('')
+                setSchemesLoading(true)
+                setSchemesReloadTick((prev) => prev + 1)
+              }}
+              className="rounded-lg bg-[#047857] px-3 py-1.5 font-semibold text-[#F8FAFC] hover:bg-[#0B1528] cursor-pointer"
+            >
+              {t.documentsPage.retrySchemesBtn}
+            </button>
+          </div>
+        )}
+
+        {unknownRequestedSlug && (
+          <PhaseNotice
+            surface="porcelain"
+            title={t.documentsPage.unknownSchemeTitle}
+            description={t.documentsPage.unknownSchemeNotice}
+          />
+        )}
+
         <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
           {/* Left Column: Large Midnight Navy Document Scanning Environment */}
           <EditorialCard surface="navy" className="h-fit space-y-5 lg:col-span-6">
@@ -573,21 +636,28 @@ export function DocumentsPage() {
               <select
                 id="doc-scheme-select"
                 value={selectedSlug}
-                onChange={(e) => {
-                  setSelectedSlug(e.target.value)
-                  setReadinessOverride(null)
-                  setSaveMessage('')
-                }}
+                onChange={(e) => handleSelectScheme(e.target.value)}
                 className="w-full rounded-xl border border-[#F8FAFC]/20 bg-[#0B1528] px-3.5 py-2.5 text-sm font-medium text-[#F8FAFC] focus:border-[#047857] focus:outline-none"
               >
                 {schemes.length === 0 ? (
-                  <option value={selectedSlug}>{selectedSlug}</option>
+                  <option value={selectedSlug}>
+                    {schemesLoading
+                      ? t.documentsPage.loadingSchemeLabel
+                      : t.documentsPage.unknownSchemeTitle}
+                  </option>
                 ) : (
-                  schemes.map((s) => (
-                    <option key={s.slug} value={s.slug}>
-                      {s.title}
-                    </option>
-                  ))
+                  <>
+                    {unknownRequestedSlug && (
+                      <option value={selectedSlug} disabled>
+                        {t.documentsPage.unknownSchemeTitle}
+                      </option>
+                    )}
+                    {schemes.map((s) => (
+                      <option key={s.slug} value={s.slug}>
+                        {s.title}
+                      </option>
+                    ))}
+                  </>
                 )}
               </select>
             </div>
@@ -639,7 +709,7 @@ export function DocumentsPage() {
                       type="button"
                       disabled={loadingSamples}
                       onClick={() => void loadSyntheticSamples()}
-                      className="rounded-xl border border-[#F8FAFC]/25 bg-[#F8FAFC]/10 px-4 py-2.5 text-xs font-semibold text-[#F8FAFC] transition-colors hover:border-[#047857] disabled:opacity-50 cursor-pointer"
+                      className="rounded-xl border border-[#047857] bg-[#047857]/20 px-4 py-2.5 text-xs font-semibold text-[#F8FAFC] transition-colors hover:bg-[#047857] disabled:opacity-50 cursor-pointer"
                     >
                       {loadingSamples ? 'Loading...' : t.documentsPage.loadSamplesBtn}
                     </button>
@@ -890,20 +960,30 @@ export function DocumentsPage() {
                 </h2>
                 <p className="text-sm leading-relaxed text-[#0B1528]/80">
                   Selected scheme:{' '}
-                  <strong className="text-[#0B1528]">
-                    {selectedSchemeObj?.title ?? selectedSlug}
-                  </strong>
-                  . Attach redacted certificates on the left (or click{' '}
+                  <strong className="text-[#0B1528]">{resolvedSelectedTitle}</strong>. Attach
+                  redacted certificates on the left (or click{' '}
                   <strong>{t.documentsPage.loadSamplesBtn}</strong>), confirm AI consent, and
                   evaluate readiness deterministically.
                 </p>
-                <Link
-                  to={`/schemes/${selectedSlug}`}
-                  className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#047857] hover:text-[#0B1528]"
-                >
-                  <span>Inspect Official Scheme Document List</span>
-                  <ArrowRight className="h-3.5 w-3.5" />
-                </Link>
+                <div className="flex flex-wrap items-center gap-4 pt-1">
+                  {stagedFiles.length === 0 && (
+                    <button
+                      type="button"
+                      disabled={loadingSamples}
+                      onClick={() => void loadSyntheticSamples()}
+                      className="rounded-xl border border-[#047857] bg-[#047857]/[0.08] px-4 py-2 text-xs font-bold text-[#047857] transition-colors hover:bg-[#047857] hover:text-[#F8FAFC] disabled:opacity-50 cursor-pointer"
+                    >
+                      {loadingSamples ? 'Loading...' : t.documentsPage.loadSamplesBtn}
+                    </button>
+                  )}
+                  <Link
+                    to={selectedSchemeObj ? `/schemes/${selectedSchemeObj.slug}` : '/schemes'}
+                    className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-[#047857] hover:text-[#0B1528]"
+                  >
+                    <span>Inspect Official Scheme Document List</span>
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </Link>
+                </div>
               </EditorialCard>
             ) : (
               <motion.div

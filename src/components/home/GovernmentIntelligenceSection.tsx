@@ -55,16 +55,16 @@ export function GovernmentIntelligenceSection() {
 
       gsap.fromTo(
         '.civic-term-node',
-        { opacity: 0, y: 14 },
+        { opacity: 0, y: 12 },
         {
           opacity: 1,
           y: 0,
-          duration: 0.45,
-          stagger: 0.05,
-          ease: 'power3.out',
+          duration: 0.36,
+          stagger: 0.035,
+          ease: 'power2.out',
           scrollTrigger: {
             trigger: section,
-            start: 'top 76%',
+            start: 'top 92%',
             once: true,
           },
         },

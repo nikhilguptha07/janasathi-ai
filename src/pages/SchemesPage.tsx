@@ -13,6 +13,12 @@ import {
   X,
 } from 'lucide-react'
 import { PageShell } from '../components/layout/PageShell'
+import {
+  extractDirectoryBenefitSource,
+  formatConciseDirectoryBenefit,
+  formatDirectorySummary,
+  formatStudentDeadline,
+} from '../components/schemes/schemeDisplay'
 import { EditorialCard } from '../components/ui/EditorialCard'
 import { MagneticButton } from '../components/ui/MagneticButton'
 import { PhaseNotice } from '../components/ui/PhaseNotice'
@@ -32,13 +38,6 @@ const CATEGORY_FILTERS = [
   'Women & Child Support',
   'Accessibility & Social Security',
 ] as const
-
-function formatSchemeDeadline(raw?: string | null): { text: string; isConfirmed: boolean } {
-  if (!raw || /varies|unknown|tbd|not confirmed|see official/i.test(raw)) {
-    return { text: 'Not confirmed', isConfirmed: false }
-  }
-  return { text: raw, isConfirmed: true }
-}
 
 export function SchemesPage() {
   const { language, t } = useLanguage()
@@ -107,7 +106,10 @@ export function SchemesPage() {
       return
     }
     const controller = new AbortController()
-    const texts = sortedSchemes.flatMap((item) => [item.summary, item.benefits_summary])
+    const texts = sortedSchemes.flatMap((item) => [
+      item.summary,
+      extractDirectoryBenefitSource(item.benefits_summary),
+    ])
     void translateWithCache(language, texts, 'scheme-explorer', controller.signal).then((res) => {
       if (controller.signal.aborted) return
       setTranslatedMap(res.map)
@@ -272,7 +274,19 @@ export function SchemesPage() {
           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
             {sortedSchemes.map((scheme) => {
               const isSaved = savedSchemeSlugs.includes(scheme.slug)
-              const deadlineInfo = formatSchemeDeadline(scheme.application_deadline)
+              const cleanBenefitSource = extractDirectoryBenefitSource(scheme.benefits_summary)
+              const benefitInfo = formatConciseDirectoryBenefit(
+                tx(cleanBenefitSource),
+                t.schemesPage.seeBenefitDetails,
+              )
+              const deadlineInfo = formatStudentDeadline(
+                scheme.application_deadline,
+                {
+                  notConfirmed: t.schemesPage.deadlineNotConfirmed,
+                  closed: t.schemesPage.deadlineClosed,
+                },
+                language,
+              )
               // Only show eligibility badge when user genuinely ran Eligibility Evaluation in this session
               const evalResult = latestEvaluation?.results.find((r) => r.slug === scheme.slug)
 
@@ -286,8 +300,9 @@ export function SchemesPage() {
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-1.5">
                         <StatusBadge tone="navy">
-                          {scheme.state_or_ut || 'Central Government'}
+                          {scheme.state_or_ut || t.schemesPage.centralIssuerFallback}
                         </StatusBadge>
+                        <StatusBadge tone="outline">{scheme.category}</StatusBadge>
                         {evalResult && (
                           <StatusBadge
                             tone={
@@ -317,6 +332,7 @@ export function SchemesPage() {
 
                       <button
                         type="button"
+                        aria-pressed={isSaved}
                         onClick={() => void toggleSavedScheme(scheme.slug, scheme.id)}
                         aria-label={isSaved ? `Remove ${scheme.title} from saved schemes` : `Save ${scheme.title}`}
                         className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border transition-all duration-150 active:scale-95 cursor-pointer ${
@@ -330,26 +346,26 @@ export function SchemesPage() {
                     </div>
 
                     <div>
-                      <p className="text-xs font-medium text-[#0B1528]/60 line-clamp-1">
+                      <p className="text-xs font-medium text-[#0B1528]/65 break-words">
                         {scheme.ministry_name}
                       </p>
-                      <h2 className="mt-1.5 font-display text-lg font-bold leading-snug text-[#0B1528] sm:text-xl">
+                      <h2 className="mt-1.5 font-display text-lg font-bold leading-snug text-[#0B1528] break-words sm:text-xl">
                         <Link to={`/schemes/${scheme.slug}`} className="hover:text-[#047857]">
                           {scheme.title}
                         </Link>
                       </h2>
                     </div>
 
-                    <p className="text-sm leading-relaxed text-[#0B1528]/75 line-clamp-2">
-                      {tx(scheme.summary)}
+                    <p className="text-sm leading-relaxed text-[#0B1528]/75">
+                      {tx(formatDirectorySummary(scheme.summary))}
                     </p>
 
-                    <div className="rounded-xl bg-[#047857]/[0.06] p-4">
+                    <div className="rounded-xl border border-[#047857]/18 bg-[#047857]/[0.055] p-4">
                       <p className="text-xs font-semibold text-[#047857]">
                         {t.schemesPage.benefitsLabel}
                       </p>
-                      <p className="mt-1 text-sm font-bold leading-snug text-[#0B1528] line-clamp-2">
-                        {tx(scheme.benefits_summary)}
+                      <p className="mt-1 text-sm font-bold leading-relaxed text-[#0B1528] break-words">
+                        {benefitInfo.text}
                       </p>
                     </div>
                   </div>
@@ -358,12 +374,16 @@ export function SchemesPage() {
                     <div className="flex items-start justify-between gap-3 text-xs text-[#0B1528]/75">
                       <span className="inline-flex shrink-0 items-center gap-1.5 font-medium">
                         <Calendar className="h-4 w-4 text-[#047857]" aria-hidden="true" />
-                        <span>{t.schemesPage.deadlineLabel}</span>
+                        <span>{t.schemesPage.studentDeadlineLabel}</span>
                       </span>
                       <span
-                        title={deadlineInfo.text}
-                        className={`line-clamp-2 text-right ${
-                          deadlineInfo.isConfirmed ? 'font-semibold text-[#0B1528]' : 'text-[#0B1528]/65'
+                        title={scheme.application_deadline ?? deadlineInfo.text}
+                        className={`text-right break-words ${
+                          deadlineInfo.status === 'open'
+                            ? 'font-semibold text-[#0B1528]'
+                            : deadlineInfo.status === 'closed'
+                              ? 'font-semibold text-[#991B1B]'
+                              : 'font-medium text-[#92400E]'
                         }`}
                       >
                         {deadlineInfo.text}

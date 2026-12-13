@@ -920,17 +920,25 @@ export function EligibilityPage() {
                 </p>
                 <div className="grid grid-cols-1 gap-3 border-t border-[#0B1528]/15 pt-4 sm:grid-cols-3">
                   <div className="rounded-xl border border-[#047857]/35 bg-[#047857]/[0.04] p-3.5 text-xs">
-                    <StatusBadge tone="emerald">Satisfied</StatusBadge>
+                    <StatusBadge tone="emerald">{t.eligibilityPage.statusSatisfied}</StatusBadge>
                     <p className="mt-2 text-[#0B1528]/80">Input meets official criterion cutoff.</p>
                   </div>
                   <div className="rounded-xl border border-dashed border-[#0B1528]/40 bg-[#F8FAFC] p-3.5 text-xs">
-                    <StatusBadge tone="dashed">Info Needed</StatusBadge>
+                    <StatusBadge tone="dashed">{t.eligibilityPage.statusMissingInfo}</StatusBadge>
                     <p className="mt-2 text-[#0B1528]/80">Skipped / omitted fields are never guessed.</p>
                   </div>
                   <div className="rounded-xl border border-[#0B1528]/25 bg-[#F8FAFC] p-3.5 text-xs">
-                    <StatusBadge tone="navy">Not Satisfied</StatusBadge>
+                    <StatusBadge tone="navy">{t.eligibilityPage.statusNotSatisfied}</StatusBadge>
                     <p className="mt-2 text-[#0B1528]/80">Outside mandatory scheme boundaries.</p>
                   </div>
+                </div>
+                <div className="rounded-xl border border-[#0B1528]/12 bg-[#0B1528]/[0.03] p-4">
+                  <p className="text-xs font-bold text-[#0B1528]">
+                    {t.eligibilityPage.missingWhyTitle}
+                  </p>
+                  <p className="mt-1 text-xs leading-relaxed text-[#0B1528]/75">
+                    {t.eligibilityPage.missingWhyBody}
+                  </p>
                 </div>
               </EditorialCard>
             ) : !response.supabase_configured || response.total_evaluated === 0 ? (
