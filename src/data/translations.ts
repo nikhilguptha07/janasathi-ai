@@ -238,14 +238,16 @@ export interface TranslationBundle {
   }
   auth: {
     skipAnimation: string
+    backToHome: string
+    gatewayHeadlineLead: string
+    gatewayHeadlineAccent: string
+    gatewaySub: string
     loginBadge: string
     loginHeading: string
     loginSubtitle: string
     registerBadge: string
     registerHeading: string
     registerSubtitle: string
-    sculptureTagline: string
-    sculptureSub: string
     fullNameLabel: string
     fullNamePlaceholder: string
     stateLabel: string
@@ -268,6 +270,7 @@ export interface TranslationBundle {
     guestBtn: string
     privacyNoteLogin: string
     privacyNoteRegister: string
+    privacyPolicyLink: string
     supabaseMissingTitle: string
     supabaseMissingLogin: string
     supabaseMissingRegister: string
@@ -534,15 +537,17 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationBundle> = {
       signInToSaveHint: 'Guest mode: Sign in on /login if you want to sync checklist progress to your cloud Dashboard.',
     },
     auth: {
-      skipAnimation: 'Skip Animation',
-      loginBadge: 'Citizen Portal',
-      loginHeading: 'Citizen Login',
-      loginSubtitle: 'Sign in with your Supabase verified citizen account to open your private readiness workspace.',
-      registerBadge: 'Create Account',
-      registerHeading: 'Citizen Registration',
-      registerSubtitle: 'Create your private workspace with Supabase email verification and Row-Level Security.',
-      sculptureTagline: 'From Complexity to Clarity.',
-      sculptureSub: 'Verified Central & Andhra Pradesh scholarship guidance, transparent eligibility, and zero-PII document readiness.',
+      skipAnimation: 'Skip',
+      backToHome: 'Back to Home',
+      gatewayHeadlineLead: 'Every opportunity',
+      gatewayHeadlineAccent: 'begins with access.',
+      gatewaySub: 'Discover opportunities, understand your eligibility and prepare with confidence.',
+      loginBadge: 'Citizen Access',
+      loginHeading: 'Welcome back.',
+      loginSubtitle: 'Continue your scholarship journey.',
+      registerBadge: 'New Citizen Account',
+      registerHeading: 'Create your account.',
+      registerSubtitle: 'Save eligible schemes and track your preparation privately.',
       fullNameLabel: 'Full Name',
       fullNamePlaceholder: 'e.g., Sai Kiran',
       stateLabel: 'State / Union Territory (optional)',
@@ -558,16 +563,17 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationBundle> = {
       signingInBtn: 'Signing In...',
       createAccountBtn: 'Create Account',
       creatingAccountBtn: 'Creating Account...',
-      newCitizenPrompt: 'New citizen?',
+      newCitizenPrompt: 'New to JANASATHI AI?',
       createAccountLink: 'Create an account',
-      existingCitizenPrompt: 'Already registered?',
+      existingCitizenPrompt: 'Already have an account?',
       signInLink: 'Sign In',
       guestBtn: 'Browse Schemes as Guest',
-      privacyNoteLogin: 'Protected by Row-Level Security (RLS). Your saved schemes and checklists belong exclusively to your account.',
-      privacyNoteRegister: 'JANASATHI AI never asks for Aadhaar numbers, PAN cards, or bank passwords during registration.',
-      supabaseMissingTitle: 'Supabase Configuration Missing',
-      supabaseMissingLogin: 'Set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY locally to sign in with Supabase Auth.',
-      supabaseMissingRegister: 'Configure VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY locally to register citizen accounts.',
+      privacyNoteLogin: 'Your saved scholarships and checklists stay private to your account.',
+      privacyNoteRegister: 'We never ask for Aadhaar numbers, PAN cards, or banking passwords.',
+      privacyPolicyLink: 'Privacy Policy',
+      supabaseMissingTitle: 'Authentication Configuration Missing',
+      supabaseMissingLogin: 'Set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY locally to enable account sign-in.',
+      supabaseMissingRegister: 'Configure VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY locally to register accounts.',
     },
   },
   te: {
@@ -828,15 +834,17 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationBundle> = {
       signInToSaveHint: 'అతిథి మోడ్: చెక్‌లిస్ట్‌ను క్లౌడ్‌లో సేవ్ చేయడానికి /login ద్వారా లాగిన్ అవ్వండి.',
     },
     auth: {
-      skipAnimation: 'యానిమేషన్ దాటవేయండి',
-      loginBadge: 'పౌర పోర్టల్',
-      loginHeading: 'పౌర లాగిన్ (Citizen Login)',
-      loginSubtitle: 'మీ వ్యక్తిగత వర్క్‌స్పేస్‌ను తెరవడానికి మీ Supabase ధృవీకరించబడిన ఖాతాతో సైన్ ఇన్ చేయండి.',
-      registerBadge: 'ఖాతా సృష్టించండి',
-      registerHeading: 'పౌర నమోదు',
-      registerSubtitle: 'Supabase ఇమెయిల్ నిర్ధారణ మరియు RLS భద్రతతో మీ వ్యక్తిగత వర్క్‌స్పేస్‌ను సృష్టించండి.',
-      sculptureTagline: 'సంక్లిష్టత నుండి స్పష్టత వైపు.',
-      sculptureSub: 'ధృవీకరించబడిన కేంద్ర & ఆంధ్రప్రదేశ్ ఉపకారవేతన మార్గదర్శకత్వం మరియు సురక్షిత పత్రాల సంసిద్ధత.',
+      skipAnimation: 'దాటవేయండి',
+      backToHome: 'హోమ్‌కు వెళ్ళండి',
+      gatewayHeadlineLead: 'ప్రతి అవకాశం',
+      gatewayHeadlineAccent: 'ప్రవేశంతో మొదలవుతుంది.',
+      gatewaySub: 'అవకాశాలను కనుగొనండి, మీ అర్హతను అర్థం చేసుకోండి మరియు నమ్మకంతో సిద్ధం అవ్వండి.',
+      loginBadge: 'పౌర ప్రవేశం',
+      loginHeading: 'తిరిగి స్వాగతం.',
+      loginSubtitle: 'మీ స్కాలర్‌షిప్ ప్రయాణాన్ని కొనసాగించండి.',
+      registerBadge: 'కొత్త ఖాతా',
+      registerHeading: 'మీ ఖాతాను సృష్టించండి.',
+      registerSubtitle: 'అర్హమైన పథకాలను సేవ్ చేసి మీ తయారీని వ్యక్తిగతంగా ట్రాక్ చేయండి.',
       fullNameLabel: 'పూర్తి పేరు',
       fullNamePlaceholder: 'ఉదా: సాయి కిరణ్',
       stateLabel: 'రాష్ట్రం / కేంద్రపాలిత ప్రాంతం (ఐచ్ఛికం)',
@@ -849,19 +857,20 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationBundle> = {
       showPasswordAria: 'పాస్‌వర్డ్ చూపించు',
       hidePasswordAria: 'పాస్‌వర్డ్ దాచు',
       signInBtn: 'సైన్ ఇన్ చేయండి',
-      signingInBtn: 'లాగిన్ అవుతోంది...',
+      signingInBtn: 'సైన్ ఇన్ అవుతోంది...',
       createAccountBtn: 'ఖాతా సృష్టించండి',
       creatingAccountBtn: 'ఖాతా సృష్టిస్తోంది...',
-      newCitizenPrompt: 'కొత్త వినియోగదారా?',
+      newCitizenPrompt: 'కొత్తగా వచ్చారా?',
       createAccountLink: 'కొత్త ఖాతా తెరవండి',
       existingCitizenPrompt: 'ఇప్పటికే ఖాతా ఉందా?',
       signInLink: 'సైన్ ఇన్ చేయండి',
       guestBtn: 'అతిథిగా పథకాలు చూడండి',
-      privacyNoteLogin: 'Row-Level Security (RLS) ద్వారా సురక్షితం. మీ సేవ్ చేసిన పథకాలు మరియు చెక్‌లిస్ట్‌లు మీ ఖాతాకే ప్రత్యేకం.',
-      privacyNoteRegister: 'నమోదు సమయంలో JANASATHI AI ఎప్పుడూ ఆధార్, PAN లేదా బ్యాంక్ పాస్‌వర్డ్‌లను అడగదు.',
-      supabaseMissingTitle: 'Supabase సెటప్ లేదు',
-      supabaseMissingLogin: 'లాగిన్ అవ్వడానికి VITE_SUPABASE_URL మరియు VITE_SUPABASE_PUBLISHABLE_KEY సెట్ చేయండి.',
-      supabaseMissingRegister: 'ఖాతా నమోదు చేయడానికి VITE_SUPABASE_URL మరియు VITE_SUPABASE_PUBLISHABLE_KEY సెట్ చేయండి.',
+      privacyNoteLogin: 'మీ సేవ్ చేసిన పథకాలు మరియు చెక్‌లిస్ట్‌లు మీ ఖాతాకే ప్రత్యేకంగా భద్రంగా ఉంటాయి.',
+      privacyNoteRegister: 'మేము ఎప్పుడూ ఆధార్, PAN లేదా బ్యాంక్ పాస్‌వర్డ్‌లను అడగము.',
+      privacyPolicyLink: 'గోప్యతా విధానం',
+      supabaseMissingTitle: 'సైన్-ఇన్ సెటప్ లేదు',
+      supabaseMissingLogin: 'ఖాతా సైన్ ఇన్ కోసం VITE_SUPABASE_URL మరియు VITE_SUPABASE_PUBLISHABLE_KEY సెట్ చేయండి.',
+      supabaseMissingRegister: 'ఖాతా నమోదు కోసం VITE_SUPABASE_URL మరియు VITE_SUPABASE_PUBLISHABLE_KEY సెట్ చేయండి.',
     },
   },
   hi: {
@@ -1122,15 +1131,17 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationBundle> = {
       signInToSaveHint: 'अतिथि मोड: चेकलिस्ट को क्लाउड में सहेजने के लिए /login पर साइन इन करें।',
     },
     auth: {
-      skipAnimation: 'एनीमेशन छोड़ें',
-      loginBadge: 'नागरिक पोर्टल',
-      loginHeading: 'नागरिक लॉगिन (Citizen Login)',
-      loginSubtitle: 'अपने निजी कार्यक्षेत्र को खोलने के लिए अपने सत्यापित Supabase खाते से साइन इन करें।',
-      registerBadge: 'खाता बनाएँ',
-      registerHeading: 'नागरिक पंजीकरण',
-      registerSubtitle: 'Supabase ईमेल सत्यापन और Row-Level Security के साथ अपना निजी कार्यक्षेत्र बनाएँ।',
-      sculptureTagline: 'जटिलता से स्पष्टता की ओर।',
-      sculptureSub: 'सत्यापित केंद्र एवं आंध्र प्रदेश छात्रवृत्ति मार्गदर्शन और गोपनीयता-सुरक्षित दस्तावेज़ तैयारी।',
+      skipAnimation: 'छोड़ें',
+      backToHome: 'होम पर वापस',
+      gatewayHeadlineLead: 'हर अवसर की शुरुआत',
+      gatewayHeadlineAccent: 'सही पहुँच से होती है।',
+      gatewaySub: 'अवसर खोजें, अपनी पात्रता समझें और आत्मविश्वास के साथ तैयारी करें।',
+      loginBadge: 'नागरिक प्रवेश',
+      loginHeading: 'वापसी पर स्वागत है।',
+      loginSubtitle: 'अपनी छात्रवृत्ति यात्रा जारी रखें।',
+      registerBadge: 'नया खाता',
+      registerHeading: 'अपना खाता बनाएँ।',
+      registerSubtitle: 'पात्र योजनाएँ सहेजें और अपनी तैयारी को निजी रूप से ट्रैक करें।',
       fullNameLabel: 'पूरा नाम',
       fullNamePlaceholder: 'उदा: साई किरण',
       stateLabel: 'राज्य / केंद्र शासित प्रदेश (वैकल्पिक)',
@@ -1146,16 +1157,17 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationBundle> = {
       signingInBtn: 'साइन इन हो रहा है...',
       createAccountBtn: 'खाता बनाएँ',
       creatingAccountBtn: 'खाता बनाया जा रहा है...',
-      newCitizenPrompt: 'नए नागरिक हैं?',
+      newCitizenPrompt: 'JANASATHI AI पर नए हैं?',
       createAccountLink: 'नया खाता बनाएँ',
-      existingCitizenPrompt: 'पहले से पंजीकृत हैं?',
+      existingCitizenPrompt: 'पहले से खाता है?',
       signInLink: 'साइन इन करें',
       guestBtn: 'अतिथि के रूप में योजनाएँ देखें',
-      privacyNoteLogin: 'Row-Level Security (RLS) द्वारा सुरक्षित। आपकी सहेजी गई योजनाएँ और चेकलिस्ट केवल आपके खाते तक सीमित हैं।',
-      privacyNoteRegister: 'पंजीकरण के दौरान JANASATHI AI कभी भी आधार, PAN या बैंक पासवर्ड नहीं माँगता।',
-      supabaseMissingTitle: 'Supabase कॉन्फ़िगरेशन अनुपस्थित',
-      supabaseMissingLogin: 'साइन इन करने के लिए VITE_SUPABASE_URL और VITE_SUPABASE_PUBLISHABLE_KEY सेट करें।',
-      supabaseMissingRegister: 'खाता बनाने के लिए VITE_SUPABASE_URL और VITE_SUPABASE_PUBLISHABLE_KEY कॉन्फ़िगर करें।',
+      privacyNoteLogin: 'आपकी सहेजी गई छात्रवृत्तियाँ और चेकलिस्ट केवल आपके खाते तक निजी रहती हैं।',
+      privacyNoteRegister: 'हम कभी भी आधार नंबर, पैन कार्ड या बैंक पासवर्ड नहीं माँगते।',
+      privacyPolicyLink: 'गोपनीयता नीति',
+      supabaseMissingTitle: 'प्रमाणीकरण सेटअप अनुपस्थित',
+      supabaseMissingLogin: 'साइन इन सक्षम करने के लिए VITE_SUPABASE_URL और VITE_SUPABASE_PUBLISHABLE_KEY सेट करें।',
+      supabaseMissingRegister: 'खाता पंजीकरण के लिए VITE_SUPABASE_URL और VITE_SUPABASE_PUBLISHABLE_KEY कॉन्फ़िगर करें।',
     },
   },
 }

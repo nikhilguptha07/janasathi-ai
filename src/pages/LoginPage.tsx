@@ -1,6 +1,12 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { ArrowRight, Eye, EyeOff, ShieldCheck, UserCheck } from 'lucide-react'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { Loader2, UserCheck } from 'lucide-react'
+import {
+  AuthErrorAlert,
+  AuthFormFooter,
+  AuthPasswordField,
+  AuthTextField,
+} from '../components/auth/AuthFieldControls'
 import { MagneticButton } from '../components/ui/MagneticButton'
 import { PhaseNotice } from '../components/ui/PhaseNotice'
 import { useLanguage, useSession } from '../context/contextStore'
@@ -9,9 +15,6 @@ import { signInCitizen, supabaseBoundary } from '../services/supabaseClient'
 interface LoginLocationState {
   from?: string
 }
-
-const INPUT_CLASS =
-  'w-full min-h-[48px] rounded-xl border border-[#0B1528]/20 bg-[#F8FAFC] px-4 py-3 text-base text-[#0B1528] placeholder:text-[#0B1528]/45 transition-all focus:border-[#047857] focus:ring-2 focus:ring-[#047857]/20 focus:outline-none'
 
 function formatAuthMessage(raw: string): string {
   const lower = raw.toLowerCase()
@@ -25,7 +28,7 @@ function formatAuthMessage(raw: string): string {
     return 'Authentication rate limit reached. Wait a moment before retrying.'
   }
   if (lower.includes('fetch') || lower.includes('network')) {
-    return 'Network connection error while contacting Supabase authentication. Check internet connectivity and retry.'
+    return 'Network connection error while verifying your account. Check connectivity and retry.'
   }
   return raw
 }
@@ -33,7 +36,7 @@ function formatAuthMessage(raw: string): string {
 export function LoginPage() {
   const location = useLocation()
   const navigate = useNavigate()
-  const { t } = useLanguage()
+  const { language, t } = useLanguage()
   const { startLocalGuestSession } = useSession()
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -43,6 +46,7 @@ export function LoginPage() {
 
   const state = location.state as LoginLocationState | null
   const redirectTarget = state?.from && state.from !== '/login' ? state.from : '/dashboard'
+  const isIndic = language === 'te' || language === 'hi'
 
   useEffect(() => {
     const id = window.setTimeout(() => {
@@ -77,16 +81,29 @@ export function LoginPage() {
     navigate('/schemes')
   }
 
+  const emailInvalid = Boolean(errorMsg && !email.trim())
+  const passwordInvalid = Boolean(errorMsg && !password)
+
   return (
     <>
-      {/* Form Heading & Notices */}
-      <div className="mt-6 space-y-1.5 text-center">
-        <h1 className="font-display text-2xl font-bold tracking-tight text-[#0B1528] sm:text-[28px]">
+      <div className="space-y-1.5">
+        <p className="inline-flex items-center gap-2 text-[11px] font-bold uppercase tracking-[0.14em] text-[#047857]">
+          <span className="h-1.5 w-1.5 rounded-full bg-[#047857]" aria-hidden="true" />
+          <span>{t.auth.loginBadge}</span>
+        </p>
+        <h1
+          className={`font-bold tracking-tight text-[#0B1528] ${
+            isIndic
+              ? 'font-display text-2xl sm:text-3xl'
+              : 'font-editorial text-3xl sm:text-[38px] leading-[1.08]'
+          }`}
+        >
           {t.auth.loginHeading}
         </h1>
-        <p className="text-sm leading-relaxed text-[#0B1528]/65">{t.auth.loginSubtitle}</p>
+        <p className="text-sm leading-relaxed text-[#0B1528]/68">{t.auth.loginSubtitle}</p>
+
         {!supabaseBoundary.isConfigured && (
-          <div className="pt-2 text-left">
+          <div className="pt-2">
             <PhaseNotice tone="warning" title={t.auth.supabaseMissingTitle}>
               {t.auth.supabaseMissingLogin}
             </PhaseNotice>
@@ -94,110 +111,61 @@ export function LoginPage() {
         )}
       </div>
 
-      {/* Step 5, 6, 7: Email Input, Password Control & Emerald Primary CTA */}
-      <form onSubmit={handleSubmit} noValidate className="mt-5 space-y-4">
-        <div data-genesis-step="fields">
-          <label htmlFor="login-email" className="block text-sm font-semibold text-[#0B1528]">
-            {t.auth.emailLabel}
-          </label>
-          <input
-            id="login-email"
-            type="email"
-            required
-            autoComplete="email"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            placeholder={t.auth.emailPlaceholder}
-            className={`mt-1.5 ${INPUT_CLASS}`}
-          />
-        </div>
+      <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-4">
+        <AuthTextField
+          id="login-email"
+          label={t.auth.emailLabel}
+          type="email"
+          value={email}
+          onChange={setEmail}
+          placeholder={t.auth.emailPlaceholder}
+          autoComplete="email"
+          required
+          invalid={emailInvalid}
+        />
 
-        <div data-genesis-step="password" className="space-y-4">
-          <div>
-            <label htmlFor="login-password" className="block text-sm font-semibold text-[#0B1528]">
-              {t.auth.passwordLabel}
-            </label>
-            <div className="relative mt-1.5">
-              <input
-                id="login-password"
-                type={showPassword ? 'text' : 'password'}
-                required
-                autoComplete="current-password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder={t.auth.passwordPlaceholder}
-                className={`${INPUT_CLASS} pr-11`}
-              />
-              <button
-                type="button"
-                onClick={() => setShowPassword((prev) => !prev)}
-                aria-label={showPassword ? t.auth.hidePasswordAria : t.auth.showPasswordAria}
-                className="absolute right-3 top-1/2 inline-flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-lg text-[#0B1528]/60 hover:bg-[#0B1528]/10 hover:text-[#0B1528] cursor-pointer"
-              >
-                {showPassword ? (
-                  <EyeOff className="h-4 w-4" aria-hidden="true" />
-                ) : (
-                  <Eye className="h-4 w-4" aria-hidden="true" />
-                )}
-              </button>
-            </div>
-          </div>
+        <AuthPasswordField
+          id="login-password"
+          label={t.auth.passwordLabel}
+          value={password}
+          onChange={setPassword}
+          placeholder={t.auth.passwordPlaceholder}
+          autoComplete="current-password"
+          showPassword={showPassword}
+          onTogglePassword={() => setShowPassword((prev) => !prev)}
+          showAriaLabel={t.auth.showPasswordAria}
+          hideAriaLabel={t.auth.hidePasswordAria}
+          invalid={passwordInvalid}
+        />
 
-          {errorMsg && (
-            <div
-              role="alert"
-              className="rounded-xl border border-[#0B1528] bg-[#0B1528]/[0.05] px-4 py-3 text-xs font-semibold text-[#0B1528]"
-            >
-              {errorMsg}
-            </div>
-          )}
-        </div>
+        <AuthErrorAlert message={errorMsg} />
 
-        <div data-genesis-step="cta" className="pt-1">
+        <div className="pt-1">
           <MagneticButton
             type="submit"
             variant="primary"
             disabled={submitting}
-            className="w-full gap-2 py-3 text-sm"
+            className="w-full min-h-[46px] gap-2 py-2.5 text-sm"
           >
-            <UserCheck className="h-4 w-4" aria-hidden="true" />
+            {submitting ? (
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+            ) : (
+              <UserCheck className="h-4 w-4" aria-hidden="true" />
+            )}
             <span>{submitting ? t.auth.signingInBtn : t.auth.signInBtn}</span>
           </MagneticButton>
         </div>
       </form>
 
-      {/* Registration Switch, Guest Exploration & Privacy Note */}
-      <div className="mt-6 space-y-4">
-        <p className="text-center text-xs text-[#0B1528]/75">
-          {t.auth.newCitizenPrompt}{' '}
-          <Link
-            to="/register"
-            className="font-semibold text-[#047857] underline-offset-4 hover:underline"
-          >
-            {t.auth.createAccountLink}
-          </Link>
-        </p>
-
-        <div className="relative flex items-center py-0.5" aria-hidden="true">
-          <div className="flex-grow border-t border-[#0B1528]/12" />
-          <span className="mx-3 shrink-0 text-xs text-[#0B1528]/45">or</span>
-          <div className="flex-grow border-t border-[#0B1528]/12" />
-        </div>
-
-        <button
-          type="button"
-          onClick={handleGuestExplore}
-          className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl border border-[#0B1528]/18 bg-[#F8FAFC] px-4 py-2.5 text-xs font-semibold text-[#0B1528] transition-colors hover:border-[#047857] hover:bg-[#047857]/[0.05] hover:text-[#047857] cursor-pointer"
-        >
-          <span>{t.auth.guestBtn}</span>
-          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-        </button>
-
-        <div className="flex items-start gap-2 rounded-xl border border-[#0B1528]/10 bg-[#0B1528]/[0.025] px-3.5 py-2.5 text-xs text-[#0B1528]/70">
-          <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#047857]" aria-hidden="true" />
-          <span>{t.auth.privacyNoteLogin}</span>
-        </div>
-      </div>
+      <AuthFormFooter
+        promptText={t.auth.newCitizenPrompt}
+        switchLinkText={t.auth.createAccountLink}
+        switchTo="/register"
+        guestLabel={t.auth.guestBtn}
+        onGuestExplore={handleGuestExplore}
+        privacyNote={t.auth.privacyNoteLogin}
+        privacyPolicyLabel={t.auth.privacyPolicyLink}
+      />
     </>
   )
 }

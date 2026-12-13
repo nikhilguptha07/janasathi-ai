@@ -81,13 +81,15 @@ export function App() {
               <IrisTransitionProvider>
                 <Suspense fallback={<RouteLoadingFallback />}>
                 <Routes>
+                  {/* Dedicated Full-Screen Architectural Authentication Gateway (No Public Navbar/Footer) */}
+                  <Route element={<IrisGenesisRouteLayout />}>
+                    <Route path="/login" element={<LoginPage />} />
+                    <Route path="/register" element={<RegisterPage />} />
+                  </Route>
+
                   {/* Public Editorial Pages (Horizontal Navbar) */}
                   <Route element={<MainLayout />}>
                     <Route path="/" element={<HomePage />} />
-                    <Route element={<IrisGenesisRouteLayout />}>
-                      <Route path="/login" element={<LoginPage />} />
-                      <Route path="/register" element={<RegisterPage />} />
-                    </Route>
                     <Route path="/privacy" element={<PrivacyPage />} />
                     <Route path="/about" element={<AboutPage />} />
                     <Route path="*" element={<NotFoundPage />} />
