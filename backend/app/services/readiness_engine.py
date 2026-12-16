@@ -37,9 +37,17 @@ _DOC_CODE_REQUIREMENTS: dict[str, tuple[tuple[DocumentCategory, ...], bool]] = {
     'MARKS_FEE': (('academic_marksheet', 'fee_receipt'), False),
     'ADMISSION_FEE': (('admission_letter', 'fee_receipt'), False),
     'DISABILITY_CERT': (('disability_certificate',), False),
+    'UDID_DISABILITY_CERT': (('disability_certificate',), False),
     'BANK_ADMISSION': (('admission_letter',), False),
+    'QHEI_ADMISSION_FEE': (('admission_letter', 'fee_receipt'), False),
+    'GATE_CEED_GPAT_SCORECARD': (('academic_marksheet',), False),
+    'INSPIRE_RANK_ENDORSEMENT': (('academic_marksheet', 'bonafide_certificate'), False),
+    'ST_CASTE_CERT': (('caste_certificate',), False),
+    'PHD_ENROLLMENT_DEGREE': (('bonafide_certificate', 'academic_marksheet'), False),
+    'OVERSEAS_OFFER_PROFICIENCY': (('admission_letter', 'academic_marksheet'), False),
+    'RICE_CARD_SCHOOL_BONAFIDE': (('bonafide_certificate',), True),
     'BANK_CAT': (('caste_certificate',), True),
-    # Sensitive personal IDs / bank passbooks / declarations: confirm possession manually without uploading
+    # Sensitive personal IDs / bank passbooks / legal affidavits: confirm possession manually without uploading
     'AADHAAR': ((), True),
     'NSP_OTR_AADHAAR': ((), True),
     'BANK_PASSBOOK': ((), True),
@@ -47,6 +55,8 @@ _DOC_CODE_REQUIREMENTS: dict[str, tuple[tuple[DocumentCategory, ...], bool]] = {
     'BANK_PHOTO': ((), True),
     'TC_DECL': ((), True),
     'PARENTS_DECL': ((), True),
+    'SWANATH_STATUS_PROOF': ((), True),
+    'SINGLE_GIRL_AFFIDAVIT': ((), True),
 }
 
 _LANGUAGE_LABELS: dict[SupportedLanguage, str] = {

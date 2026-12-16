@@ -471,6 +471,45 @@ def evaluate_single_rule(
             source_url=source_url,
         )
 
+    if scheme_slug == 'central-dst-inspire-she' and rule_key == 'education_level':
+        raw_lvl = req.education_level.strip().lower() if req.education_level else ''
+        if raw_lvl:
+            provided_str = _format_provided_value('education_level', req.education_level)
+            basic_science_eligible_levels = {'ug_year1', 'ug', 'ug_final', 'pg'}
+            matched = raw_lvl in basic_science_eligible_levels
+            return EvaluatedRuleResult(
+                rule_key=rule_key,
+                rule_label=rule_label,
+                criterion_group=group,
+                status='satisfied' if matched else 'not_satisfied',
+                expected='B.Sc. / B.S. / Integrated M.Sc. in Basic & Natural Sciences (B.Tech/MBBS excluded)',
+                provided=provided_str,
+                explanation=(
+                    f'Satisfied (course stage only): "{provided_str}" can cover B.Sc./B.S./Int-M.Sc.; '
+                    'confirm your enrolled subjects fall under Basic & Natural Sciences (professional B.Tech/MBBS excluded).'
+                    if matched
+                    else f'Not satisfied: "{provided_str}" does not qualify for INSPIRE-SHE. Only B.Sc., B.S., or Integrated M.Sc. programs in Basic & Natural Sciences qualify (engineering/diploma/school/Ph.D. tracks excluded).'
+                ),
+                official_source_name=source_name,
+                official_source_url=source_url,
+                is_mandatory=is_mandatory,
+            )
+
+    if operator == 'text':
+        provided_str = _format_provided_value(rule_key, _extract_input_value(req, rule_key)) or None
+        return EvaluatedRuleResult(
+            rule_key=rule_key,
+            rule_label=rule_label,
+            criterion_group=group,
+            status='additional_information_required',
+            expected=rule_desc or rule_value,
+            provided=provided_str,
+            explanation=f'Manual / official verification required: {rule_desc or rule_value}',
+            official_source_name=source_name,
+            official_source_url=source_url,
+            is_mandatory=is_mandatory,
+        )
+
     raw_input = _extract_input_value(req, rule_key)
 
     if raw_input is None:

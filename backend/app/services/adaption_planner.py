@@ -98,6 +98,18 @@ _FIELD_LABELS: dict[str, str] = {
     'ap_no_income_tax_payee': 'AP Household Income Tax Payee Check',
     'ap_only_child_or_eligible_family_norm': 'AP Family Norm Declaration',
     'ap_single_girl_child': 'Single Girl Child Declaration',
+    'gate_gpat_ceed_qualified': 'Valid GATE / GPAT / CEED Score at Admission',
+    'single_girl_child': 'Single Girl Child (No Brothers) Declaration',
+    'swanath_eligible_category': 'Swanath Humanitarian Eligibility Status',
+    'top_class_notified_institute': 'Notified Premier / Top Class Institution Check',
+    'pm_vidyalaxmi_qhei_merit': 'Notified QHEI Merit Admission Check',
+    'inspire_merit_pathway': 'Basic & Natural Sciences Merit Endorsement',
+    'overseas_university_admission': 'Ranked Overseas University Offer & Test Scores',
+    'ap_household_rice_card_units': 'AP Rice Card & Electricity (<300 Units) Check',
+    'ugc_non_professional_pg_track': 'UGC Non-Professional PG Track Verification',
+    'ugc_sjsgc_age_and_research_track': 'SJSGC Ph.D. Cycle & Age Limit Verification',
+    'udid_portal_consent': 'UDID Card & Portal Consent (swavlambancard.gov.in)',
+    'recognized_school_enrollment': 'Recognized Govt / Board School Verification',
 }
 
 _ROUTE_LABELS: dict[str, dict[SupportedLanguage, str]] = {

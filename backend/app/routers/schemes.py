@@ -1,4 +1,6 @@
+from datetime import datetime, timezone
 import re
+from typing import Any, Literal
 from fastapi import APIRouter, Depends, HTTPException, Query, status
 from app.core.config import Settings, get_settings
 from app.db.supabase_rest import SupabaseRestClient
@@ -38,13 +40,118 @@ async def list_official_sources(
     return [OfficialSourceOut(**row) for row in rows]
 
 
+def _derive_scheme_metadata(
+    scheme: dict[str, Any],
+    rules: list[dict[str, Any]],
+    *,
+    today_iso: str,
+) -> tuple[list[str], str, list[str], Literal['open', 'closed', 'unconfirmed']]:
+    """Derive deterministic filter tags solely from curated scheme columns and official rules."""
+    edu_tags: list[str] = []
+    seen_edu: set[str] = set()
+
+    def _add_edu(tag: str) -> None:
+        if tag not in seen_edu:
+            seen_edu.add(tag)
+            edu_tags.append(tag)
+
+    rule_map = {str(r.get('rule_key') or ''): str(r.get('rule_value') or '') for r in rules}
+    raw_edu = {tok.strip().lower() for tok in rule_map.get('education_level', '').split(',') if tok.strip()}
+    if raw_edu & {'class_9', 'school_9_12', 'class_11_12'}:
+        _add_edu('school')
+    if raw_edu & {'iti', 'polytechnic', 'diploma', 'diploma_year1', 'diploma_lateral'}:
+        _add_edu('iti_diploma')
+    if raw_edu & {'ug', 'ug_year1', 'ug_technical_year1', 'ug_technical_lateral', 'ug_final', 'graduate'}:
+        _add_edu('ug')
+    if 'pg' in raw_edu:
+        _add_edu('pg')
+    if 'phd' in raw_edu:
+        _add_edu('phd')
+
+    slug_l = str(scheme.get('slug') or '').lower()
+    title_l = str(scheme.get('title') or '').lower()
+    cat_l = str(scheme.get('category') or '').lower()
+    if 'coaching' in title_l or 'first_time_coaching_applicant' in rule_map:
+        _add_edu('coaching')
+
+    if 'vidyalaxmi' in slug_l or 'education loan' in title_l:
+        scholarship_type = 'Education Loan & Interest Subsidy'
+    elif 'vidyonnathi' in slug_l or 'overseas' in slug_l:
+        scholarship_type = 'Competitive Coaching & Overseas'
+    elif 'accessibility' in cat_l or 'disability_percent' in rule_map or 'swanath' in slug_l:
+        scholarship_type = 'Inclusive & Disability Support'
+    elif 'women' in cat_l or 'single_girl_child' in rule_map:
+        scholarship_type = 'Girl Child Support'
+    elif 'aicte' in slug_l or 'technical' in title_l:
+        scholarship_type = 'Technical & Engineering'
+    elif any(k in slug_l for k in ('inspire', 'nfst', 'top-class', 'csss', 'nmms', 'sjsgc')):
+        scholarship_type = 'Merit & Research Fellowship'
+    else:
+        scholarship_type = 'Fee & Maintenance Support'
+
+    cat_tags: list[str] = []
+    seen_cat: set[str] = set()
+
+    def _add_cat(tag: str) -> None:
+        if tag not in seen_cat:
+            seen_cat.add(tag)
+            cat_tags.append(tag)
+
+    raw_cats = {tok.strip().upper() for tok in rule_map.get('social_category', '').split(',') if tok.strip()}
+    if 'SC' in raw_cats:
+        _add_cat('SC')
+    if 'ST' in raw_cats:
+        _add_cat('ST')
+    if raw_cats & {'OBC', 'BC', 'EBC', 'DNT', 'KAPU'}:
+        _add_cat('OBC / BC / EBC / DNT')
+    if 'MINORITY' in raw_cats:
+        _add_cat('Minority')
+    if rule_map.get('gender', '').strip().lower() == 'female' or rule_map.get('single_girl_child') == 'true':
+        _add_cat('Girl Students')
+    if 'disability_percent' in rule_map or 'PWD' in raw_cats:
+        _add_cat('PwD (>=40%)')
+    if 'swanath_eligible_category' in rule_map:
+        _add_cat('Orphan / Armed Forces Ward')
+    if not cat_tags:
+        _add_cat('Open / All Categories')
+
+    deadline = str(scheme.get('application_deadline') or '').strip()
+    deadline_l = deadline.lower()
+    if deadline_l.startswith('closed') or ('closed' in deadline_l.split(';')[0] and 'open' not in deadline_l.split(';')[0]):
+        window_status: Literal['open', 'closed', 'unconfirmed'] = 'closed'
+    else:
+        iso_match = re.match(r'^(\d{4}-\d{2}-\d{2})\b', deadline)
+        if iso_match:
+            window_status = 'open' if iso_match.group(1) >= today_iso else 'closed'
+        else:
+            window_status = 'unconfirmed'
+
+    return edu_tags, scholarship_type, cat_tags, window_status
+
+
+_CATEGORY_KEY_TO_LABEL: dict[str, str] = {
+    'sc': 'SC',
+    'st': 'ST',
+    'obc_bc_ebc_dnt': 'OBC / BC / EBC / DNT',
+    'minority': 'Minority',
+    'girl_students': 'Girl Students',
+    'pwd': 'PwD (>=40%)',
+    'orphan_ward': 'Orphan / Armed Forces Ward',
+    'open_all': 'Open / All Categories',
+}
+
+
 @router.get('/schemes', response_model=SchemeListResponse)
 async def list_schemes(
     q: str | None = Query(default=None, max_length=120),
     category: str | None = Query(default=None, max_length=80),
     level: str | None = Query(default=None, pattern='^(central|state|joint)$'),
     state: str | None = Query(default=None, max_length=80),
-    limit: int = Query(default=24, ge=1, le=100),
+    education_stage: str | None = Query(default=None, max_length=40),
+    scholarship_type: str | None = Query(default=None, max_length=80),
+    student_category: str | None = Query(default=None, max_length=40),
+    application_status: Literal['open', 'closed', 'unconfirmed'] | None = Query(default=None),
+    limit: int = Query(default=50, ge=1, le=100),
     offset: int = Query(default=0, ge=0),
     settings: Settings = Depends(get_settings),
 ) -> SchemeListResponse:
@@ -58,12 +165,13 @@ async def list_schemes(
         )
 
     client = SupabaseRestClient(settings)
+    has_derived_filters = any([education_stage, scholarship_type, student_category, application_status])
     params: dict[str, str] = {
         'select': '*',
         'status': 'eq.published',
         'order': 'title.asc',
-        'limit': str(limit),
-        'offset': str(offset),
+        'limit': '100' if has_derived_filters else str(limit),
+        'offset': '0' if has_derived_filters else str(offset),
     }
 
     if category and category.lower() != 'all':
@@ -83,15 +191,74 @@ async def list_schemes(
         )
 
     rows = await client.select('verified_schemes', params=params)
-    items = [SchemeSummaryOut(**row) for row in rows]
+    if not rows:
+        return SchemeListResponse(
+            items=[],
+            total=0,
+            supabase_configured=True,
+            source='supabase',
+            message='No published schemes match your query in Supabase verified_schemes.',
+        )
+
+    scheme_ids = [str(r['id']) for r in rows if r.get('id')]
+    rules_by_scheme: dict[str, list[dict[str, Any]]] = {}
+    if scheme_ids:
+        rule_rows = await client.select(
+            'eligibility_rules',
+            params={
+                'select': 'scheme_id,rule_key,rule_value',
+                'scheme_id': f'in.({",".join(scheme_ids)})',
+            },
+        )
+        for rr in rule_rows:
+            rules_by_scheme.setdefault(str(rr.get('scheme_id') or ''), []).append(rr)
+
+    today_iso = datetime.now(timezone.utc).date().isoformat()
+    enriched_items: list[SchemeSummaryOut] = []
+    for row in rows:
+        sid = str(row.get('id') or '')
+        edu_tags, sch_type, cat_tags, win_status = _derive_scheme_metadata(
+            row,
+            rules_by_scheme.get(sid, []),
+            today_iso=today_iso,
+        )
+        enriched_items.append(
+            SchemeSummaryOut(
+                **row,
+                education_tags=edu_tags,
+                scholarship_type=sch_type,
+                target_categories=cat_tags,
+                application_window_status=win_status,
+            )
+        )
+
+    filtered = enriched_items
+    if education_stage and education_stage.lower() != 'all':
+        stage_l = education_stage.strip().lower()
+        filtered = [item for item in filtered if stage_l in item.education_tags]
+
+    if scholarship_type and scholarship_type.lower() != 'all':
+        st_l = scholarship_type.strip().lower()
+        filtered = [item for item in filtered if item.scholarship_type.lower() == st_l]
+
+    if student_category and student_category.lower() != 'all':
+        target_cat_label = _CATEGORY_KEY_TO_LABEL.get(student_category.strip().lower(), student_category.strip())
+        filtered = [item for item in filtered if target_cat_label in item.target_categories]
+
+    if application_status:
+        filtered = [item for item in filtered if item.application_window_status == application_status]
+
+    total_matched = len(filtered)
+    paged_items = filtered[offset : offset + limit] if has_derived_filters else filtered
+
     return SchemeListResponse(
-        items=items,
-        total=len(items),
+        items=paged_items,
+        total=total_matched,
         supabase_configured=True,
         source='supabase',
         message=(
-            f'Loaded {len(items)} verified schemes from Supabase.'
-            if items
+            f'Loaded {len(paged_items)} verified schemes from Supabase.'
+            if paged_items
             else 'No published schemes match your query in Supabase verified_schemes.'
         ),
     )

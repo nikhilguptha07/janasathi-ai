@@ -86,6 +86,14 @@ export interface TranslationBundle {
     officialPortal: string
     checkEligibilityCta: string
     resetFilters: string
+    educationLevelLabel: string
+    scholarshipTypeLabel: string
+    studentCategoryLabel: string
+    applicationStatusLabel: string
+    allFilterOption: string
+    statusOpen: string
+    statusClosed: string
+    statusUnconfirmed: string
   }
   schemeDetails: {
     backToExplorer: string
@@ -527,6 +535,14 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationBundle> = {
       officialPortal: 'Official portal',
       checkEligibilityCta: 'Check My Eligibility Across Schemes',
       resetFilters: 'Reset Filters',
+      educationLevelLabel: 'Education Level:',
+      scholarshipTypeLabel: 'Scholarship Type:',
+      studentCategoryLabel: 'Student Category:',
+      applicationStatusLabel: 'Application Status:',
+      allFilterOption: 'All',
+      statusOpen: 'Open Window',
+      statusClosed: 'Closed Window',
+      statusUnconfirmed: 'Deadline Unconfirmed',
     },
     schemeDetails: {
       backToExplorer: 'Back to Scheme Explorer',
@@ -973,6 +989,14 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationBundle> = {
       officialPortal: 'అధికారిక పోర్టల్',
       checkEligibilityCta: 'అన్ని పథకాలకు నా అర్హత తనిఖీ చేయండి',
       resetFilters: 'ఫిల్టర్లు రీసెట్ చేయండి',
+      educationLevelLabel: 'విద్యా స్థాయి:',
+      scholarshipTypeLabel: 'పథకం రకం:',
+      studentCategoryLabel: 'విద్యార్థి వర్గం:',
+      applicationStatusLabel: 'దరఖాస్తు స్థితి:',
+      allFilterOption: 'అన్నీ',
+      statusOpen: 'దరఖాస్తు తెరిచి ఉంది',
+      statusClosed: 'గడువు ముగిసింది',
+      statusUnconfirmed: 'తేదీ ఇంకా నిర్ధారించలేదు',
     },
     schemeDetails: {
       backToExplorer: 'పథకాల అన్వేషణకు తిరిగి వెళ్ళండి',
@@ -1419,6 +1443,14 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationBundle> = {
       officialPortal: 'आधिकारिक पोर्टल',
       checkEligibilityCta: 'सभी योजनाओं के लिए पात्रता जाँचें',
       resetFilters: 'फ़िल्टर रीसेट करें',
+      educationLevelLabel: 'शिक्षा स्तर:',
+      scholarshipTypeLabel: 'छात्रवृत्ति प्रकार:',
+      studentCategoryLabel: 'छात्र श्रेणी:',
+      applicationStatusLabel: 'आवेदन स्थिति:',
+      allFilterOption: 'सभी',
+      statusOpen: 'आवेदन खुला है',
+      statusClosed: 'आवेदन बंद',
+      statusUnconfirmed: 'तिथि अपुष्ट',
     },
     schemeDetails: {
       backToExplorer: 'योजना खोज पर वापस जाएँ',

@@ -124,7 +124,17 @@ export function fetchOfficialSources(signal?: AbortSignal) {
 }
 
 export function fetchVerifiedSchemes(
-  params: { q?: string; category?: string; level?: string; state?: string } = {},
+  params: {
+    q?: string
+    category?: string
+    level?: string
+    state?: string
+    education_stage?: string
+    scholarship_type?: string
+    student_category?: string
+    application_status?: 'open' | 'closed' | 'unconfirmed'
+    limit?: number
+  } = {},
   signal?: AbortSignal,
 ) {
   const query = new URLSearchParams()
@@ -132,6 +142,21 @@ export function fetchVerifiedSchemes(
   if (params.category?.trim() && params.category !== 'All') query.set('category', params.category)
   if (params.level?.trim()) query.set('level', params.level)
   if (params.state?.trim() && params.state !== 'All') query.set('state', params.state.trim())
+  if (params.education_stage?.trim() && params.education_stage !== 'all') {
+    query.set('education_stage', params.education_stage.trim())
+  }
+  if (params.scholarship_type?.trim() && params.scholarship_type !== 'All') {
+    query.set('scholarship_type', params.scholarship_type.trim())
+  }
+  if (params.student_category?.trim() && params.student_category !== 'all') {
+    query.set('student_category', params.student_category.trim())
+  }
+  if (params.application_status?.trim()) {
+    query.set('application_status', params.application_status.trim())
+  }
+  if (params.limit != null) {
+    query.set('limit', String(params.limit))
+  }
   const suffix = query.toString() ? `?${query.toString()}` : ''
   return requestFastApi<SchemeListApiResponse>(`/schemes${suffix}`, { signal })
 }

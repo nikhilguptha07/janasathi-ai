@@ -55,6 +55,10 @@ class SchemeSummaryOut(BaseModel):
     benefits_summary: str = 'Unknown — check official portal'
     application_deadline: str = 'Unknown — check official portal'
     last_verified_at: str | None = None
+    education_tags: list[str] = Field(default_factory=list)
+    scholarship_type: str = 'General & Welfare'
+    target_categories: list[str] = Field(default_factory=list)
+    application_window_status: Literal['open', 'closed', 'unconfirmed'] = 'unconfirmed'
 
 
 class SchemeDetailOut(SchemeSummaryOut):
@@ -167,6 +171,9 @@ class EligibilityEvaluateRequest(BaseModel):
     ap_no_govt_employee_or_pensioner: bool | None = None
     ap_no_income_tax_payee: bool | None = None
     first_time_coaching_applicant: bool | None = None
+    gate_gpat_ceed_qualified: bool | None = None
+    single_girl_child: bool | None = None
+    swanath_eligible_category: bool | None = None
     scheme_slugs: list[str] | None = None
 
 

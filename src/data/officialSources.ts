@@ -29,6 +29,24 @@ export const OFFICIAL_GOVERNMENT_PORTALS: readonly OfficialPortalLink[] = [
     url: 'https://www.digilocker.gov.in/',
     description: 'Official digital document wallet for authentic Aadhaar, PAN, and academic certificates.',
   },
+  {
+    id: 'jnanabhumi',
+    name: 'Jnanabhumi (Andhra Pradesh)',
+    url: 'https://jnanabhumi.ap.gov.in/',
+    description: 'Official Government of Andhra Pradesh portal for state scholarships and competitive coaching aid.',
+  },
+  {
+    id: 'aicte-schemes',
+    name: 'AICTE Scholarships Portal',
+    url: 'https://www.aicte-india.org/',
+    description: 'Official AICTE circulars and PG GATE/GPAT/CEED scholarship portal.',
+  },
+  {
+    id: 'dst-inspire',
+    name: 'DST INSPIRE Portal',
+    url: 'https://online-inspire.gov.in/',
+    description: 'Official Department of Science & Technology merit scholarship and research portal.',
+  },
 ] as const
 
 /**

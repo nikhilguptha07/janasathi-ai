@@ -57,6 +57,10 @@ export interface VerifiedSchemeSummary {
   benefits_summary: string
   application_deadline: string
   last_verified_at: string | null
+  education_tags?: string[]
+  scholarship_type?: string
+  target_categories?: string[]
+  application_window_status?: 'open' | 'closed' | 'unconfirmed'
 }
 
 export interface VerifiedSchemeDetail extends VerifiedSchemeSummary {
@@ -163,6 +167,9 @@ export interface EligibilityEvaluatePayload {
   ap_no_govt_employee_or_pensioner?: boolean | null
   ap_no_income_tax_payee?: boolean | null
   first_time_coaching_applicant?: boolean | null
+  gate_gpat_ceed_qualified?: boolean | null
+  single_girl_child?: boolean | null
+  swanath_eligible_category?: boolean | null
   scheme_slugs?: string[] | null
 }
 

@@ -33,45 +33,81 @@ _LANGUAGE_NAMES: dict[SupportedLanguage, str] = {
 }
 
 _MULTILINGUAL_KEYWORD_HINTS: dict[str, tuple[str, ...]] = {
-    'ఉపకార': ('scholarship', 'pm-usp', 'post-matric', 'pragati', 'saksham', 'nmms'),
-    'స్కాలర్': ('scholarship', 'post-matric', 'csss', 'pragati', 'saksham', 'nmms'),
-    'విద్య': ('education', 'scholarship', 'rtf', 'mtf', 'csss'),
-    'ఫీజు': ('tuition', 'fee', 'rtf', 'post-matric'),
-    'హాస్టల్': ('hostel', 'maintenance', 'mtf'),
-    'ఆంధ్ర': ('andhra pradesh', 'jnanabhumi', 'rtf', 'mtf', 'vidyonnathi'),
+    'ఉపకార': ('scholarship', 'pm-usp', 'post-matric', 'pragati', 'saksham', 'nmms', 'swanath', 'inspire'),
+    'స్కాలర్': ('scholarship', 'post-matric', 'csss', 'pragati', 'saksham', 'nmms', 'swanath', 'inspire'),
+    'విద్య': ('education', 'scholarship', 'rtf', 'mtf', 'csss', 'vidyalaxmi', 'vandanam'),
+    'ఫీజు': ('tuition', 'fee', 'rtf', 'post-matric', 'top-class'),
+    'హాస్టల్': ('hostel', 'maintenance', 'mtf', 'top-class'),
+    'ఆంధ్ర': ('andhra pradesh', 'jnanabhumi', 'rtf', 'mtf', 'vidyonnathi', 'thalliki', 'overseas'),
     'విద్యోన్నతి': ('vidyonnathi', 'upsc', 'coaching'),
     'ప్రగతి': ('pragati', 'girl', 'technical'),
-    'సాక్షం': ('saksham', 'disability'),
-    'సక్షం': ('saksham', 'disability'),
+    'సాక్షం': ('saksham', 'disability', 'udid'),
+    'సక్షం': ('saksham', 'disability', 'udid'),
+    'స్వానాథ్': ('swanath', 'orphan', 'covid', 'martyred'),
+    'అనాథ': ('swanath', 'orphan'),
+    'గేట్': ('gate', 'gpat', 'ceed', 'pg-scholarship', 'aicte'),
+    'ఎంటెక్': ('pg-scholarship', 'm.tech', 'gate'),
+    'ఇన్స్పైర్': ('inspire', 'natural sciences', 'dst'),
+    'విద్యాలక్ష్మి': ('vidyalaxmi', 'qhei', 'loan', 'subvention'),
+    'రుణం': ('vidyalaxmi', 'loan', 'subvention'),
+    'తల్లికి వందనం': ('thalliki', 'vandanam', 'school', '15,000'),
+    'విదేశీ': ('overseas', 'vidya', 'foreign'),
+    'ఓవర్సీస్': ('overseas', 'vidya', 'foreign'),
+    'ఏకైక': ('single girl child', 'indira gandhi', 'sjsgc'),
+    'పీహెచ్‌డీ': ('ph.d', 'phd', 'sjsgc', 'nfst', 'fellowship'),
+    'ఫెలోషిప్': ('fellowship', 'sjsgc', 'nfst'),
+    'ఎస్టీ': ('st', 'scheduled tribe', 'tribal', 'pmsst', 'nfst'),
     'యశస్వి': ('pm-yasasvi', 'obc', 'ebc', 'dnt'),
-    'గడువు': ('deadline', '2026-12-31'),
+    'గడువు': ('deadline', '2026-12-31', '2027-03-15'),
     'ప్రయోజనాలు': ('benefits', 'rs.'),
     'ఆదాయం': ('income', '250000', '450000', '800000'),
-    'బాలిక': ('girl', 'pragati', 'female'),
-    'దివ్యాంగ': ('disability', 'saksham', 'specially abled'),
-    'వికలాంగ': ('disability', 'saksham', 'specially abled'),
-    'పత్రాలు': ('document', 'certificate', 'aadhaar', 'income'),
+    'బాలిక': ('girl', 'pragati', 'female', 'single girl'),
+    'దివ్యాంగ': ('disability', 'saksham', 'specially abled', 'udid', 'pmswd', 'tceswd'),
+    'వికలాంగ': ('disability', 'saksham', 'specially abled', 'udid', 'pmswd'),
+    'పత్రాలు': ('document', 'certificate', 'aadhaar', 'income', 'udid'),
     'అర్హత': ('income', 'attendance', 'category'),
     'యూపీఎస్సీ': ('vidyonnathi', 'upsc', 'coaching'),
-    'छात्रवृत्ति': ('scholarship', 'post-matric', 'csss', 'pragati', 'saksham', 'nmms'),
-    'आंध्र': ('andhra pradesh', 'jnanabhumi', 'rtf', 'mtf', 'vidyonnathi'),
+    'btech': ('ug_technical', 'pragati', 'saksham', 'swanath', 'csss', 'vidyalaxmi', 'rtf', 'mtf'),
+    'engineering': ('aicte', 'pragati', 'saksham', 'swanath', 'pg-scholarship', 'vidyalaxmi'),
+    'mtech': ('gate', 'pg-scholarship', 'aicte'),
+    'gate': ('gate', 'gpat', 'ceed', 'pg-scholarship', '12,400'),
+    'phd': ('phd', 'sjsgc', 'nfst', 'fellowship', 'overseas'),
+    'science': ('inspire', 'natural sciences', 'b.sc', 'dst'),
+    'abroad': ('overseas', 'videshi', 'vidya'),
+    'loan': ('vidyalaxmi', 'qhei', 'subvention'),
+    'udid': ('disability', 'udid', 'depwd', 'saksham'),
+    'छात्रवृत्ति': ('scholarship', 'post-matric', 'csss', 'pragati', 'saksham', 'nmms', 'swanath', 'inspire'),
+    'आंध्र': ('andhra pradesh', 'jnanabhumi', 'rtf', 'mtf', 'vidyonnathi', 'thalliki', 'overseas'),
     'प्रगति': ('pragati', 'girl', 'technical'),
-    'सक्षम': ('saksham', 'disability'),
+    'सक्षम': ('saksham', 'disability', 'udid'),
+    'स्वानाथ': ('swanath', 'orphan', 'covid', 'martyred'),
+    'गेट': ('gate', 'gpat', 'ceed', 'pg-scholarship'),
+    'इंस्पायर': ('inspire', 'natural sciences', 'dst'),
+    'विद्यालक्ष्मी': ('vidyalaxmi', 'qhei', 'loan', 'subvention'),
+    'अकेली बेटी': ('single girl child', 'indira gandhi', 'sjsgc'),
+    'एकल कन्या': ('single girl child', 'indira gandhi', 'sjsgc'),
+    'पीएचडी': ('phd', 'sjsgc', 'nfst', 'fellowship'),
+    'फेलोशिप': ('fellowship', 'sjsgc', 'nfst'),
+    'विदेशी': ('overseas', 'vidya', 'foreign'),
+    'थल्लिकी': ('thalliki', 'vandanam', 'school'),
+    'जनजाति': ('st', 'scheduled tribe', 'tribal', 'pmsst', 'nfst'),
     'यशस्वी': ('pm-yasasvi', 'obc', 'ebc', 'dnt'),
-    'फीस': ('tuition', 'fee', 'rtf', 'post-matric'),
+    'फीस': ('tuition', 'fee', 'rtf', 'post-matric', 'top-class'),
     'लाभ': ('benefits', 'rs.'),
     'आय': ('income', '250000', '450000', '800000'),
     'छात्रावास': ('hostel', 'maintenance', 'mtf'),
-    'दस्तावेज': ('document', 'certificate', 'aadhaar', 'income'),
-    'दस्तावेज़': ('document', 'certificate', 'aadhaar', 'income'),
+    'दस्तावेज': ('document', 'certificate', 'aadhaar', 'income', 'udid'),
+    'दस्तावेज़': ('document', 'certificate', 'aadhaar', 'income', 'udid'),
     'पात्रता': ('income', 'attendance', 'category'),
-    'लड़कियां': ('girl', 'pragati', 'female'),
-    'बेटियों': ('girl', 'pragati', 'female'),
-    'दिव्यांग': ('disability', 'saksham', 'specially abled'),
-    'अंतिम तिथि': ('deadline', '2026-12-31'),
+    'लड़कियां': ('girl', 'pragati', 'female', 'single girl'),
+    'बेटियों': ('girl', 'pragati', 'female', 'single girl'),
+    'दिव्यांग': ('disability', 'saksham', 'specially abled', 'udid', 'pmswd', 'tceswd'),
+    'अंतिम तिथि': ('deadline', '2026-12-31', '2027-03-15'),
     'कोचिंग': ('vidyonnathi', 'upsc', 'coaching'),
     'ओबीसी': ('obc', 'ebc', 'dnt', 'pm-yasasvi'),
-    'अनुसूचित': ('sc', 'post-matric', 'pmsssc'),
+    'अनुसूचित जाति': ('sc', 'post-matric', 'pmsssc', 'top-class'),
+    'अनुसूचित जनजाति': ('st', 'scheduled tribe', 'tribal', 'pmsst', 'nfst'),
+    'अनुसूचित': ('sc', 'st', 'post-matric', 'pmsssc', 'pmsst'),
 }
 
 _OVERVIEW_QUERY_PATTERNS = (
@@ -96,7 +132,7 @@ _LOCALIZED_MESSAGES: dict[SupportedLanguage, dict[str, str]] = {
         ),
         'insufficient_data': (
             'I do not have verified records matching that specific topic in the current JANASATHI AI '
-            'knowledge base (which currently holds 9 verified Andhra Pradesh and Central scholarship schemes). '
+            'knowledge base (which holds {count} verified Andhra Pradesh and Central scholarship schemes). '
             'To avoid guessing, please check official Government of India portals such as '
             'https://www.myscheme.gov.in/, https://scholarships.gov.in/, or https://jnanabhumi.ap.gov.in/.'
         ),
@@ -114,7 +150,7 @@ _LOCALIZED_MESSAGES: dict[SupportedLanguage, dict[str, str]] = {
             'ఆమోదానికి హామీ ఇవ్వలేను. దయచేసి పథకాల అర్హత, అవసరమైన పత్రాలు లేదా అధికారిక గడువుల గురించి అడగండి.'
         ),
         'insufficient_data': (
-            'ప్రస్తుత JANASATHI AI డేటాబేస్‌లో (9 ధృవీకరించబడిన ఆంధ్రప్రదేశ్ మరియు కేంద్ర విద్యార్థి పథకాలు) '
+            'ప్రస్తుత JANASATHI AI డేటాబేస్‌లో ({count} ధృవీకరించబడిన ఆంధ్రప్రదేశ్ మరియు కేంద్ర విద్యార్థి పథకాలు) '
             'ఈ అంశానికి సరిపోయే ధృవీకరించబడిన సమాచారం లేదు. ఊహాగానాలకు బదులుగా దయచేసి అధికారిక పోర్టల్స్ '
             'https://www.myscheme.gov.in/, https://scholarships.gov.in/, లేదా https://jnanabhumi.ap.gov.in/ లో చూడండి.'
         ),
@@ -132,7 +168,7 @@ _LOCALIZED_MESSAGES: dict[SupportedLanguage, dict[str, str]] = {
             'स्वीकृति की गारंटी दे सकता हूँ। कृपया योजनाओं की पात्रता, आवश्यक दस्तावेज़ या समय-सीमा के बारे में पूछें।'
         ),
         'insufficient_data': (
-            'वर्तमान JANASATHI AI सत्यापित डेटाबेस (जिसमें 9 आंध्र प्रदेश और केंद्रीय छात्रवृत्ति योजनाएँ शामिल हैं) '
+            'वर्तमान JANASATHI AI सत्यापित डेटाबेस (जिसमें {count} आंध्र प्रदेश और केंद्रीय छात्रवृत्ति योजनाएँ शामिल हैं) '
             'में इस विषय पर पर्याप्त सत्यापित जानकारी उपलब्ध नहीं है। गलत अनुमान से बचने के लिए कृपया आधिकारिक पोर्टल '
             'https://www.myscheme.gov.in/, https://scholarships.gov.in/, या https://jnanabhumi.ap.gov.in/ देखें।'
         ),
@@ -165,6 +201,7 @@ def _score_scheme_relevance(
     query_tokens: set[str],
     expanded_hints: set[str],
     preferred_slugs: set[str],
+    rule_text: str = '',
 ) -> int:
     slug = str(scheme.get('slug') or '').lower()
     if slug in preferred_slugs:
@@ -172,8 +209,13 @@ def _score_scheme_relevance(
 
     title_text = str(scheme.get('title') or '').lower()
     haystack = ' '.join(
-        str(scheme.get(k) or '')
-        for k in ('slug', 'title', 'summary', 'category', 'ministry_name', 'state_or_ut', 'benefits_summary')
+        [
+            *(
+                str(scheme.get(k) or '')
+                for k in ('slug', 'title', 'summary', 'category', 'ministry_name', 'state_or_ut', 'benefits_summary')
+            ),
+            rule_text,
+        ]
     ).lower()
     score = 0
     for tok in query_tokens:
@@ -194,15 +236,15 @@ async def retrieve_grounded_context(
     history_user_texts: list[str],
     explicit_slugs: list[str],
     eligibility_slugs: list[str],
-    limit: int = 4,
-) -> tuple[list[dict[str, Any]], dict[str, dict[str, Any]], dict[str, list[dict[str, Any]]], dict[str, list[dict[str, Any]]], bool]:
+    limit: int = 6,
+) -> tuple[list[dict[str, Any]], dict[str, dict[str, Any]], dict[str, list[dict[str, Any]]], dict[str, list[dict[str, Any]]], bool, list[dict[str, Any]]]:
     """
     Fetches published verified schemes, official sources, rules, and documents from
     Supabase via the publishable key without bypassing RLS.
-    Returns (selected_schemes, sources_by_id, rules_by_scheme, docs_by_scheme, has_domain_match).
+    Returns (selected_schemes, sources_by_id, rules_by_scheme, docs_by_scheme, has_domain_match, all_schemes).
     """
     if not settings.is_supabase_configured:
-        return [], {}, {}, {}, False
+        return [], {}, {}, {}, False, []
 
     client = SupabaseRestClient(settings)
     schemes = await client.select(
@@ -210,7 +252,7 @@ async def retrieve_grounded_context(
         params={'select': '*', 'status': 'eq.published', 'order': 'title.asc'},
     )
     if not schemes:
-        return [], {}, {}, {}, False
+        return [], {}, {}, {}, False, []
 
     sources = await client.select(
         'official_sources',
@@ -220,6 +262,26 @@ async def retrieve_grounded_context(
         },
     )
     sources_by_id = {str(s['id']): s for s in sources}
+
+    all_scheme_ids = ','.join(str(s['id']) for s in schemes)
+    all_rules = await client.select(
+        'eligibility_rules',
+        params={
+            'select': 'id,scheme_id,rule_key,rule_label,rule_operator,rule_value,description,is_mandatory,sort_order',
+            'scheme_id': f'in.({all_scheme_ids})',
+            'order': 'sort_order.asc',
+        },
+    )
+    all_rules_by_scheme: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    rule_text_by_scheme: dict[str, str] = {}
+    for r in all_rules:
+        sid = str(r['scheme_id'])
+        all_rules_by_scheme[sid].append(r)
+    for sid, rlist in all_rules_by_scheme.items():
+        rule_text_by_scheme[sid] = ' '.join(
+            f"{r.get('rule_label', '')} {r.get('rule_value', '')} {r.get('description', '')}"
+            for r in rlist
+        )
 
     combined_query = ' '.join([query, *history_user_texts]).lower()
     raw_tokens = {
@@ -241,6 +303,7 @@ async def retrieve_grounded_context(
             query_tokens=raw_tokens,
             expanded_hints=expanded_hints,
             preferred_slugs=preferred_slugs,
+            rule_text=rule_text_by_scheme.get(str(scheme['id']), ''),
         )
         scored.append((score, scheme))
 
@@ -249,21 +312,13 @@ async def retrieve_grounded_context(
     is_overview = any(pat in combined_query for pat in _OVERVIEW_QUERY_PATTERNS)
 
     if max_score == 0 and not preferred_slugs and not is_overview:
-        return [], sources_by_id, {}, {}, False
+        return [], sources_by_id, {}, {}, False, schemes
 
     selected = [s for sc, s in scored if sc > 0][:limit] if max_score > 0 else [s for _, s in scored[:limit]]
 
     scheme_ids = [str(s['id']) for s in selected]
     id_filter = f'in.({",".join(scheme_ids)})'
 
-    rules = await client.select(
-        'eligibility_rules',
-        params={
-            'select': 'id,scheme_id,rule_key,rule_label,rule_operator,rule_value,description,is_mandatory,sort_order',
-            'scheme_id': id_filter,
-            'order': 'sort_order.asc',
-        },
-    )
     docs = await client.select(
         'required_documents',
         params={
@@ -273,15 +328,12 @@ async def retrieve_grounded_context(
         },
     )
 
-    rules_by_scheme: dict[str, list[dict[str, Any]]] = defaultdict(list)
-    for r in rules:
-        rules_by_scheme[str(r['scheme_id'])].append(r)
-
+    rules_by_scheme = {sid: all_rules_by_scheme[sid] for sid in scheme_ids}
     docs_by_scheme: dict[str, list[dict[str, Any]]] = defaultdict(list)
     for d in docs:
         docs_by_scheme[str(d['scheme_id'])].append(d)
 
-    return selected, sources_by_id, rules_by_scheme, docs_by_scheme, True
+    return selected, sources_by_id, rules_by_scheme, docs_by_scheme, True, schemes
 
 
 def _build_citations(
@@ -316,6 +368,7 @@ def _serialize_grounding_payload(
     rules_by_scheme: dict[str, list[dict[str, Any]]],
     docs_by_scheme: dict[str, list[dict[str, Any]]],
     request: AssistantChatRequest,
+    all_schemes: list[dict[str, Any]] | None = None,
 ) -> str:
     scheme_blocks: list[dict[str, Any]] = []
     for sch in schemes:
@@ -354,6 +407,19 @@ def _serialize_grounding_payload(
         )
 
     payload: dict[str, Any] = {'verified_schemes': scheme_blocks}
+    if all_schemes and len(all_schemes) > len(schemes):
+        payload['verified_catalog_index'] = {
+            'total_verified_schemes': len(all_schemes),
+            'schemes': [
+                {
+                    'slug': s['slug'],
+                    'title': s['title'],
+                    'region': s.get('state_or_ut') or 'All India',
+                    'official_page_url': str(s.get('official_page_url') or ''),
+                }
+                for s in all_schemes[:30]
+            ],
+        }
     if request.eligibility_summary:
         # Strictly whitelisted non-PII summary fields only
         payload['deterministic_eligibility_summary'] = [
@@ -370,7 +436,7 @@ def _serialize_grounding_payload(
             for item in request.eligibility_summary[:5]
         ]
 
-    return json.dumps(payload, ensure_ascii=False)[:6500]
+    return json.dumps(payload, ensure_ascii=False)[:8500]
 
 
 def _build_rag_fallback_reply(
@@ -461,7 +527,7 @@ async def generate_grounded_assistant_response(
     # 2. Retrieve verified Supabase knowledge records
     history_user_texts = [txt for role, txt in sanitized_history if role == 'citizen']
     elig_slugs = [item.slug for item in request.eligibility_summary]
-    schemes, sources_by_id, rules_by_scheme, docs_by_scheme, has_match = await retrieve_grounded_context(
+    schemes, sources_by_id, rules_by_scheme, docs_by_scheme, has_match, all_schemes = await retrieve_grounded_context(
         settings=settings,
         query=clean_query,
         history_user_texts=history_user_texts,
@@ -470,8 +536,9 @@ async def generate_grounded_assistant_response(
     )
 
     if not has_match or not schemes:
+        total_verified = len(all_schemes) if all_schemes else 25
         return AssistantChatResponse(
-            reply=pack['insufficient_data'],
+            reply=pack['insufficient_data'].format(count=total_verified),
             language=request.language,
             engine='verified-rag-fallback',
             model_used=None,
@@ -495,6 +562,7 @@ async def generate_grounded_assistant_response(
         rules_by_scheme=rules_by_scheme,
         docs_by_scheme=docs_by_scheme,
         request=request,
+        all_schemes=all_schemes,
     )
 
     target_lang_label = _LANGUAGE_NAMES[request.language]

@@ -149,6 +149,15 @@ function CitizenProfilePanel({
   const [apNoTaxPayee, setApNoTaxPayee] = useState(
     boolToSelect(initialMatching.ap_no_income_tax_payee),
   )
+  const [gateQualified, setGateQualified] = useState(
+    boolToSelect(initialMatching.gate_gpat_ceed_qualified),
+  )
+  const [singleGirlChild, setSingleGirlChild] = useState(
+    boolToSelect(initialMatching.single_girl_child),
+  )
+  const [swanathEligible, setSwanathEligible] = useState(
+    boolToSelect(initialMatching.swanath_eligible_category),
+  )
   const [prefLang, setPrefLang] = useState<SupportedLanguage>(
     initialProfile?.preferred_language ?? fallbackLang,
   )
@@ -199,6 +208,9 @@ function CitizenProfilePanel({
     setApUrbanProp(boolToSelect(initialMatching.ap_urban_property_within_limit))
     setApNoGovtEmp(boolToSelect(initialMatching.ap_no_govt_employee_or_pensioner))
     setApNoTaxPayee(boolToSelect(initialMatching.ap_no_income_tax_payee))
+    setGateQualified(boolToSelect(initialMatching.gate_gpat_ceed_qualified))
+    setSingleGirlChild(boolToSelect(initialMatching.single_girl_child))
+    setSwanathEligible(boolToSelect(initialMatching.swanath_eligible_category))
     setPrefLang(initialProfile?.preferred_language || fallbackLang)
   }, [initialProfile, initialMatching, fallbackName, fallbackLang])
 
@@ -233,6 +245,9 @@ function CitizenProfilePanel({
       ap_urban_property_within_limit: parseBoolSelect(apUrbanProp),
       ap_no_govt_employee_or_pensioner: parseBoolSelect(apNoGovtEmp),
       ap_no_income_tax_payee: parseBoolSelect(apNoTaxPayee),
+      gate_gpat_ceed_qualified: parseBoolSelect(gateQualified),
+      single_girl_child: parseBoolSelect(singleGirlChild),
+      swanath_eligible_category: parseBoolSelect(swanathEligible),
     }
 
     const result = await onSave({
@@ -511,6 +526,9 @@ function CitizenProfilePanel({
               { id: 'decl-other', label: 'No Other Concurrent Scholarship', val: noOtherScholarship, set: setNoOtherScholarship },
               { id: 'decl-aicte', label: 'AICTE-Approved Technical Inst.', val: aicteApproved, set: setAicteApproved },
               { id: 'decl-school', label: 'Govt / Local / Aided School', val: govtSchool, set: setGovtSchool },
+              { id: 'decl-gate', label: 'Valid GATE / GPAT / CEED Score', val: gateQualified, set: setGateQualified },
+              { id: 'decl-sgc', label: 'Single Girl Child (No Brothers)', val: singleGirlChild, set: setSingleGirlChild },
+              { id: 'decl-swanath', label: 'Swanath Orphan / COVID / Martyr Ward', val: swanathEligible, set: setSwanathEligible },
             ] as const
           ).map((item) => (
             <div key={item.id}>

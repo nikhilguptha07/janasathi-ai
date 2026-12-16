@@ -100,6 +100,19 @@ export function formatStudentDeadline(
 
   const beforeSemis = value.split(';')[0]?.trim() || value
   if (/\b(?:student\s+application(?:s)?\s+)?closed\b/i.test(beforeSemis) && !/\bopen\b/i.test(beforeSemis)) {
+    const closedIso = beforeSemis.match(/\b(\d{4}-\d{2}-\d{2})\b/)
+    if (closedIso) {
+      const cd = new Date(`${closedIso[1]}T00:00:00Z`)
+      const fmtClosed = Number.isNaN(cd.getTime())
+        ? closedIso[1]
+        : cd.toLocaleDateString('en-IN', {
+            day: 'numeric',
+            month: 'short',
+            year: 'numeric',
+            timeZone: 'UTC',
+          })
+      return { text: `${labels.closed} (${fmtClosed})`, status: 'closed' }
+    }
     return { text: labels.closed, status: 'closed' }
   }
 
@@ -115,8 +128,8 @@ export function formatStudentDeadline(
           year: 'numeric',
           timeZone: 'UTC',
         })
-    if (note && /NSP\s+AY\s+\d{4}-\d{2}/i.test(note)) {
-      const ay = note.match(/NSP\s+AY\s+\d{4}-\d{2}/i)?.[0]
+    if (note && /(?:NSP|AICTE)\s+AY\s+\d{4}-\d{2}/i.test(note)) {
+      const ay = note.match(/(?:NSP|AICTE)\s+AY\s+\d{4}-\d{2}/i)?.[0]
       return { text: ay ? `${formattedDate} (${ay})` : formattedDate, status: 'open' }
     }
     return { text: formattedDate, status: 'open' }

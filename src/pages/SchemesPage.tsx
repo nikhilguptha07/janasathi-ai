@@ -36,12 +36,46 @@ import type { SchemeListApiResponse } from '../types'
 
 type RegionFilter = 'all' | 'ap' | 'central'
 type SortOption = 'default' | 'title_asc' | 'title_desc' | 'ap_first' | 'central_first'
+type ApplicationStatusFilter = 'all' | 'open' | 'closed' | 'unconfirmed'
 
 const CATEGORY_FILTERS = [
   'All',
   'Education & Scholarships',
   'Women & Child Support',
   'Accessibility & Social Security',
+] as const
+
+const EDUCATION_STAGE_FILTERS = [
+  { value: 'all', label: 'All Education Levels' },
+  { value: 'school', label: 'School (Classes IX–XII)' },
+  { value: 'iti_diploma', label: 'ITI / Polytechnic / Diploma' },
+  { value: 'ug', label: 'Undergraduate / Engineering / Med' },
+  { value: 'pg', label: 'Postgraduate (Master Degrees)' },
+  { value: 'phd', label: 'Ph.D. / Doctoral Research' },
+  { value: 'coaching', label: 'Competitive Exam Coaching' },
+] as const
+
+const SCHOLARSHIP_TYPE_FILTERS = [
+  'All',
+  'Fee & Maintenance Support',
+  'Technical & Engineering',
+  'Merit & Research Fellowship',
+  'Inclusive & Disability Support',
+  'Girl Child Support',
+  'Competitive Coaching & Overseas',
+  'Education Loan & Interest Subsidy',
+] as const
+
+const STUDENT_CATEGORY_FILTERS = [
+  { value: 'all', label: 'All Student Categories' },
+  { value: 'open_all', label: 'Open / All Categories (Merit-Means)' },
+  { value: 'sc', label: 'SC (Scheduled Caste)' },
+  { value: 'st', label: 'ST (Scheduled Tribe)' },
+  { value: 'obc_bc_ebc_dnt', label: 'OBC / BC / EBC / Kapu / DNT' },
+  { value: 'minority', label: 'Minority' },
+  { value: 'girl_students', label: 'Girl Students' },
+  { value: 'pwd', label: 'PwD (>=40% Disability)' },
+  { value: 'orphan_ward', label: 'Orphan / COVID / Martyr Ward' },
 ] as const
 
 export function SchemesPage() {
@@ -58,6 +92,10 @@ export function SchemesPage() {
   const [query, setQuery] = useState('')
   const [selectedCategory, setSelectedCategory] = useState<string>('All')
   const [regionFilter, setRegionFilter] = useState<RegionFilter>('all')
+  const [educationStage, setEducationStage] = useState<string>('all')
+  const [scholarshipType, setScholarshipType] = useState<string>('All')
+  const [studentCategory, setStudentCategory] = useState<string>('all')
+  const [applicationStatus, setApplicationStatus] = useState<ApplicationStatusFilter>('all')
   const [sortOption, setSortOption] = useState<SortOption>('default')
   const [apiLoading, setApiLoading] = useState(true)
   const [apiMode, setApiMode] = useState<'connected' | 'offline'>('offline')
@@ -71,7 +109,16 @@ export function SchemesPage() {
     setApiLoading(true)
     setApiError(null)
 
-    const params: { q?: string; category?: string; state?: string; level?: string } = {}
+    const params: {
+      q?: string
+      category?: string
+      state?: string
+      level?: string
+      education_stage?: string
+      scholarship_type?: string
+      student_category?: string
+      application_status?: 'open' | 'closed' | 'unconfirmed'
+    } = {}
     if (query.trim()) params.q = query.trim()
     if (selectedCategory !== 'All') params.category = selectedCategory
     if (regionFilter === 'ap') {
@@ -80,6 +127,10 @@ export function SchemesPage() {
     } else if (regionFilter === 'central') {
       params.level = 'central'
     }
+    if (educationStage !== 'all') params.education_stage = educationStage
+    if (scholarshipType !== 'All') params.scholarship_type = scholarshipType
+    if (studentCategory !== 'all') params.student_category = studentCategory
+    if (applicationStatus !== 'all') params.application_status = applicationStatus
 
     const cacheKey = JSON.stringify(params)
     const cached = getCachedPublicSchemeList(cacheKey)
@@ -106,7 +157,7 @@ export function SchemesPage() {
     })
 
     return () => controller.abort()
-  }, [query, selectedCategory, regionFilter])
+  }, [query, selectedCategory, regionFilter, educationStage, scholarshipType, studentCategory, applicationStatus])
 
   const sortedSchemes = useMemo(() => {
     const items = [...(apiResult?.items ?? [])]
@@ -145,10 +196,24 @@ export function SchemesPage() {
 
   const tx = (raw: string) => translatedMap[raw] ?? raw
 
+  const hasActiveFilters =
+    Boolean(query.trim()) ||
+    selectedCategory !== 'All' ||
+    regionFilter !== 'all' ||
+    educationStage !== 'all' ||
+    scholarshipType !== 'All' ||
+    studentCategory !== 'all' ||
+    applicationStatus !== 'all' ||
+    sortOption !== 'default'
+
   const resetAllFilters = () => {
     setQuery('')
     setSelectedCategory('All')
     setRegionFilter('all')
+    setEducationStage('all')
+    setScholarshipType('All')
+    setStudentCategory('all')
+    setApplicationStatus('all')
     setSortOption('default')
   }
 
@@ -299,6 +364,95 @@ export function SchemesPage() {
               ))}
             </div>
           </div>
+
+          <div className="grid gap-3 border-t border-[#0B1528]/10 pt-4 sm:grid-cols-2 lg:grid-cols-4">
+            <div>
+              <label htmlFor="filter-education-stage" className="block text-[11px] font-semibold text-[#0B1528]/75">
+                {t.schemesPage.educationLevelLabel}
+              </label>
+              <select
+                id="filter-education-stage"
+                data-testid="filter-education-stage"
+                value={educationStage}
+                onChange={(e) => setEducationStage(e.target.value)}
+                className="mt-1 h-10 w-full rounded-xl border border-[#0B1528]/20 bg-[#F8FAFC] px-3 text-xs font-medium text-[#0B1528] focus:border-[#047857] focus:outline-none cursor-pointer"
+              >
+                {EDUCATION_STAGE_FILTERS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.value === 'all' ? t.schemesPage.allFilterOption : opt.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="filter-scholarship-type" className="block text-[11px] font-semibold text-[#0B1528]/75">
+                {t.schemesPage.scholarshipTypeLabel}
+              </label>
+              <select
+                id="filter-scholarship-type"
+                data-testid="filter-scholarship-type"
+                value={scholarshipType}
+                onChange={(e) => setScholarshipType(e.target.value)}
+                className="mt-1 h-10 w-full rounded-xl border border-[#0B1528]/20 bg-[#F8FAFC] px-3 text-xs font-medium text-[#0B1528] focus:border-[#047857] focus:outline-none cursor-pointer"
+              >
+                {SCHOLARSHIP_TYPE_FILTERS.map((opt) => (
+                  <option key={opt} value={opt}>
+                    {opt === 'All' ? t.schemesPage.allFilterOption : opt}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <label htmlFor="filter-student-category" className="block text-[11px] font-semibold text-[#0B1528]/75">
+                {t.schemesPage.studentCategoryLabel}
+              </label>
+              <select
+                id="filter-student-category"
+                data-testid="filter-student-category"
+                value={studentCategory}
+                onChange={(e) => setStudentCategory(e.target.value)}
+                className="mt-1 h-10 w-full rounded-xl border border-[#0B1528]/20 bg-[#F8FAFC] px-3 text-xs font-medium text-[#0B1528] focus:border-[#047857] focus:outline-none cursor-pointer"
+              >
+                {STUDENT_CATEGORY_FILTERS.map((opt) => (
+                  <option key={opt.value} value={opt.value}>
+                    {opt.value === 'all' ? t.schemesPage.allFilterOption : opt.label}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div>
+              <div className="flex items-center justify-between gap-2">
+                <label htmlFor="filter-application-status" className="block text-[11px] font-semibold text-[#0B1528]/75">
+                  {t.schemesPage.applicationStatusLabel}
+                </label>
+                {hasActiveFilters && (
+                  <button
+                    type="button"
+                    data-testid="schemes-reset-filters-btn"
+                    onClick={resetAllFilters}
+                    className="text-[11px] font-semibold text-[#047857] hover:underline cursor-pointer"
+                  >
+                    {t.schemesPage.resetFilters}
+                  </button>
+                )}
+              </div>
+              <select
+                id="filter-application-status"
+                data-testid="filter-application-status"
+                value={applicationStatus}
+                onChange={(e) => setApplicationStatus(e.target.value as ApplicationStatusFilter)}
+                className="mt-1 h-10 w-full rounded-xl border border-[#0B1528]/20 bg-[#F8FAFC] px-3 text-xs font-medium text-[#0B1528] focus:border-[#047857] focus:outline-none cursor-pointer"
+              >
+                <option value="all">{t.schemesPage.allFilterOption}</option>
+                <option value="open">{t.schemesPage.statusOpen}</option>
+                <option value="closed">{t.schemesPage.statusClosed}</option>
+                <option value="unconfirmed">{t.schemesPage.statusUnconfirmed}</option>
+              </select>
+            </div>
+          </div>
         </section>
 
         {/* Responsive 3/2/1 Column Grid */}
@@ -347,7 +501,7 @@ export function SchemesPage() {
                           {scheme.state_or_ut || t.schemesPage.centralIssuerFallback}
                         </StatusBadge>
                         <StatusBadge tone="outline" className="whitespace-nowrap">
-                          {scheme.category}
+                          {scheme.scholarship_type || scheme.category}
                         </StatusBadge>
                         {evalResult && (
                           <StatusBadge

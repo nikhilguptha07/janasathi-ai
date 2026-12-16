@@ -283,6 +283,27 @@ export function EligibilityPage() {
         ? 'no'
         : '',
   )
+  const [gateQualified, setGateQualified] = useState(
+    eligibilityInput.gate_gpat_ceed_qualified === true
+      ? 'yes'
+      : eligibilityInput.gate_gpat_ceed_qualified === false
+        ? 'no'
+        : '',
+  )
+  const [singleGirlChild, setSingleGirlChild] = useState(
+    eligibilityInput.single_girl_child === true
+      ? 'yes'
+      : eligibilityInput.single_girl_child === false
+        ? 'no'
+        : '',
+  )
+  const [swanathEligible, setSwanathEligible] = useState(
+    eligibilityInput.swanath_eligible_category === true
+      ? 'yes'
+      : eligibilityInput.swanath_eligible_category === false
+        ? 'no'
+        : '',
+  )
 
   const [evaluating, setEvaluating] = useState(false)
   const [errorMsg, setErrorMsg] = useState('')
@@ -333,6 +354,9 @@ export function EligibilityPage() {
     setApNoGovtEmp('')
     setApNoTaxPayee('')
     setFirstTimeCoaching('')
+    setGateQualified('')
+    setSingleGirlChild('')
+    setSwanathEligible('')
     setCurrentStep(0)
     setErrorMsg('')
   }
@@ -365,6 +389,9 @@ export function EligibilityPage() {
       ap_no_govt_employee_or_pensioner: parseOptionalBool(apNoGovtEmp),
       ap_no_income_tax_payee: parseOptionalBool(apNoTaxPayee),
       first_time_coaching_applicant: parseOptionalBool(firstTimeCoaching),
+      gate_gpat_ceed_qualified: parseOptionalBool(gateQualified),
+      single_girl_child: parseOptionalBool(singleGirlChild),
+      swanath_eligible_category: parseOptionalBool(swanathEligible),
       scheme_slugs: preselectedSlug ? [preselectedSlug] : null,
     }
 
@@ -821,6 +848,21 @@ export function EligibilityPage() {
                         label="First-time coaching applicant?"
                         value={firstTimeCoaching}
                         onChange={setFirstTimeCoaching}
+                      />
+                      <TriStateToggle
+                        label="Valid GATE / GPAT / CEED score?"
+                        value={gateQualified}
+                        onChange={setGateQualified}
+                      />
+                      <TriStateToggle
+                        label="Single girl child (no brothers)?"
+                        value={singleGirlChild}
+                        onChange={setSingleGirlChild}
+                      />
+                      <TriStateToggle
+                        label="Swanath orphan / COVID / martyr ward?"
+                        value={swanathEligible}
+                        onChange={setSwanathEligible}
                       />
                     </div>
                   </motion.div>

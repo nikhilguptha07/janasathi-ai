@@ -1,4 +1,5 @@
 from datetime import datetime, timezone
+import re
 from typing import Any
 from app.schemas.models import (
     ApplicationStatus,
@@ -46,7 +47,23 @@ _MISSING_FIELD_LABELS: dict[str, str] = {
     'ap_no_govt_employee_or_pensioner': 'AP No Govt Employee / Pensioner Declaration',
     'ap_no_income_tax_payee': 'AP No Income Tax Payee Declaration',
     'first_time_coaching_applicant': 'First-Time Civil Services Coaching Applicant',
+    'gate_gpat_ceed_qualified': 'Valid GATE / GPAT / CEED Score at Admission',
+    'single_girl_child': 'Single Girl Child (No Brothers) Declaration',
+    'swanath_eligible_category': 'Swanath Orphan / COVID / Martyr Ward Status',
 }
+
+# Advisory / official-verification text rules resolved via portal/institution checks rather than generic form inputs
+_MANUAL_PORTAL_VERIFICATION_KEYS: frozenset[str] = frozenset({
+    'top_class_notified_institute',
+    'pm_vidyalaxmi_qhei_merit',
+    'inspire_merit_pathway',
+    'overseas_university_admission',
+    'ap_household_rice_card_units',
+    'ugc_non_professional_pg_track',
+    'ugc_sjsgc_age_and_research_track',
+    'udid_portal_consent',
+    'recognized_school_enrollment',
+})
 
 
 def _normalize_field_key(rule_key: str) -> str:
@@ -302,13 +319,15 @@ def build_personalized_match_response(
     needs_more_info = [r for r in enriched if r.verdict == 'needs_more_info']
     not_eligible = [r for r in enriched if r.verdict == 'not_eligible']
 
-    # Aggregate genuinely missing fields prioritized by schemes not disqualified by unmet mandatory rules
+    # Aggregate genuinely missing fillable profile fields prioritized by schemes not disqualified by unmet mandatory rules
     field_stats: dict[str, dict[str, Any]] = {}
     for item in enriched:
         if item.not_satisfied_count > 0:
             # Never ask users for more data just to complete a scheme already ruled out
             continue
         for key in item.missing_rule_keys:
+            if key in _MANUAL_PORTAL_VERIFICATION_KEYS:
+                continue
             entry = field_stats.setdefault(
                 key,
                 {
@@ -387,9 +406,16 @@ def build_personalized_match_response(
 def _extract_income_ceiling_inr(criteria: list[EvaluatedRuleResult]) -> int | None:
     for c in criteria:
         if c.rule_key == 'annual_family_income_inr':
-            digits = ''.join(ch for ch in c.expected if ch.isdigit())
-            if digits:
-                return int(digits)
+            rs_match = re.search(r'Rs\.?\s*([\d,]+)', c.expected, flags=re.IGNORECASE)
+            if rs_match:
+                digits = rs_match.group(1).replace(',', '')
+                if digits.isdigit():
+                    return int(digits)
+            num_match = re.search(r'\b(\d[\d,]{3,})\b', c.expected)
+            if num_match:
+                digits = num_match.group(1).replace(',', '')
+                if digits.isdigit():
+                    return int(digits)
     return None
 
 
