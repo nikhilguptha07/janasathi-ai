@@ -20,6 +20,8 @@ import type {
   OfficialSourceRecord,
   PersonalizedMatchRequest,
   PersonalizedMatchResponse,
+  PreparationPlanRequest,
+  PreparationPlanResponse,
   SavedSchemeRecord,
   ScholarshipCompareRequest,
   ScholarshipCompareResponse,
@@ -393,6 +395,19 @@ export function compareScholarshipsApi(
   signal?: AbortSignal,
 ) {
   return requestFastApi<ScholarshipCompareResponse>('/intelligence/compare', {
+    method: 'POST',
+    body: payload,
+    accessToken: accessToken || undefined,
+    signal,
+  })
+}
+
+export function fetchPreparationPlanApi(
+  payload: PreparationPlanRequest,
+  accessToken?: string | null,
+  signal?: AbortSignal,
+) {
+  return requestFastApi<PreparationPlanResponse>('/intelligence/preparation-plan', {
     method: 'POST',
     body: payload,
     accessToken: accessToken || undefined,

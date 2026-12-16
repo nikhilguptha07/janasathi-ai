@@ -25,6 +25,66 @@ from app.services.scholarship_intelligence import (
 router = APIRouter(prefix='/intelligence', tags=['Personalized Scholarship Intelligence'])
 
 
+from fastapi import Request
+from app.core.ai_security import assistant_rate_limiter, extract_client_ip
+from app.schemas.models import PreparationPlanRequest, PreparationPlanResponse
+from app.services.adaption_planner import generate_preparation_plan
+
+
+@router.post('/preparation-plan', response_model=PreparationPlanResponse)
+async def create_or_refresh_preparation_plan(
+    http_request: Request,
+    payload: PreparationPlanRequest,
+    citizen: AuthenticatedCitizen | None = Depends(get_optional_citizen),
+    settings: Settings = Depends(get_settings),
+) -> PreparationPlanResponse:
+    """
+    Generate or deterministically refresh an evidence-grounded preparation plan
+    using Adaption AI (primary) with strict schema/hallucination validation and
+    deterministic checklist fallback.
+    """
+    if payload.mode == 'generate':
+        client_ip = extract_client_ip(http_request)
+        assistant_rate_limiter.check(
+            f'prep:{client_ip}',
+            max_requests=settings.ai_rate_limit_requests,
+            window_seconds=settings.ai_rate_limit_window_seconds,
+        )
+
+    if not settings.is_supabase_configured:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail='Supabase is not configured on the backend server.',
+        )
+
+    client = SupabaseRestClient(settings)
+    slug = payload.scheme_slug.strip()
+    schemes, sources_by_id, rules_by_scheme, docs_by_scheme = await load_verified_scheme_bundle(
+        client,
+        scheme_slugs=[slug],
+    )
+    if not schemes:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=f'Verified scheme "{slug}" was not found.',
+        )
+
+    scheme = schemes[0]
+    scheme_id = str(scheme['id'])
+    profile_row, saved_slugs, progress_by_slug = await _load_citizen_workspace_context(client, citizen)
+    return await generate_preparation_plan(
+        settings=settings,
+        request=payload,
+        scheme=scheme,
+        rules=rules_by_scheme.get(scheme_id, []),
+        required_doc_rows=docs_by_scheme.get(scheme_id, []),
+        sources_by_id=sources_by_id,
+        profile_row=profile_row,
+        saved_slugs=saved_slugs,
+        progress_row=progress_by_slug.get(slug),
+    )
+
+
 async def _load_citizen_workspace_context(
     client: SupabaseRestClient,
     citizen: AuthenticatedCitizen | None,

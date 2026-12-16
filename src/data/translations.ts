@@ -358,6 +358,44 @@ export interface TranslationBundle {
     dimOfficialLink: string
     emptyGroupNotice: string
   }
+  prepWorkspace: {
+    eyebrow: string
+    title: string
+    subtitle: string
+    schemeSelectLabel: string
+    generatePlanBtn: string
+    regeneratePlanBtn: string
+    refreshStateBtn: string
+    generatingPlan: string
+    refreshingState: string
+    adaptionBadge: string
+    deterministicBadge: string
+    materialChangeBanner: string
+    nextActionHeading: string
+    summaryHeading: string
+    actionsHeading: string
+    checklistHeading: string
+    applicationStageLabel: string
+    stageNotStarted: string
+    stagePreparing: string
+    stageApplied: string
+    stageCompleted: string
+    missingRulesHeading: string
+    officialSourcesHeading: string
+    limitationsHeading: string
+    mandatoryTag: string
+    conditionalTag: string
+    manualOnlyTag: string
+    readinessLabel: string
+    completedTag: string
+    pendingTag: string
+    priorityHigh: string
+    priorityMedium: string
+    priorityAdvisory: string
+    dependencyPrefix: string
+    completionPrefix: string
+    openPrepBtn: string
+  }
 }
 
 export const TRANSLATIONS: Record<SupportedLanguage, TranslationBundle> = {
@@ -741,6 +779,46 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationBundle> = {
       dimOfficialLink: 'Official Application Portal',
       emptyGroupNotice: 'No scholarships fall in this classification for your current profile.',
     },
+    prepWorkspace: {
+      eyebrow: 'Adaption AI Preparation Agent',
+      title: 'Personalized Application Preparation Workspace',
+      subtitle:
+        'Dependency-ordered guidance grounded in deterministic eligibility rules, missing profile fields, and your confirmed document checklist.',
+      schemeSelectLabel: 'Target Scholarship',
+      generatePlanBtn: 'Generate Adaption AI Plan',
+      regeneratePlanBtn: 'Regenerate Plan',
+      refreshStateBtn: 'Refresh Readiness',
+      generatingPlan: 'Adaption AI (Qwen3.5-397B) is preparing your plan…',
+      refreshingState: 'Updating checklist readiness…',
+      adaptionBadge: 'Adaption AI · qwen3.5-397b',
+      deterministicBadge: 'Deterministic Preparation Checklist',
+      materialChangeBanner:
+        'Your preparation progress or eligibility inputs changed since your last AI plan. Click Regenerate Plan to align recommendations.',
+      nextActionHeading: 'High-Priority Next Action',
+      summaryHeading: 'Evidence-Grounded Strategy',
+      actionsHeading: 'Prioritized Action Steps',
+      checklistHeading: 'Interactive Preparation Checklist',
+      applicationStageLabel: 'Preparation Stage',
+      stageNotStarted: 'Not Started',
+      stagePreparing: 'Preparing Documents',
+      stageApplied: 'Ready to Apply',
+      stageCompleted: 'Submitted on Portal',
+      missingRulesHeading: 'Eligibility Gaps & Unmet Clauses',
+      officialSourcesHeading: 'Official Sources & Portal Links',
+      limitationsHeading: 'Important Limitations',
+      mandatoryTag: 'Mandatory',
+      conditionalTag: 'Conditional',
+      manualOnlyTag: 'Private check only (never send raw IDs to AI)',
+      readinessLabel: 'Mandatory Ready',
+      completedTag: 'Completed',
+      pendingTag: 'Pending',
+      priorityHigh: 'High Priority',
+      priorityMedium: 'Recommended Next',
+      priorityAdvisory: 'Advisory Check',
+      dependencyPrefix: 'Depends on',
+      completionPrefix: 'Done when',
+      openPrepBtn: 'Open Prep Plan',
+    },
   },
   te: {
     brandName: 'JANASATHI AI',
@@ -1121,6 +1199,46 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationBundle> = {
       dimOfficialLink: 'అధికారిక పోర్టల్ లింక్',
       emptyGroupNotice: 'మీ ప్రస్తుత ప్రొఫైల్ ఆధారంగా ఈ విభాగంలో పథకాలు లేవు.',
     },
+    prepWorkspace: {
+      eyebrow: 'Adaption AI సన్నద్ధత ఏజెంట్',
+      title: 'వ్యక్తిగత దరఖాస్తు తయారీ వర్క్‌స్పేస్',
+      subtitle:
+        'అర్హత నియమాలు, పెండింగ్ ప్రొఫైల్ వివరాలు మరియు మీ ధృవీకరించిన పత్రాల జాబితా ఆధారంగా స్పష్టమైన తయారీ మార్గదర్శనం.',
+      schemeSelectLabel: 'లక్ష్య స్కాలర్‌షిప్',
+      generatePlanBtn: 'Adaption AI ప్రణాళిక రూపొందించండి',
+      regeneratePlanBtn: 'ప్రణాళికను మళ్లీ రూపొందించండి',
+      refreshStateBtn: 'స్థితిని రిఫ్రెష్ చేయండి',
+      generatingPlan: 'Adaption AI (Qwen3.5-397B) మీ ప్రణాళికను రూపొందిస్తోంది…',
+      refreshingState: 'పత్రాల సన్నద్ధతను నవీకరిస్తోంది…',
+      adaptionBadge: 'Adaption AI · qwen3.5-397b',
+      deterministicBadge: 'నిర్దిష్ట తయారీ జాబితా (ఫాల్‌బ్యాక్)',
+      materialChangeBanner:
+        'చివరి AI ప్రణాళిక తర్వాత మీ పత్రాల జాబితా లేదా ప్రొఫైల్ మారింది. సిఫార్సులను అప్‌డేట్ చేయడానికి మళ్లీ రూపొందించండి.',
+      nextActionHeading: 'తక్షణ ముఖ్యమైన తదుపరి చర్య',
+      summaryHeading: 'ధృవీకరించబడిన సన్నద్ధత సారాంశం',
+      actionsHeading: 'క్రమబద్ధమైన ప్రాధాన్యత చర్యలు',
+      checklistHeading: 'ఇంటరాక్టివ్ పత్రాల చెక్‌లిస్ట్',
+      applicationStageLabel: 'దరఖాస్తు దశ',
+      stageNotStarted: 'ప్రారంభించలేదు',
+      stagePreparing: 'పత్రాలు సిద్ధం చేస్తున్నారు',
+      stageApplied: 'దరఖాస్తుకు సిద్ధంగా ఉంది',
+      stageCompleted: 'పోర్టల్‌లో సమర్పించబడింది',
+      missingRulesHeading: 'అర్హత లోపాలు & పెండింగ్ నియమాలు',
+      officialSourcesHeading: 'అధికారిక వనరులు & పోర్టల్ లింకులు',
+      limitationsHeading: 'ముఖ్యమైన పరిమితులు',
+      mandatoryTag: 'తప్పనిసరి',
+      conditionalTag: 'షరతులతో కూడినది',
+      manualOnlyTag: 'ప్రైవేట్ మాన్యువల్ నిర్ధారణ మాత్రమే',
+      readinessLabel: 'తప్పనిసరి సిద్ధత',
+      completedTag: 'పూర్తయింది',
+      pendingTag: 'పెండింగ్',
+      priorityHigh: 'అత్యధిక ప్రాధాన్యత',
+      priorityMedium: 'తదుపరి సిఫార్సు',
+      priorityAdvisory: 'సలహాదారు తనిఖీ',
+      dependencyPrefix: 'ఆధారపడినది',
+      completionPrefix: 'పూర్తయ్యే షరతు',
+      openPrepBtn: 'తయారీ ప్రణాళిక',
+    },
   },
   hi: {
     brandName: 'JANASATHI AI',
@@ -1500,6 +1618,46 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationBundle> = {
       dimDeadline: 'आवेदन अंतिम तिथि',
       dimOfficialLink: 'आधिकारिक आवेदन पोर्टल',
       emptyGroupNotice: 'आपकी वर्तमान प्रोफ़ाइल के लिए इस श्रेणी में कोई छात्रवृत्ति नहीं है।',
+    },
+    prepWorkspace: {
+      eyebrow: 'Adaption AI तैयारी एजेंट',
+      title: 'व्यक्तिगत आवेदन तैयारी कार्यक्षेत्र',
+      subtitle:
+        'निर्धारित पात्रता नियमों, अधूरे प्रोफ़ाइल विवरण और आपकी पुष्टि की गई दस्तावेज़ चेकलिस्ट पर आधारित चरणबद्ध योजना।',
+      schemeSelectLabel: 'लक्षित छात्रवृत्ति',
+      generatePlanBtn: 'Adaption AI योजना बनाएँ',
+      regeneratePlanBtn: 'योजना पुनः बनाएँ',
+      refreshStateBtn: 'तैयारी रीफ़्रेश करें',
+      generatingPlan: 'Adaption AI (Qwen3.5-397B) आपकी योजना तैयार कर रहा है…',
+      refreshingState: 'दस्तावेज़ तैयारी अपडेट हो रही है…',
+      adaptionBadge: 'Adaption AI · qwen3.5-397b',
+      deterministicBadge: 'निर्धारित तैयारी चेकलिस्ट',
+      materialChangeBanner:
+        'आपकी पिछली AI योजना के बाद आपकी चेकलिस्ट या प्रोफ़ाइल बदल गई है। सुझाव अपडेट करने के लिए योजना पुनः बनाएँ।',
+      nextActionHeading: 'उच्च-प्राथमिकता अगला कदम',
+      summaryHeading: 'सत्यापित तैयारी सारांश',
+      actionsHeading: 'प्राथमिकता-आधारित कार्य चरण',
+      checklistHeading: 'इंटरैक्टिव दस्तावेज़ चेकलिस्ट',
+      applicationStageLabel: 'आवेदन चरण',
+      stageNotStarted: 'शुरू नहीं हुआ',
+      stagePreparing: 'दस्तावेज़ तैयार किए जा रहे हैं',
+      stageApplied: 'आवेदन के लिए तैयार',
+      stageCompleted: 'आधिकारिक पोर्टल पर जमा किया गया',
+      missingRulesHeading: 'पात्रता अंतराल और अधूरी शर्तें',
+      officialSourcesHeading: 'आधिकारिक स्रोत और पोर्टल लिंक',
+      limitationsHeading: 'महत्वपूर्ण सीमाएँ',
+      mandatoryTag: 'अनिवार्य',
+      conditionalTag: 'शर्त के अनुसार',
+      manualOnlyTag: 'केवल निजी मैनुअल पुष्टि',
+      readinessLabel: 'अनिवार्य तैयारी',
+      completedTag: 'पूर्ण',
+      pendingTag: 'लंबित',
+      priorityHigh: 'उच्च प्राथमिकता',
+      priorityMedium: 'अगला सुझाव',
+      priorityAdvisory: 'सलाहकार जाँच',
+      dependencyPrefix: 'निर्भर करता है',
+      completionPrefix: 'पूर्ण होने की शर्त',
+      openPrepBtn: 'तैयारी योजना खोलें',
     },
   },
 }

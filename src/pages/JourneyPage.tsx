@@ -1,5 +1,5 @@
-import { useState } from 'react'
-import { Link } from 'react-router-dom'
+import { useEffect, useState } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
 import {
   ArrowRight,
   CheckCircle2,
@@ -15,8 +15,11 @@ import { PageShell } from '../components/layout/PageShell'
 import { EditorialCard } from '../components/ui/EditorialCard'
 import { PhaseNotice } from '../components/ui/PhaseNotice'
 import { StatusBadge } from '../components/ui/StatusBadge'
+import { AdaptionPrepWorkspace } from '../components/journey/AdaptionPrepWorkspace'
 import { useLanguage, useSession } from '../context/contextStore'
-import type { JourneyMilestone } from '../types'
+import { fetchVerifiedSchemes } from '../services/apiClient'
+import { getCachedPublicSchemeList, setCachedPublicSchemeList } from '../services/publicSchemeCache'
+import type { JourneyMilestone, VerifiedSchemeSummary } from '../types'
 
 const NEXT_STATUS: Record<JourneyMilestone['status'], JourneyMilestone['status']> = {
   not_started: 'in_progress',
@@ -36,6 +39,24 @@ export function JourneyPage() {
     progressRemote,
     updateMilestoneStatus,
   } = useSession()
+  const [searchParams, setSearchParams] = useSearchParams()
+  const initialSchemeParam = searchParams.get('scheme') ?? undefined
+
+  const [verifiedSchemes, setVerifiedSchemes] = useState<VerifiedSchemeSummary[]>(
+    () => getCachedPublicSchemeList('all')?.items ?? [],
+  )
+
+  useEffect(() => {
+    const controller = new AbortController()
+    void fetchVerifiedSchemes({}, controller.signal).then((res) => {
+      if (controller.signal.aborted) return
+      if (res.ok && res.data?.items && res.data.items.length > 0) {
+        setCachedPublicSchemeList('all', res.data)
+        setVerifiedSchemes(res.data.items)
+      }
+    })
+    return () => controller.abort()
+  }, [])
 
   const [selectedStageId, setSelectedStageId] = useState<string>(
     () =>
@@ -145,6 +166,19 @@ export function JourneyPage() {
             ? 'Stages below reflect your own confirmed preparation checkpoints synced via Supabase. External portal submission and official sanction happen strictly on Government of India portals.'
             : 'Guest milestones save in your browser without mandatory sign-in. Sign in anytime to synchronize preparation progress across devices.'}
         </PhaseNotice>
+
+        {/* Personalized Adaption AI Preparation Workspace */}
+        {verifiedSchemes.length > 0 ? (
+          <AdaptionPrepWorkspace
+            schemes={verifiedSchemes}
+            initialSchemeSlug={initialSchemeParam}
+            onSchemeSelected={(slug) => setSearchParams({ scheme: slug }, { replace: true })}
+          />
+        ) : (
+          <div className="rounded-2xl border border-[#0B1528]/12 bg-[#F8FAFC] p-6 text-sm text-[#0B1528]/70">
+            Loading verified scholarships for personalized preparation…
+          </div>
+        )}
 
         {/* Signature Interaction V — Architectural Connected Citizen Pathway */}
         <section

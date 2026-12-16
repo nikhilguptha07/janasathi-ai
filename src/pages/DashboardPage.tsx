@@ -1323,19 +1323,28 @@ export function DashboardPage() {
                       </details>
                     )}
 
-                    <div className="flex items-center justify-between pt-1 text-xs">
+                    <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs">
                       <span className="text-[#0B1528]/65">Deadline: {deadlineInfo.text}</span>
-                      {detail?.official_page_url && (
-                        <a
-                          href={detail.official_page_url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 font-semibold text-[#047857] hover:underline"
+                      <div className="flex flex-wrap items-center gap-3">
+                        <Link
+                          to={`/journey?scheme=${encodeURIComponent(slug)}`}
+                          className="inline-flex items-center gap-1 font-semibold text-[#0B1528] hover:text-[#047857] hover:underline"
                         >
-                          <span>Official Portal</span>
-                          <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                        </a>
-                      )}
+                          <span>{t.prepWorkspace.openPrepBtn}</span>
+                          <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                        </Link>
+                        {detail?.official_page_url && (
+                          <a
+                            href={detail.official_page_url}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 font-semibold text-[#047857] hover:underline"
+                          >
+                            <span>Official Portal</span>
+                            <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                          </a>
+                        )}
+                      </div>
                     </div>
                   </div>
                 </EditorialCard>

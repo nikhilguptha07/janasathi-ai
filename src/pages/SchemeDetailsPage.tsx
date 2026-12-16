@@ -410,6 +410,15 @@ export function SchemeDetailsPage() {
                     <span>Prepare Documents</span>
                   </MagneticButton>
 
+                  <MagneticButton
+                    to={`/journey?scheme=${encodeURIComponent(dbScheme.slug)}`}
+                    variant="ghost"
+                    className="w-full gap-2 text-xs"
+                  >
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                    <span>{t.prepWorkspace.openPrepBtn}</span>
+                  </MagneticButton>
+
                   <button
                     type="button"
                     onClick={() => void toggleSavedScheme(dbScheme.slug, dbScheme.id)}

@@ -577,3 +577,93 @@ export interface ScholarshipCompareResponse {
   schemes: ComparedSchemeItem[]
   differences: ComparisonDifferenceItem[]
 }
+
+export type PreparationActionPriority = 'high' | 'medium' | 'advisory'
+
+export type PreparationAiStatus =
+  | 'active'
+  | 'credential_required'
+  | 'provider_error'
+  | 'timeout'
+  | 'quota_exceeded'
+  | 'invalid_response'
+  | 'validation_rejected'
+  | 'deterministic_refresh'
+
+export type PreparationProvider = 'adaption' | 'deterministic-fallback'
+
+export interface PreparationActionItem {
+  action_id: string
+  title: string
+  explanation: string
+  priority: PreparationActionPriority
+  completion_criteria: string
+  destination_route: string
+  destination_label: string
+  dependencies: string[]
+  linked_document_code: string | null
+  is_completed: boolean
+}
+
+export interface PreparationDocumentCheckItem {
+  document_code: string
+  document_name: string
+  issuing_authority: string | null
+  notes: string
+  is_mandatory: boolean
+  requires_manual_confirmation_only: boolean
+  is_completed: boolean
+}
+
+export interface PreparationPlanRequest {
+  scheme_slug: string
+  language?: SupportedLanguage
+  mode?: 'generate' | 'refresh_state'
+  manual_confirmations?: string[]
+  profile?: EligibilityEvaluatePayload
+  previous_fingerprint?: string | null
+}
+
+export interface PreparationPlanResponse {
+  disclaimer: string
+  scheme_slug: string
+  scheme_title: string
+  category: string
+  ministry_name: string
+  state_or_ut: string
+  benefits_summary: string | null
+  eligibility_verdict: SchemeVerdict
+  eligibility_verdict_label: string
+  satisfied_count: number
+  not_satisfied_count: number
+  missing_info_count: number
+  matched_rules: string[]
+  unmet_rules: string[]
+  missing_rules: string[]
+  missing_profile_fields: string[]
+  application_status: ApplicationProgressStatus
+  documents_total: number
+  documents_completed: number
+  mandatory_documents_total: number
+  mandatory_documents_completed: number
+  readiness_percentage: number
+  required_documents: PreparationDocumentCheckItem[]
+  checklist_state: Record<string, boolean>
+  preparation_summary: string
+  high_priority_next_action: PreparationActionItem | null
+  priority_actions: PreparationActionItem[]
+  official_sources: OfficialSourceRecord[]
+  application_links: string[]
+  official_page_url: string
+  application_deadline: string
+  deadline_verified: boolean
+  important_limitations: string[]
+  provider_used: PreparationProvider
+  model_used: string | null
+  ai_status: PreparationAiStatus
+  provider_notice: string | null
+  grounded_in_verified_data: boolean
+  context_fingerprint: string
+  material_change_detected: boolean
+  generated_at: string
+}

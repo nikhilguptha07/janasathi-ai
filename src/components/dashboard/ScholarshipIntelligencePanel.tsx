@@ -571,6 +571,14 @@ export function ScholarshipIntelligencePanel({
                               <span>{inspectSlug === item.slug ? ih.hideGraphBtn : ih.inspectGraphBtn}</span>
                             </button>
 
+                            <Link
+                              to={`/journey?scheme=${encodeURIComponent(item.slug)}`}
+                              className="inline-flex items-center gap-1 font-semibold text-[#0B1528] hover:text-[#047857] hover:underline"
+                            >
+                              <span>{t.prepWorkspace.openPrepBtn}</span>
+                              <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                            </Link>
+
                             <a
                               href={item.official_page_url}
                               target="_blank"

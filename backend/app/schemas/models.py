@@ -584,5 +584,105 @@ class ScholarshipCompareResponse(BaseModel):
     differences: list[ComparisonDifferenceItem] = Field(default_factory=list)
 
 
+# ==============================================================================
+# Project Monolith 2.0 Phase 3 — Adaption AI Personalized Preparation Agent
+# ==============================================================================
+
+PreparationActionPriority = Literal['high', 'medium', 'advisory']
+PreparationAiStatus = Literal[
+    'active',
+    'credential_required',
+    'provider_error',
+    'timeout',
+    'quota_exceeded',
+    'invalid_response',
+    'validation_rejected',
+    'deterministic_refresh',
+]
+PreparationProvider = Literal['adaption', 'deterministic-fallback']
+
+
+class PreparationActionItem(BaseModel):
+    action_id: str = Field(min_length=1, max_length=64)
+    title: str = Field(min_length=2, max_length=160)
+    explanation: str = Field(min_length=2, max_length=600)
+    priority: PreparationActionPriority
+    completion_criteria: str = Field(min_length=2, max_length=280)
+    destination_route: str = Field(min_length=1, max_length=80)
+    destination_label: str = Field(min_length=2, max_length=80)
+    dependencies: list[str] = Field(default_factory=list, max_length=8)
+    linked_document_code: str | None = Field(default=None, max_length=64)
+    is_completed: bool = False
+
+
+class PreparationDocumentCheckItem(BaseModel):
+    document_code: str
+    document_name: str
+    issuing_authority: str | None = None
+    notes: str = ''
+    is_mandatory: bool = True
+    requires_manual_confirmation_only: bool = False
+    is_completed: bool = False
+
+
+class PreparationPlanAiOutput(BaseModel):
+    preparation_summary: str = Field(min_length=10, max_length=900)
+    priority_actions: list[PreparationActionItem] = Field(min_length=1, max_length=8)
+    important_limitations: list[str] = Field(default_factory=list, max_length=6)
+
+
+class PreparationPlanRequest(BaseModel):
+    scheme_slug: str = Field(min_length=2, max_length=120)
+    language: SupportedLanguage = 'en'
+    mode: Literal['generate', 'refresh_state'] = 'generate'
+    manual_confirmations: list[str] = Field(default_factory=list, max_length=25)
+    profile: EligibilityEvaluateRequest | None = None
+    previous_fingerprint: str | None = Field(default=None, max_length=64)
+
+
+class PreparationPlanResponse(BaseModel):
+    disclaimer: str
+    scheme_slug: str
+    scheme_title: str
+    category: str
+    ministry_name: str
+    state_or_ut: str
+    benefits_summary: str | None = None
+    eligibility_verdict: SchemeVerdict
+    eligibility_verdict_label: str
+    satisfied_count: int = Field(ge=0)
+    not_satisfied_count: int = Field(ge=0)
+    missing_info_count: int = Field(ge=0)
+    matched_rules: list[str] = Field(default_factory=list)
+    unmet_rules: list[str] = Field(default_factory=list)
+    missing_rules: list[str] = Field(default_factory=list)
+    missing_profile_fields: list[str] = Field(default_factory=list)
+    application_status: ApplicationStatus
+    documents_total: int = Field(ge=0)
+    documents_completed: int = Field(ge=0)
+    mandatory_documents_total: int = Field(ge=0)
+    mandatory_documents_completed: int = Field(ge=0)
+    readiness_percentage: int = Field(ge=0, le=100)
+    required_documents: list[PreparationDocumentCheckItem] = Field(default_factory=list)
+    checklist_state: dict[str, bool] = Field(default_factory=dict)
+    preparation_summary: str
+    high_priority_next_action: PreparationActionItem | None = None
+    priority_actions: list[PreparationActionItem] = Field(default_factory=list)
+    official_sources: list[OfficialSourceOut] = Field(default_factory=list)
+    application_links: list[str] = Field(default_factory=list)
+    official_page_url: str
+    application_deadline: str
+    deadline_verified: bool
+    important_limitations: list[str] = Field(default_factory=list)
+    provider_used: PreparationProvider
+    model_used: str | None = None
+    ai_status: PreparationAiStatus
+    provider_notice: str | None = None
+    grounded_in_verified_data: bool = True
+    context_fingerprint: str
+    material_change_detected: bool = False
+    generated_at: str
+
+
 CitizenProfileOut.model_rebuild()
 CitizenProfileUpdate.model_rebuild()
