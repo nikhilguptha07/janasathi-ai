@@ -8,6 +8,7 @@ import {
   CheckCircle2,
   ChevronDown,
   Columns3,
+  Download,
   ExternalLink,
   HelpCircle,
   Loader2,
@@ -20,6 +21,7 @@ import { ExplainableEligibilityGraph } from '../eligibility/ExplainableEligibili
 import { EditorialCard } from '../ui/EditorialCard'
 import { PhaseNotice } from '../ui/PhaseNotice'
 import { StatusBadge } from '../ui/StatusBadge'
+import { ReportPreviewModal, type ReportExportTarget } from '../reports/ReportPreviewModal'
 import { useLanguage, useMotionPreference, useSession } from '../../context/contextStore'
 import { translateWithCache } from '../../services/translationCache'
 import type { PersonalizedSchemeMatch, SchemeVerdict } from '../../types'
@@ -64,6 +66,8 @@ export function ScholarshipIntelligencePanel({
   const { language, t } = useLanguage()
   const { prefersReducedMotion } = useMotionPreference()
   const {
+    isAuthenticated,
+    eligibilityInput,
     personalizedMatches,
     savedSchemeSlugs,
     comparedSchemeSlugs,
@@ -75,6 +79,7 @@ export function ScholarshipIntelligencePanel({
   const [inspectSlug, setInspectSlug] = useState<string | null>(null)
   const [compareLimitWarning, setCompareLimitWarning] = useState('')
   const [translatedMap, setTranslatedMap] = useState<Record<string, string>>({})
+  const [reportTarget, setReportTarget] = useState<ReportExportTarget | null>(null)
 
   const ih = t.intelligenceHub
 
@@ -579,6 +584,22 @@ export function ScholarshipIntelligencePanel({
                               <ArrowRight className="h-3 w-3" aria-hidden="true" />
                             </Link>
 
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setReportTarget({
+                                  kind: 'scholarship',
+                                  schemeSlug: item.slug,
+                                  schemeTitle: item.title,
+                                  profileOverride: isAuthenticated ? undefined : eligibilityInput,
+                                })
+                              }
+                              className="inline-flex items-center gap-1 font-semibold text-[#047857] hover:underline cursor-pointer"
+                            >
+                              <Download className="h-3 w-3" aria-hidden="true" />
+                              <span>{t.reportExport.triggerSingleBtn}</span>
+                            </button>
+
                             <a
                               href={item.official_page_url}
                               target="_blank"
@@ -607,6 +628,8 @@ export function ScholarshipIntelligencePanel({
           )}
         </>
       )}
+
+      <ReportPreviewModal target={reportTarget} onClose={() => setReportTarget(null)} />
     </section>
   )
 }

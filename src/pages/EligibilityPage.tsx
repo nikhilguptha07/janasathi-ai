@@ -10,6 +10,7 @@ import {
   BookmarkCheck,
   CheckCircle2,
   Columns3,
+  Download,
   HelpCircle,
   RotateCcw,
   SlidersHorizontal,
@@ -21,6 +22,7 @@ import { EditorialCard } from '../components/ui/EditorialCard'
 import { MagneticButton } from '../components/ui/MagneticButton'
 import { PhaseNotice } from '../components/ui/PhaseNotice'
 import { StatusBadge } from '../components/ui/StatusBadge'
+import { ReportPreviewModal, type ReportExportTarget } from '../components/reports/ReportPreviewModal'
 import { useLanguage, useMotionPreference, useSession } from '../context/contextStore'
 import {
   CATEGORY_OPTIONS,
@@ -151,6 +153,8 @@ export function EligibilityPage() {
   const [currentStep, setCurrentStep] = useState(0)
   const [stepDirection, setStepDirection] = useState<1 | -1>(1)
   const [verdictFilter, setVerdictFilter] = useState<'all' | SchemeVerdict>('all')
+  const [reportTarget, setReportTarget] = useState<ReportExportTarget | null>(null)
+  const [evaluatedPayload, setEvaluatedPayload] = useState<EligibilityEvaluatePayload | null>(null)
 
   const goToStep = (nextStep: number) => {
     const bounded = Math.max(0, Math.min(WIZARD_STEPS.length - 1, nextStep))
@@ -373,6 +377,7 @@ export function EligibilityPage() {
     }
 
     setResponse(res.data)
+    setEvaluatedPayload(payload)
     setEligibilityEvaluation(payload, res.data)
     if (isAuthenticated && profile) {
       const { scheme_slugs: _omitSlugs, ...matchingSlice } = payload
@@ -1269,6 +1274,23 @@ export function EligibilityPage() {
                               <span>{t.eligibilityPage.explainInAssistant}</span>
                               <ArrowRight className="h-3.5 w-3.5" />
                             </Link>
+                            <button
+                              type="button"
+                              data-testid={`elig-export-${scheme.slug}`}
+                              onClick={() =>
+                                setReportTarget({
+                                  kind: 'scholarship',
+                                  schemeSlug: scheme.slug,
+                                  schemeTitle: scheme.title,
+                                  profileOverride:
+                                    evaluatedPayload ?? (isAuthenticated ? undefined : eligibilityInput),
+                                })
+                              }
+                              className="inline-flex items-center gap-1.5 font-bold uppercase tracking-wider text-[#047857] hover:underline cursor-pointer"
+                            >
+                              <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                              <span>{t.reportExport.triggerSingleBtn}</span>
+                            </button>
                           </div>
 
                           <a
@@ -1291,6 +1313,8 @@ export function EligibilityPage() {
           </div>
         </div>
       </div>
+
+      <ReportPreviewModal target={reportTarget} onClose={() => setReportTarget(null)} />
     </PageShell>
   )
 }

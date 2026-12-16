@@ -9,6 +9,7 @@ import type {
   AssistantStatusResponse,
   CitizenProfile,
   CitizenProfileUpdatePayload,
+  ComparisonReportRequest,
   DocumentAnalyzeResponse,
   DocumentReadinessPayload,
   DocumentsStatusResponse,
@@ -22,9 +23,11 @@ import type {
   PersonalizedMatchResponse,
   PreparationPlanRequest,
   PreparationPlanResponse,
+  ReportPreviewResponse,
   SavedSchemeRecord,
   ScholarshipCompareRequest,
   ScholarshipCompareResponse,
+  ScholarshipReportRequest,
   SchemeListApiResponse,
   SchemeReadinessResult,
   SupportedLanguage,
@@ -413,4 +416,106 @@ export function fetchPreparationPlanApi(
     accessToken: accessToken || undefined,
     signal,
   })
+}
+
+async function requestFastApiPdfBlob(
+  path: string,
+  payload: unknown,
+  defaultFilename: string,
+  accessToken?: string | null,
+  signal?: AbortSignal,
+): Promise<{ ok: boolean; blob: Blob | null; filename: string; error?: string }> {
+  const normalizedBase = resolveApiBaseUrl()
+  const normalizedPath = path.startsWith('/') ? path : `/${path}`
+
+  try {
+    const response = await fetch(`${normalizedBase}${normalizedPath}`, {
+      method: 'POST',
+      signal,
+      headers: {
+        'Content-Type': 'application/json',
+        ...(accessToken ? { Authorization: `Bearer ${accessToken}` } : {}),
+      },
+      body: JSON.stringify(payload),
+    })
+
+    if (!response.ok) {
+      let detail = `Backend responded with status ${response.status}`
+      try {
+        const errBody = (await response.json()) as { detail?: string }
+        if (errBody?.detail) detail = errBody.detail
+      } catch {
+        // Fallback to HTTP status message
+      }
+      return { ok: false, blob: null, filename: defaultFilename, error: detail }
+    }
+
+    const headerName = response.headers.get('X-Report-Filename')?.trim()
+    const disp = response.headers.get('Content-Disposition') || ''
+    const cdMatch = disp.match(/filename="?([^"]+)"?/i)
+    const filename = headerName || cdMatch?.[1] || defaultFilename
+    const blob = await response.blob()
+    return { ok: true, blob, filename }
+  } catch (err) {
+    return {
+      ok: false,
+      blob: null,
+      filename: defaultFilename,
+      error: err instanceof Error ? err.message : 'Unable to reach PDF generation service.',
+    }
+  }
+}
+
+export function previewScholarshipReportApi(
+  payload: ScholarshipReportRequest,
+  accessToken?: string | null,
+  signal?: AbortSignal,
+) {
+  return requestFastApi<ReportPreviewResponse>('/reports/scholarship/preview', {
+    method: 'POST',
+    body: payload,
+    accessToken: accessToken || undefined,
+    signal,
+  })
+}
+
+export function downloadScholarshipReportPdfApi(
+  payload: ScholarshipReportRequest,
+  accessToken?: string | null,
+  signal?: AbortSignal,
+) {
+  return requestFastApiPdfBlob(
+    '/reports/scholarship/pdf',
+    payload,
+    `janasathi-readiness-${payload.scheme_slug}.pdf`,
+    accessToken,
+    signal,
+  )
+}
+
+export function previewComparisonReportApi(
+  payload: ComparisonReportRequest,
+  accessToken?: string | null,
+  signal?: AbortSignal,
+) {
+  return requestFastApi<ReportPreviewResponse>('/reports/comparison/preview', {
+    method: 'POST',
+    body: payload,
+    accessToken: accessToken || undefined,
+    signal,
+  })
+}
+
+export function downloadComparisonReportPdfApi(
+  payload: ComparisonReportRequest,
+  accessToken?: string | null,
+  signal?: AbortSignal,
+) {
+  return requestFastApiPdfBlob(
+    '/reports/comparison/pdf',
+    payload,
+    'janasathi-comparison-report.pdf',
+    accessToken,
+    signal,
+  )
 }

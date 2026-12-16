@@ -23,7 +23,7 @@ backend/.venv/
 .pytest_cache/
 .qa-runtime/
 test-results/
-reports/
+/reports/
 *.webm
 *.sqlite3*
 backend/.otp_store.sqlite3*

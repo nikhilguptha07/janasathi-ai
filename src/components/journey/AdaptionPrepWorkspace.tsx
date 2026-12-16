@@ -5,6 +5,7 @@ import {
   ArrowRight,
   CheckCircle2,
   ChevronDown,
+  Download,
   ExternalLink,
   FileCheck2,
   HelpCircle,
@@ -18,6 +19,7 @@ import { EditorialCard } from '../ui/EditorialCard'
 import { MagneticButton } from '../ui/MagneticButton'
 import { PhaseNotice } from '../ui/PhaseNotice'
 import { StatusBadge } from '../ui/StatusBadge'
+import { ReportPreviewModal, type ReportExportTarget } from '../reports/ReportPreviewModal'
 import { useLanguage, useSession } from '../../context/contextStore'
 import { fetchPreparationPlanApi } from '../../services/apiClient'
 import type {
@@ -108,6 +110,7 @@ export function AdaptionPrepWorkspace({
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [lastAiFingerprint, setLastAiFingerprint] = useState<string | null>(null)
   const [lastAiKey, setLastAiKey] = useState<string | null>(null)
+  const [reportTarget, setReportTarget] = useState<ReportExportTarget | null>(null)
 
   const abortRef = useRef<AbortController | null>(null)
 
@@ -228,6 +231,9 @@ export function AdaptionPrepWorkspace({
             model_used: prev.model_used,
             ai_status: prev.ai_status,
             provider_notice: prev.provider_notice,
+            attestation_token: prev.attestation_token,
+            context_fingerprint: prev.context_fingerprint,
+            material_change_detected: nextPlan.context_fingerprint !== prev.context_fingerprint,
           }
         }
         return nextPlan
@@ -417,6 +423,30 @@ export function AdaptionPrepWorkspace({
                   aria-hidden="true"
                 />
                 <span>{pw.refreshStateBtn}</span>
+              </button>
+
+              <button
+                type="button"
+                data-testid="prep-export-pdf-btn"
+                disabled={!plan}
+                onClick={() => {
+                  const selectedMeta = schemes.find((s) => s.slug === selectedSlug)
+                  const checks = Object.entries(activeChecklistMap)
+                    .filter(([, checked]) => Boolean(checked))
+                    .map(([code]) => code)
+                  setReportTarget({
+                    kind: 'scholarship',
+                    schemeSlug: selectedSlug,
+                    schemeTitle: plan?.scheme_title || selectedMeta?.title || selectedSlug,
+                    adaptionPlan: plan,
+                    profileOverride: guestProfileOverride,
+                    manualConfirmations: checks,
+                  })
+                }}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#047857] bg-[#F8FAFC] px-3.5 py-2.5 text-xs font-semibold text-[#047857] transition-colors hover:bg-[#047857] hover:text-[#F8FAFC] disabled:opacity-50 cursor-pointer"
+              >
+                <Download className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+                <span>{t.reportExport.triggerSingleBtn}</span>
               </button>
             </div>
           </div>
@@ -845,6 +875,8 @@ export function AdaptionPrepWorkspace({
           </div>
         </div>
       )}
+
+      <ReportPreviewModal target={reportTarget} onClose={() => setReportTarget(null)} />
     </section>
   )
 }

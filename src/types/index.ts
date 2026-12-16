@@ -665,5 +665,54 @@ export interface PreparationPlanResponse {
   grounded_in_verified_data: boolean
   context_fingerprint: string
   material_change_detected: boolean
+  attestation_token?: string | null
   generated_at: string
+}
+
+export interface AttestedPlanSnapshot {
+  scheme_slug: string
+  model_used: string | null
+  context_fingerprint: string
+  preparation_summary: string
+  priority_actions: PreparationActionItem[]
+  important_limitations: string[]
+  attestation_token: string
+}
+
+export interface ScholarshipReportRequest {
+  scheme_slug: string
+  language?: SupportedLanguage
+  include_citizen_name?: boolean
+  guest_display_name?: string | null
+  adaption_plan_snapshot?: AttestedPlanSnapshot | null
+  profile?: EligibilityEvaluatePayload
+  manual_confirmations?: string[]
+}
+
+export interface ComparisonReportRequest {
+  scheme_slugs: string[]
+  language?: SupportedLanguage
+  include_citizen_name?: boolean
+  guest_display_name?: string | null
+  profile?: EligibilityEvaluatePayload
+  manual_confirmations_by_scheme?: Record<string, string[]>
+}
+
+export interface ReportPreviewResponse {
+  report_type: 'scholarship_readiness' | 'scholarship_comparison'
+  filename: string
+  language: SupportedLanguage
+  multilingual_shaping_supported: boolean
+  language_notice: string | null
+  generated_at: string
+  scheme_titles: string[]
+  included_citizen_name: string | null
+  eligibility_verdicts: string[]
+  readiness_percentages: number[]
+  roadmap_provider: PreparationProvider | null
+  roadmap_model: string | null
+  roadmap_stale: boolean
+  sections_included: string[]
+  excluded_privacy_items: string[]
+  disclaimer: string
 }

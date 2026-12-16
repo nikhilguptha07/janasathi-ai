@@ -6,6 +6,7 @@ import {
   Bookmark,
   CheckCircle2,
   Columns3,
+  Download,
   ExternalLink,
   FileCheck2,
   HelpCircle,
@@ -20,6 +21,7 @@ import { EditorialCard } from '../components/ui/EditorialCard'
 import { MagneticButton } from '../components/ui/MagneticButton'
 import { PhaseNotice } from '../components/ui/PhaseNotice'
 import { StatusBadge } from '../components/ui/StatusBadge'
+import { ReportPreviewModal, type ReportExportTarget } from '../components/reports/ReportPreviewModal'
 import { useLanguage, useSession } from '../context/contextStore'
 import {
   compareScholarshipsApi,
@@ -77,6 +79,7 @@ export function ComparePage() {
   const [errorMsg, setErrorMsg] = useState('')
   const [pickerSlug, setPickerSlug] = useState('')
   const [translatedMap, setTranslatedMap] = useState<Record<string, string>>({})
+  const [reportTarget, setReportTarget] = useState<ReportExportTarget | null>(null)
 
   const ih = t.intelligenceHub
 
@@ -196,13 +199,31 @@ export function ComparePage() {
       actions={
         <div className="flex flex-wrap items-center gap-2.5">
           {activeSlugs.length > 0 && (
-            <button
-              type="button"
-              onClick={handleClearAll}
-              className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#0B1528]/18 bg-[#F8FAFC] px-4 text-xs font-semibold text-[#0B1528] hover:border-[#991B1B] hover:text-[#991B1B] cursor-pointer"
-            >
-              {ih.clearCompareBtn}
-            </button>
+            <>
+              <button
+                type="button"
+                data-testid="compare-export-pdf-btn"
+                onClick={() =>
+                  setReportTarget({
+                    kind: 'comparison',
+                    schemeSlugs: activeSlugs,
+                    schemeTitles: comparedSchemes.map((s) => s.title),
+                    profileOverride: isAuthenticated ? undefined : eligibilityInput,
+                  })
+                }
+                className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#047857] px-4 text-xs font-semibold text-[#F8FAFC] transition-colors hover:bg-[#065F46] cursor-pointer"
+              >
+                <Download className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>{t.reportExport.triggerCompareBtn}</span>
+              </button>
+              <button
+                type="button"
+                onClick={handleClearAll}
+                className="inline-flex h-10 items-center gap-1.5 rounded-xl border border-[#0B1528]/18 bg-[#F8FAFC] px-4 text-xs font-semibold text-[#0B1528] hover:border-[#991B1B] hover:text-[#991B1B] cursor-pointer"
+              >
+                {ih.clearCompareBtn}
+              </button>
+            </>
           )}
           <MagneticButton to="/schemes" variant="secondary" className="h-10 text-xs">
             Explore Schemes
@@ -664,6 +685,8 @@ export function ComparePage() {
           </>
         ) : null}
       </div>
+
+      <ReportPreviewModal target={reportTarget} onClose={() => setReportTarget(null)} />
     </PageShell>
   )
 }

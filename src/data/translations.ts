@@ -396,6 +396,31 @@ export interface TranslationBundle {
     completionPrefix: string
     openPrepBtn: string
   }
+  reportExport: {
+    triggerSingleBtn: string
+    triggerCompareBtn: string
+    modalEyebrow: string
+    compareModalEyebrow: string
+    compareModalTitle: string
+    languageLabel: string
+    switchEnglishBtn: string
+    privacyHeading: string
+    includeNameLabel: string
+    includeNameAccountHint: string
+    includeNameGuestHint: string
+    guestNamePlaceholder: string
+    loadingPreview: string
+    staleNotice: string
+    sectionsTitle: string
+    excludedTitle: string
+    displayNameStatusLabel: string
+    omittedValue: string
+    downloadBtn: string
+    downloadingBtn: string
+    closeBtn: string
+    readyNotice: string
+    openFallbackLink: string
+  }
 }
 
 export const TRANSLATIONS: Record<SupportedLanguage, TranslationBundle> = {
@@ -819,6 +844,32 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationBundle> = {
       completionPrefix: 'Done when',
       openPrepBtn: 'Open Prep Plan',
     },
+    reportExport: {
+      triggerSingleBtn: 'Export PDF',
+      triggerCompareBtn: 'Comparison PDF',
+      modalEyebrow: 'Authoritative Readiness Dossier Preview',
+      compareModalEyebrow: 'Side-by-Side Comparison Dossier Preview',
+      compareModalTitle: 'Scholarship Comparison Report',
+      languageLabel: 'PDF Export Language',
+      switchEnglishBtn: 'Switch to English export',
+      privacyHeading: 'Privacy Safeguard (Excluded by Default)',
+      includeNameLabel: 'Include display name on cover',
+      includeNameAccountHint: 'Includes account name:',
+      includeNameGuestHint: 'Optional cover label (never includes IDs, email, or phone).',
+      guestNamePlaceholder: 'Optional cover name (e.g., First Name)',
+      loadingPreview: 'Computing authoritative eligibility, readiness, and roadmap preview…',
+      staleNotice:
+        'Your profile or checklist changed after this Adaption AI roadmap was created. Task completion statuses in the PDF are synced to your latest checklist.',
+      sectionsTitle: 'Included in Exported PDF',
+      excludedTitle: 'Excluded for Citizen Privacy',
+      displayNameStatusLabel: 'Cover Display Name',
+      omittedValue: 'Omitted (Private Default)',
+      downloadBtn: 'Download PDF Report',
+      downloadingBtn: 'Generating PDF…',
+      closeBtn: 'Close',
+      readyNotice: 'PDF ready',
+      openFallbackLink: 'Open PDF',
+    },
   },
   te: {
     brandName: 'JANASATHI AI',
@@ -1239,6 +1290,32 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationBundle> = {
       completionPrefix: 'పూర్తయ్యే షరతు',
       openPrepBtn: 'తయారీ ప్రణాళిక',
     },
+    reportExport: {
+      triggerSingleBtn: 'PDF నివేదిక',
+      triggerCompareBtn: 'పోలిక PDF',
+      modalEyebrow: 'స్కాలర్‌షిప్ సన్నద్ధత నివేదిక ప్రివ్యూ',
+      compareModalEyebrow: 'తులనాత్మక స్కాలర్‌షిప్ నివేదిక ప్రివ్యూ',
+      compareModalTitle: 'స్కాలర్‌షిప్ పోలిక నివేదిక',
+      languageLabel: 'PDF నివేదిక భాష',
+      switchEnglishBtn: 'ఇంగ్లీష్ PDF ఎంచుకోండి',
+      privacyHeading: 'గోప్యత రక్షణ (పేరు డిఫాల్ట్‌గా దాచబడుతుంది)',
+      includeNameLabel: 'కవర్‌పై నా పేరు చేర్చండి',
+      includeNameAccountHint: 'మీ ఖాతా పేరు చేర్చబడుతుంది:',
+      includeNameGuestHint: 'ఐచ్ఛిక పేరు (ఆధార్, ఫోన్ లేదా ఇమెయిల్ చేర్చబడవు).',
+      guestNamePlaceholder: 'ఐచ్ఛిక పేరు నమోదు చేయండి',
+      loadingPreview: 'అధికారిక అర్హత & సిద్ధత వివరాలను తనిఖీ చేస్తోంది…',
+      staleNotice:
+        'ఈ AI ప్రణాళిక తర్వాత మీ పత్రాల జాబితా లేదా ప్రొఫైల్ మారింది. PDF లో తాజా జాబితా స్థితి చూపబడుతుంది.',
+      sectionsTitle: 'PDF లో చేర్చబడే విభాగాలు',
+      excludedTitle: 'గోప్యత కోసం మినహాయించబడినవి',
+      displayNameStatusLabel: 'కవర్ పేరు స్థితి',
+      omittedValue: 'దాచబడింది (గోప్యత డిఫాల్ట్)',
+      downloadBtn: 'PDF నివేదిక డౌన్‌లోడ్',
+      downloadingBtn: 'PDF తయారవుతోంది…',
+      closeBtn: 'మూసివేయండి',
+      readyNotice: 'PDF సిద్ధమైంది',
+      openFallbackLink: 'PDF తెరవండి',
+    },
   },
   hi: {
     brandName: 'JANASATHI AI',
@@ -1658,6 +1735,32 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationBundle> = {
       dependencyPrefix: 'निर्भर करता है',
       completionPrefix: 'पूर्ण होने की शर्त',
       openPrepBtn: 'तैयारी योजना खोलें',
+    },
+    reportExport: {
+      triggerSingleBtn: 'PDF रिपोर्ट',
+      triggerCompareBtn: 'तुलना PDF',
+      modalEyebrow: 'छात्रवृत्ति तैयारी रिपोर्ट पूर्वावलोकन',
+      compareModalEyebrow: 'तुलनात्मक छात्रवृत्ति रिपोर्ट पूर्वावलोकन',
+      compareModalTitle: 'छात्रवृत्ति तुलना रिपोर्ट',
+      languageLabel: 'PDF निर्यात भाषा',
+      switchEnglishBtn: 'अंग्रेज़ी PDF चुनें',
+      privacyHeading: 'गोपनीयता सुरक्षा (नाम डिफ़ॉल्ट रूप से छिपा है)',
+      includeNameLabel: 'कवर पर प्रदर्शन नाम शामिल करें',
+      includeNameAccountHint: 'आपका खाता नाम शामिल होगा:',
+      includeNameGuestHint: 'वैकल्पिक नाम (आधार, फ़ोन या ईमेल शामिल नहीं)।',
+      guestNamePlaceholder: 'वैकल्पिक नाम लिखें',
+      loadingPreview: 'सत्यापित पात्रता और तैयारी विवरण तैयार हो रहा है…',
+      staleNotice:
+        'इस AI योजना के बाद आपकी प्रोफ़ाइल या चेकलिस्ट बदली है। PDF में नवीनतम चेकलिस्ट स्थिति दिखाई जाएगी।',
+      sectionsTitle: 'PDF में शामिल अनुभाग',
+      excludedTitle: 'गोपनीयता हेतु बाहर रखे गए विवरण',
+      displayNameStatusLabel: 'कवर नाम स्थिति',
+      omittedValue: 'गोपनीयता हेतु शामिल नहीं',
+      downloadBtn: 'PDF रिपोर्ट डाउनलोड करें',
+      downloadingBtn: 'PDF बन रही है…',
+      closeBtn: 'बंद करें',
+      readyNotice: 'PDF तैयार है',
+      openFallbackLink: 'PDF खोलें',
     },
   },
 }

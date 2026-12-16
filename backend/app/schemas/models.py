@@ -681,7 +681,61 @@ class PreparationPlanResponse(BaseModel):
     grounded_in_verified_data: bool = True
     context_fingerprint: str
     material_change_detected: bool = False
+    attestation_token: str | None = None
     generated_at: str
+
+
+# ==============================================================================
+# Project Monolith 2.0 Phase 4 — Personalized Intelligence & Readiness PDF Reports
+# ==============================================================================
+
+
+class AttestedPlanSnapshot(BaseModel):
+    scheme_slug: str = Field(min_length=2, max_length=120)
+    model_used: str | None = Field(default=None, max_length=120)
+    context_fingerprint: str = Field(min_length=8, max_length=64)
+    preparation_summary: str = Field(min_length=5, max_length=900)
+    priority_actions: list[PreparationActionItem] = Field(min_length=1, max_length=8)
+    important_limitations: list[str] = Field(default_factory=list, max_length=8)
+    attestation_token: str = Field(min_length=16, max_length=128)
+
+
+class ScholarshipReportRequest(BaseModel):
+    scheme_slug: str = Field(min_length=2, max_length=120)
+    language: SupportedLanguage = 'en'
+    include_citizen_name: bool = False
+    guest_display_name: str | None = Field(default=None, max_length=80)
+    adaption_plan_snapshot: AttestedPlanSnapshot | None = None
+    profile: EligibilityEvaluateRequest | None = None
+    manual_confirmations: list[str] = Field(default_factory=list, max_length=25)
+
+
+class ComparisonReportRequest(BaseModel):
+    scheme_slugs: list[str] = Field(min_length=1, max_length=3)
+    language: SupportedLanguage = 'en'
+    include_citizen_name: bool = False
+    guest_display_name: str | None = Field(default=None, max_length=80)
+    profile: EligibilityEvaluateRequest | None = None
+    manual_confirmations_by_scheme: dict[str, list[str]] = Field(default_factory=dict)
+
+
+class ReportPreviewResponse(BaseModel):
+    report_type: Literal['scholarship_readiness', 'scholarship_comparison']
+    filename: str
+    language: SupportedLanguage
+    multilingual_shaping_supported: bool = True
+    language_notice: str | None = None
+    generated_at: str
+    scheme_titles: list[str] = Field(default_factory=list)
+    included_citizen_name: str | None = None
+    eligibility_verdicts: list[str] = Field(default_factory=list)
+    readiness_percentages: list[int] = Field(default_factory=list)
+    roadmap_provider: PreparationProvider | None = None
+    roadmap_model: str | None = None
+    roadmap_stale: bool = False
+    sections_included: list[str] = Field(default_factory=list)
+    excluded_privacy_items: list[str] = Field(default_factory=list)
+    disclaimer: str
 
 
 CitizenProfileOut.model_rebuild()

@@ -2,8 +2,10 @@ from __future__ import annotations
 
 from datetime import datetime, timezone
 import hashlib
+import hmac
 import json
 import re
+import secrets
 from typing import Any
 from urllib.parse import urlparse
 
@@ -162,6 +164,71 @@ _CURRENCY_AMOUNT_PATTERN = re.compile(
 )
 
 _URL_PATTERN = re.compile(r'https?://[^\s<>"\')\]]+', re.IGNORECASE)
+
+
+_PROCESS_FALLBACK_HMAC_KEY = secrets.token_hex(32)
+
+
+def _attestation_secret(settings: Settings) -> bytes:
+    raw = (settings.otp_hmac_secret or settings.supabase_jwt_secret or _PROCESS_FALLBACK_HMAC_KEY).strip()
+    return raw.encode('utf-8')
+
+
+def sign_adaption_plan(
+    *,
+    settings: Settings,
+    scheme_slug: str,
+    model_used: str | None,
+    context_fingerprint: str,
+    preparation_summary: str,
+    priority_actions: list[PreparationActionItem],
+) -> str:
+    canonical = json.dumps(
+        {
+            'scheme_slug': scheme_slug,
+            'model_used': model_used or '',
+            'context_fingerprint': context_fingerprint,
+            'preparation_summary': preparation_summary,
+            'actions': [
+                {
+                    'action_id': a.action_id,
+                    'title': a.title,
+                    'explanation': a.explanation,
+                    'priority': a.priority,
+                    'completion_criteria': a.completion_criteria,
+                    'destination_route': a.destination_route,
+                    'dependencies': a.dependencies,
+                    'linked_document_code': a.linked_document_code,
+                }
+                for a in priority_actions
+            ],
+        },
+        sort_keys=True,
+        ensure_ascii=False,
+        separators=(',', ':'),
+    )
+    return hmac.new(_attestation_secret(settings), canonical.encode('utf-8'), hashlib.sha256).hexdigest()
+
+
+def verify_adaption_plan_attestation(
+    *,
+    settings: Settings,
+    scheme_slug: str,
+    model_used: str | None,
+    context_fingerprint: str,
+    preparation_summary: str,
+    priority_actions: list[PreparationActionItem],
+    attestation_token: str,
+) -> bool:
+    expected = sign_adaption_plan(
+        settings=settings,
+        scheme_slug=scheme_slug,
+        model_used=model_used,
+        context_fingerprint=context_fingerprint,
+        preparation_summary=preparation_summary,
+        priority_actions=priority_actions,
+    )
+    return hmac.compare_digest(expected, attestation_token.strip())
 
 
 def _compute_context_fingerprint(payload: dict[str, Any]) -> str:
@@ -918,6 +985,19 @@ async def generate_preparation_plan(
         else (final_actions[0] if final_actions else None)
     )
 
+    attestation_token = (
+        sign_adaption_plan(
+            settings=settings,
+            scheme_slug=slug,
+            model_used=model_used,
+            context_fingerprint=fingerprint,
+            preparation_summary=final_summary,
+            priority_actions=final_actions,
+        )
+        if provider_used == 'adaption'
+        else None
+    )
+
     return PreparationPlanResponse(
         disclaimer=ELIGIBILITY_DISCLAIMER,
         scheme_slug=slug,
@@ -959,5 +1039,6 @@ async def generate_preparation_plan(
         grounded_in_verified_data=True,
         context_fingerprint=fingerprint,
         material_change_detected=material_change_detected,
+        attestation_token=attestation_token,
         generated_at=datetime.now(timezone.utc).isoformat(),
     )
