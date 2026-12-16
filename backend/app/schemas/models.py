@@ -409,3 +409,62 @@ class DocumentsStatusResponse(BaseModel):
     gemini_model: str
     adaption_configured: bool
     adaption_model: str
+
+
+# ==============================================================================
+# Project Monolith 2.0 — Email Two-Step Verification & Security Center
+# ==============================================================================
+
+
+class EmailOtpChallengeMeta(BaseModel):
+    challenge_id: str
+    email_masked: str
+    status: Literal['pending', 'verified', 'invalidated', 'exhausted', 'expired']
+    expires_at: str
+    resend_available_at: str
+    attempts_used: int = Field(ge=0)
+    max_attempts: int = Field(ge=1)
+    attempts_remaining: int = Field(ge=0)
+
+
+class EmailOtpStatusResponse(BaseModel):
+    two_factor_method: Literal['email_otp', 'none']
+    rollout_mode: Literal['off', 'optional', 'required']
+    email_otp_required: bool
+    email_otp_enabled_for_user: bool
+    session_verified: bool
+    provider_configured: bool
+    durable_postgres_configured: bool
+    masked_email: str
+    email_confirmed: bool
+    session_verified_at: str | None = None
+    session_expires_at: str | None = None
+    active_challenge: EmailOtpChallengeMeta | None = None
+
+
+class EmailOtpChallengeRequest(BaseModel):
+    language: SupportedLanguage = 'en'
+    force_resend: bool = False
+
+
+class EmailOtpChallengeIssueResponse(BaseModel):
+    two_factor_method: Literal['email_otp'] = 'email_otp'
+    dispatched: bool
+    message: str
+    challenge: EmailOtpChallengeMeta
+
+
+class EmailOtpVerifyRequest(BaseModel):
+    challenge_id: str = Field(min_length=8, max_length=120)
+    code: str = Field(min_length=6, max_length=12)
+
+
+class EmailOtpVerifyResponse(BaseModel):
+    two_factor_method: Literal['email_otp'] = 'email_otp'
+    verified: bool
+    session_expires_at: str
+    message: str
+
+
+class EmailOtpPreferenceUpdate(BaseModel):
+    enabled: bool

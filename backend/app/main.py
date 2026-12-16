@@ -1,7 +1,7 @@
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.core.config import get_settings
-from app.routers import assistant, citizen, documents, eligibility, health, schemes
+from app.routers import assistant, auth_otp, citizen, documents, eligibility, health, schemes
 
 
 def create_app() -> FastAPI:
@@ -22,6 +22,7 @@ def create_app() -> FastAPI:
     )
 
     application.include_router(health.router, prefix='/api/v1')
+    application.include_router(auth_otp.router, prefix='/api/v1')
     application.include_router(schemes.router, prefix='/api/v1')
     application.include_router(eligibility.router, prefix='/api/v1')
     application.include_router(citizen.router, prefix='/api/v1')

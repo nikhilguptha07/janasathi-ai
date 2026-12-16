@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+from typing import Any
 import httpx
 import jwt
 from jwt import PyJWKClient
@@ -16,6 +17,8 @@ class AuthenticatedCitizen:
     user_id: str
     email: str
     access_token: str
+    session_id: str = ''
+    email_confirmed: bool = False
 
 
 def _get_jwks_client(supabase_url: str) -> PyJWKClient:
@@ -25,34 +28,65 @@ def _get_jwks_client(supabase_url: str) -> PyJWKClient:
     return _jwks_clients[jwks_url]
 
 
-async def _verify_via_auth_api(
-    token: str,
-    settings: Settings,
-) -> AuthenticatedCitizen:
-    async with httpx.AsyncClient(timeout=8.0) as client:
-        response = await client.get(
-            f'{settings.normalized_supabase_url}/auth/v1/user',
-            headers={
-                'apikey': settings.effective_supabase_key,
-                'Authorization': f'Bearer {token}',
-            },
-        )
+def _extract_unverified_session_id(token: str) -> str:
+    """
+    Safely read `session_id` ONLY after Supabase Auth `/auth/v1/user` or cryptographic
+    signature verification has validated the token itself.
+    """
+    try:
+        claims = jwt.decode(token, options={'verify_signature': False})
+        return str(claims.get('session_id') or '').strip()
+    except jwt.PyJWTError:
+        return ''
+
+
+async def fetch_supabase_auth_user(token: str, settings: Settings) -> dict[str, Any]:
+    """
+    Authoritatively query Supabase Auth `/auth/v1/user` using the citizen Bearer JWT
+    and publishable `apikey` to obtain server-verified email & `email_confirmed_at`.
+    Never trusts client-editable `user_metadata` or client headers.
+    """
+    try:
+        async with httpx.AsyncClient(timeout=8.0) as client:
+            response = await client.get(
+                f'{settings.normalized_supabase_url}/auth/v1/user',
+                headers={
+                    'apikey': settings.effective_supabase_key,
+                    'Authorization': f'Bearer {token}',
+                },
+            )
+    except httpx.HTTPError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail='Authentication server could not be reached to confirm user email status.',
+        ) from exc
+
     if response.status_code != 200:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail='Invalid or expired Supabase access token.',
         )
-    payload = response.json()
+    return response.json()
+
+
+async def _verify_via_auth_api(
+    token: str,
+    settings: Settings,
+) -> AuthenticatedCitizen:
+    payload = await fetch_supabase_auth_user(token, settings)
     user_id = payload.get('id')
     if not user_id:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail='Token payload missing user identifier.',
         )
+    email_confirmed = bool(payload.get('email_confirmed_at') or payload.get('confirmed_at'))
     return AuthenticatedCitizen(
         user_id=str(user_id),
         email=str(payload.get('email') or ''),
         access_token=token,
+        session_id=_extract_unverified_session_id(token),
+        email_confirmed=email_confirmed,
     )
 
 
@@ -106,6 +140,8 @@ async def get_current_citizen(
             user_id=str(user_id),
             email=str(decoded.get('email') or ''),
             access_token=token,
+            session_id=str(decoded.get('session_id') or '').strip(),
+            email_confirmed=False,
         )
     except HTTPException:
         raise
@@ -119,14 +155,46 @@ async def get_current_citizen(
         return await _verify_via_auth_api(token, settings)
 
 
+async def require_otp_verified_citizen(
+    citizen: AuthenticatedCitizen = Depends(get_current_citizen),
+    settings: Settings = Depends(get_settings),
+) -> AuthenticatedCitizen:
+    """
+    Session-bound server authorization gate.
+    When Email Two-Step Verification is active for this account/rollout mode,
+    a valid password JWT alone is rejected (`403`) until the matching
+    `(user_id, session_id)` has verified a single-use Email OTP server-side.
+    Never trusts client-supplied verification headers, metadata, or flags.
+    """
+    if settings.email_otp_mode == 'off':
+        return citizen
+
+    from app.services.otp_service import evaluate_citizen_otp_status
+
+    otp_status = await evaluate_citizen_otp_status(
+        settings=settings,
+        user_id=citizen.user_id,
+        session_id=citizen.session_id,
+        email=citizen.email,
+        email_confirmed=citizen.email_confirmed,
+    )
+    if otp_status.email_otp_required and not otp_status.session_verified:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail='EMAIL_OTP_REQUIRED: Verify your six-digit email security code to access private citizen resources.',
+        )
+    return citizen
+
+
 async def get_optional_citizen(
     credentials: HTTPAuthorizationCredentials | None = Depends(bearer_scheme),
     settings: Settings = Depends(get_settings),
 ) -> AuthenticatedCitizen | None:
     """
-    Allows guest access when no Authorization header is present, while strictly
-    validating Bearer tokens if provided.
+    Allows anonymous guest access when no Authorization header is present, while
+    enforcing JWT validity and Email Two-Step Verification if Bearer auth is supplied.
     """
     if credentials is None:
         return None
-    return await get_current_citizen(credentials=credentials, settings=settings)
+    citizen = await get_current_citizen(credentials=credentials, settings=settings)
+    return await require_otp_verified_citizen(citizen=citizen, settings=settings)

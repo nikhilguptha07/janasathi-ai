@@ -2,6 +2,7 @@ from collections import defaultdict
 from typing import Any
 from fastapi import APIRouter, Depends
 from app.core.config import Settings, get_settings
+from app.core.security import AuthenticatedCitizen, get_optional_citizen
 from app.db.supabase_rest import SupabaseRestClient
 from app.schemas.models import (
     EligibilityEvaluateRequest,
@@ -15,6 +16,7 @@ router = APIRouter(tags=['Eligibility'])
 @router.post('/eligibility/evaluate', response_model=EligibilityEvaluateResponse)
 async def evaluate_citizen_eligibility(
     payload: EligibilityEvaluateRequest,
+    _citizen: AuthenticatedCitizen | None = Depends(get_optional_citizen),
     settings: Settings = Depends(get_settings),
 ) -> EligibilityEvaluateResponse:
     """

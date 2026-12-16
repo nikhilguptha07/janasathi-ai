@@ -69,15 +69,27 @@ export function LoginPage() {
 
     setSubmitting(true)
     const result = await signInCitizen(email, password)
-    setSubmitting(false)
-
     if (!result.ok) {
+      setSubmitting(false)
       setErrorMsg(formatAuthMessage(result.error ?? 'Unable to sign in.'))
       return
     }
 
     if (result.session) {
-      syncAuthSession(result.session)
+      const outcome = await syncAuthSession(result.session)
+      setSubmitting(false)
+      if (outcome.otpRequired && !outcome.sessionVerified) {
+        navigate('/verify-otp', {
+          replace: true,
+          state: { from: redirectTarget, skipIrisGenesis: true },
+        })
+        return
+      }
+      if (!outcome.authenticated) {
+        return
+      }
+    } else {
+      setSubmitting(false)
     }
 
     navigate(redirectTarget, { replace: true })

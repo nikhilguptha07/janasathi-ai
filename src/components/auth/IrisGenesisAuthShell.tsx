@@ -24,7 +24,7 @@ const AUTH_LANGUAGE_TABS: readonly { code: SupportedLanguage; short: string; nam
 export function IrisGenesisRouteLayout() {
   const { language, setLanguage, t } = useLanguage()
   const { prefersReducedMotion } = useMotionPreference()
-  const { isAuthenticated, authLoading } = useSession()
+  const { isAuthenticated, hasPendingOtp, authLoading } = useSession()
   const location = useLocation()
 
   const rootRef = useRef<HTMLDivElement | null>(null)
@@ -169,7 +169,18 @@ export function IrisGenesisRouteLayout() {
   }, [prefersReducedMotion])
 
   const isRegister = location.pathname === '/register'
+  const isVerifyOtp = location.pathname === '/verify-otp'
   const isIndic = language === 'te' || language === 'hi'
+
+  if (!authLoading && hasPendingOtp && !isVerifyOtp) {
+    return (
+      <Navigate
+        to="/verify-otp"
+        replace
+        state={{ from: redirectTarget, skipIrisGenesis: true }}
+      />
+    )
+  }
 
   if (!authLoading && isAuthenticated) {
     return <Navigate to={redirectTarget} replace />

@@ -14,10 +14,14 @@ import type {
   DocumentsStatusResponse,
   EligibilityEvaluatePayload,
   EligibilityEvaluateResponse,
+  EmailOtpChallengeIssueResponse,
+  EmailOtpStatusResponse,
+  EmailOtpVerifyResponse,
   OfficialSourceRecord,
   SavedSchemeRecord,
   SchemeListApiResponse,
   SchemeReadinessResult,
+  SupportedLanguage,
   TranslateBatchPayload,
   TranslateBatchResponse,
   VerifiedSchemeDetail,
@@ -291,5 +295,77 @@ export function recalculateDocumentReadiness(
     body: payload,
     accessToken: accessToken || undefined,
     signal,
+  })
+}
+
+export function fetchEmailOtpStatus(accessToken: string, signal?: AbortSignal) {
+  return requestFastApi<EmailOtpStatusResponse>('/auth/otp/status', {
+    accessToken,
+    signal,
+  })
+}
+
+export function requestEmailOtpChallenge(
+  accessToken: string,
+  payload: { language: SupportedLanguage; force_resend?: boolean },
+) {
+  return requestFastApi<EmailOtpChallengeIssueResponse>('/auth/otp/challenge', {
+    method: 'POST',
+    accessToken,
+    body: {
+      language: payload.language,
+      force_resend: Boolean(payload.force_resend),
+    },
+  })
+}
+
+export function verifyEmailOtpCode(
+  accessToken: string,
+  payload: { challenge_id: string; code: string },
+) {
+  return requestFastApi<EmailOtpVerifyResponse>('/auth/otp/verify', {
+    method: 'POST',
+    accessToken,
+    body: payload,
+  })
+}
+
+export function revokeVerifiedOtpSession(accessToken: string) {
+  return requestFastApi<null>('/auth/otp/logout-session', {
+    method: 'POST',
+    accessToken,
+  })
+}
+
+export function startOptInEnrollment(
+  accessToken: string,
+  payload: { language: SupportedLanguage; force_resend?: boolean },
+) {
+  return requestFastApi<EmailOtpChallengeIssueResponse>('/auth/otp/enroll/challenge', {
+    method: 'POST',
+    accessToken,
+    body: {
+      language: payload.language,
+      force_resend: Boolean(payload.force_resend),
+    },
+  })
+}
+
+export function completeOptInEnrollment(
+  accessToken: string,
+  payload: { challenge_id: string; code: string },
+) {
+  return requestFastApi<EmailOtpVerifyResponse>('/auth/otp/enroll/verify', {
+    method: 'POST',
+    accessToken,
+    body: payload,
+  })
+}
+
+export function updateOtpPreference(accessToken: string, enabled: boolean) {
+  return requestFastApi<EmailOtpStatusResponse>('/auth/otp/preference', {
+    method: 'PUT',
+    accessToken,
+    body: { enabled },
   })
 }

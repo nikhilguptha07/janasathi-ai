@@ -25,6 +25,8 @@ backend/.venv/
 test-results/
 reports/
 *.webm
+*.sqlite3*
+backend/.otp_store.sqlite3*
 
 # Editor directories and files
 .vscode/*

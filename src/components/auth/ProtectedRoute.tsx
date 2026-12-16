@@ -3,7 +3,7 @@ import { Navigate, useLocation } from 'react-router-dom'
 import { useSession } from '../../context/contextStore'
 
 export function ProtectedRoute({ children }: { children: ReactNode }) {
-  const { isAuthenticated, authLoading, authCallbackStatus } = useSession()
+  const { isAuthenticated, hasPendingOtp, authLoading, authCallbackStatus } = useSession()
   const location = useLocation()
 
   if (authLoading || authCallbackStatus === 'processing') {
@@ -11,6 +11,16 @@ export function ProtectedRoute({ children }: { children: ReactNode }) {
       <div className="flex min-h-[60vh] items-center justify-center bg-[#F8FAFC] px-4 text-sm font-medium text-[#0B1528]">
         Verifying citizen session...
       </div>
+    )
+  }
+
+  if (hasPendingOtp) {
+    return (
+      <Navigate
+        to="/verify-otp"
+        replace
+        state={{ from: location.pathname, skipIrisGenesis: true }}
+      />
     )
   }
 

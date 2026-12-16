@@ -28,7 +28,7 @@ DECLARE
   a_saved INT;
   a_progress INT;
 BEGIN
-  PERFORM set_config('request.jwt.claims', '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated"}', true);
+  PERFORM set_config('request.jwt.claims', '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated","session_id":"sess-user-a-1"}', true);
 
   UPDATE public.citizen_profiles
   SET full_name = 'Citizen A Isolated'
@@ -60,7 +60,7 @@ DECLARE
   b_insert_for_a_blocked BOOLEAN := false;
   b_insert_source_blocked BOOLEAN := false;
 BEGIN
-  PERFORM set_config('request.jwt.claims', '{"sub":"22222222-2222-2222-2222-222222222222","role":"authenticated"}', true);
+  PERFORM set_config('request.jwt.claims', '{"sub":"22222222-2222-2222-2222-222222222222","role":"authenticated","session_id":"sess-user-b-1"}', true);
 
   SELECT count(*) INTO b_read_a_profiles FROM public.citizen_profiles WHERE id = '11111111-1111-1111-1111-111111111111';
   SELECT count(*) INTO b_read_a_saved FROM public.saved_schemes WHERE user_id = '11111111-1111-1111-1111-111111111111';
@@ -222,6 +222,66 @@ VALUES
     format('blocked=%s', current_setting('janasathi.anon_write_blocked')),
     CASE WHEN current_setting('janasathi.anon_write_blocked') = 'true' THEN 'PASS' ELSE 'FAIL' END
   );
+
+-- 5. Verify Email Two-Step Verification Restrictive RLS Enforcement (when migration 005 is applied)
+RESET ROLE;
+DO $$
+DECLARE
+  has_otp_policy BOOLEAN;
+  unverified_rows INT := 0;
+  otp_table_blocked BOOLEAN := false;
+  verified_rows INT := 0;
+BEGIN
+  SELECT to_regclass('public.citizen_verified_sessions') IS NOT NULL INTO has_otp_policy;
+  IF NOT has_otp_policy THEN
+    PERFORM set_config('janasathi.otp_mig_present', 'false', true);
+    RETURN;
+  END IF;
+  PERFORM set_config('janasathi.otp_mig_present', 'true', true);
+
+  UPDATE public.email_otp_runtime_policy SET rollout_mode = 'required' WHERE id = 1;
+
+  EXECUTE 'SET LOCAL ROLE authenticated';
+  PERFORM set_config('request.jwt.claims', '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated","session_id":"sess-unverified"}', true);
+  SELECT count(*) INTO unverified_rows FROM public.citizen_profiles WHERE id = '11111111-1111-1111-1111-111111111111';
+
+  BEGIN
+    INSERT INTO public.citizen_verified_sessions (user_id, session_id, expires_at)
+    VALUES ('11111111-1111-1111-1111-111111111111', 'sess-unverified', timezone('utc', now()) + interval '1 hour');
+  EXCEPTION WHEN insufficient_privilege THEN
+    otp_table_blocked := true;
+  END;
+
+  EXECUTE 'RESET ROLE';
+  INSERT INTO public.citizen_verified_sessions (user_id, session_id, verified_at, expires_at)
+  VALUES ('11111111-1111-1111-1111-111111111111', 'sess-verified', timezone('utc', now()), timezone('utc', now()) + interval '1 hour')
+  ON CONFLICT (user_id, session_id) DO NOTHING;
+
+  EXECUTE 'SET LOCAL ROLE authenticated';
+  PERFORM set_config('request.jwt.claims', '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated","session_id":"sess-verified"}', true);
+  SELECT count(*) INTO verified_rows FROM public.citizen_profiles WHERE id = '11111111-1111-1111-1111-111111111111';
+  EXECUTE 'RESET ROLE';
+
+  PERFORM set_config('janasathi.otp_unverified_rows', unverified_rows::text, true);
+  PERFORM set_config('janasathi.otp_table_blocked', otp_table_blocked::text, true);
+  PERFORM set_config('janasathi.otp_verified_rows', verified_rows::text, true);
+END $$;
+
+INSERT INTO rls_verification_report (check_no, check_name, observed, status)
+SELECT 14, 'Unverified password session blocked from citizen_profiles under Email OTP required mode',
+  format('rows=%s', current_setting('janasathi.otp_unverified_rows')),
+  CASE WHEN current_setting('janasathi.otp_unverified_rows') = '0' THEN 'PASS' ELSE 'FAIL' END
+WHERE current_setting('janasathi.otp_mig_present') = 'true'
+UNION ALL
+SELECT 15, 'Authenticated citizen cannot forge citizen_verified_sessions via direct API',
+  format('blocked=%s', current_setting('janasathi.otp_table_blocked')),
+  CASE WHEN current_setting('janasathi.otp_table_blocked') = 'true' THEN 'PASS' ELSE 'FAIL' END
+WHERE current_setting('janasathi.otp_mig_present') = 'true'
+UNION ALL
+SELECT 16, 'Verified session_id restores citizen_profiles access under Email OTP required mode',
+  format('rows=%s', current_setting('janasathi.otp_verified_rows')),
+  CASE WHEN current_setting('janasathi.otp_verified_rows') = '1' THEN 'PASS' ELSE 'FAIL' END
+WHERE current_setting('janasathi.otp_mig_present') = 'true';
 
 SELECT check_no, check_name, observed, status
 FROM rls_verification_report

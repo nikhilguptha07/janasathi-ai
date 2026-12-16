@@ -7,19 +7,35 @@ import { useSession } from '../context/contextStore'
 
 /**
  * Dedicated authentication callback landing view (`/auth/callback`).
- * Awaits Supabase URL token/PKCE/OTP session completion, redirects authenticated
- * citizens to `/dashboard`, and renders actionable error guidance if confirmation failed.
+ * Awaits Supabase URL token/PKCE/OTP confirmation completion, enforces
+ * Email Two-Step Verification if required for the session, or restores
+ * the citizen directly to `/dashboard`.
  */
 export function AuthCallbackPage() {
-  const { isAuthenticated, authLoading, authCallbackStatus, authError, clearAuthError } =
-    useSession()
+  const {
+    isAuthenticated,
+    hasPendingOtp,
+    authLoading,
+    authCallbackStatus,
+    authError,
+    clearAuthError,
+  } = useSession()
   const navigate = useNavigate()
 
   useEffect(() => {
-    if (!authLoading && isAuthenticated) {
+    if (authLoading) return
+    if (hasPendingOtp) {
+      navigate('/verify-otp', { replace: true, state: { skipIrisGenesis: true } })
+      return
+    }
+    if (isAuthenticated) {
       navigate('/dashboard', { replace: true })
     }
-  }, [authLoading, isAuthenticated, navigate])
+  }, [authLoading, hasPendingOtp, isAuthenticated, navigate])
+
+  if (!authLoading && hasPendingOtp) {
+    return <Navigate to="/verify-otp" replace state={{ skipIrisGenesis: true }} />
+  }
 
   if (!authLoading && isAuthenticated) {
     return <Navigate to="/dashboard" replace />
@@ -46,7 +62,7 @@ export function AuthCallbackPage() {
               Confirming your account.
             </h1>
             <p className="text-sm leading-relaxed text-[#0B1528]/70">
-              Verifying your email link and restoring your citizen workspace session...
+              Verifying your email link and checking security session requirements...
             </p>
           </div>
         ) : (

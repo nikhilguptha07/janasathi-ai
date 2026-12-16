@@ -23,6 +23,9 @@ const LoginPage = lazy(() =>
 const RegisterPage = lazy(() =>
   import('./pages/RegisterPage').then((m) => ({ default: m.RegisterPage })),
 )
+const VerifyOtpPage = lazy(() =>
+  import('./pages/VerifyOtpPage').then((m) => ({ default: m.VerifyOtpPage })),
+)
 const AuthCallbackPage = lazy(() =>
   import('./pages/AuthCallbackPage').then((m) => ({ default: m.AuthCallbackPage })),
 )
@@ -76,8 +79,13 @@ function RouteLoadingFallback() {
 }
 
 function AuthCallbackCoordinator() {
-  const { authLoading, isAuthenticated, authCallbackStatus, consumeAuthCallbackRedirect } =
-    useSession()
+  const {
+    authLoading,
+    isAuthenticated,
+    hasPendingOtp,
+    authCallbackStatus,
+    consumeAuthCallbackRedirect,
+  } = useSession()
   const location = useLocation()
   const navigate = useNavigate()
 
@@ -86,15 +94,25 @@ function AuthCallbackCoordinator() {
       return
     }
 
-    if (authCallbackStatus === 'authenticated' && isAuthenticated) {
-      consumeAuthCallbackRedirect()
-      if (
-        location.pathname === '/' ||
-        location.pathname === '/login' ||
-        location.pathname === '/register' ||
-        location.pathname === '/auth/callback'
-      ) {
-        navigate('/dashboard', { replace: true })
+    if (authCallbackStatus === 'authenticated') {
+      if (hasPendingOtp) {
+        consumeAuthCallbackRedirect()
+        if (location.pathname !== '/verify-otp') {
+          navigate('/verify-otp', { replace: true, state: { skipIrisGenesis: true } })
+        }
+        return
+      }
+      if (isAuthenticated) {
+        consumeAuthCallbackRedirect()
+        if (
+          location.pathname === '/' ||
+          location.pathname === '/login' ||
+          location.pathname === '/register' ||
+          location.pathname === '/verify-otp' ||
+          location.pathname === '/auth/callback'
+        ) {
+          navigate('/dashboard', { replace: true })
+        }
       }
       return
     }
@@ -109,6 +127,7 @@ function AuthCallbackCoordinator() {
     authLoading,
     authCallbackStatus,
     consumeAuthCallbackRedirect,
+    hasPendingOtp,
     isAuthenticated,
     location.pathname,
     navigate,
@@ -133,6 +152,7 @@ export function App() {
                   <Route element={<IrisGenesisRouteLayout />}>
                     <Route path="/login" element={<LoginPage />} />
                     <Route path="/register" element={<RegisterPage />} />
+                    <Route path="/verify-otp" element={<VerifyOtpPage />} />
                   </Route>
 
                   {/* Public Editorial Pages (Horizontal Navbar) */}
