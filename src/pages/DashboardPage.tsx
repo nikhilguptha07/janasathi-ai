@@ -739,7 +739,7 @@ export function DashboardPage() {
       }
     : !hasExplicitEvaluation
       ? {
-          label: 'Run the rule-by-rule eligibility wizard to evaluate all 9 verified schemes.',
+          label: 'Run the rule-by-rule eligibility wizard to evaluate every verified scheme.',
           to: '/eligibility',
           isProfileToggle: false,
         }

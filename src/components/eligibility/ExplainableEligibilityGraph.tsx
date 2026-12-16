@@ -156,6 +156,25 @@ export function ExplainableEligibilityGraph({
         </div>
       </div>
 
+      {/* Coherent 5-Checkpoint Living Reasoning Flow (Immediate Access — Zero Delay) */}
+      <div className="flex flex-wrap items-center gap-1.5 rounded-xl border border-[#0B1528]/10 bg-[#0B1528]/[0.025] px-3 py-2 text-[11px] font-semibold text-[#0B1528]/75">
+        <span className="rounded bg-[#0B1528] px-2 py-0.5 text-[10px] font-bold text-[#F8FAFC]">
+          01 Subject
+        </span>
+        <ChevronRight className="h-3.5 w-3.5 text-[#047857]" aria-hidden="true" />
+        <span className="text-[#0B1528]">02 {activeGroups.length} Branches</span>
+        <ChevronRight className="h-3.5 w-3.5 text-[#047857]" aria-hidden="true" />
+        <span className="text-[#0B1528]">03 {scheme.criteria.length} Rules Checked</span>
+        <ChevronRight className="h-3.5 w-3.5 text-[#047857]" aria-hidden="true" />
+        <span className={scheme.missing_info_count > 0 ? 'text-[#92400E] font-bold' : 'text-[#047857]'}>
+          04 Unresolved ({scheme.missing_info_count})
+        </span>
+        <ChevronRight className="h-3.5 w-3.5 text-[#047857]" aria-hidden="true" />
+        <span className="rounded bg-[#047857]/12 px-2 py-0.5 text-[10px] font-bold text-[#047857]">
+          05 Deterministic Classification (Non-AI)
+        </span>
+      </div>
+
       {/* Connected Decision Graph: Central Scheme Subject -> Condition Group Nodes */}
       <div className="rounded-xl border border-[#0B1528]/10 bg-[#0B1528]/[0.02] p-4 sm:p-5">
         <div className="flex flex-wrap items-center justify-between gap-2 pb-4">
@@ -187,6 +206,21 @@ export function ExplainableEligibilityGraph({
             <p className="mt-2 text-xs text-[#F8FAFC]/70">
               {scheme.ministry_name}
             </p>
+            <div className="mt-3 flex flex-wrap gap-1.5 border-t border-[#F8FAFC]/12 pt-2.5 text-[10px] font-bold">
+              <span className="rounded bg-[#047857] px-2 py-0.5 text-[#F8FAFC]">
+                {scheme.satisfied_count} Met
+              </span>
+              {scheme.missing_info_count > 0 && (
+                <span className="rounded border border-dashed border-[#F8FAFC]/40 px-2 py-0.5 text-[#F8FAFC]/90">
+                  {scheme.missing_info_count} Info Needed
+                </span>
+              )}
+              {scheme.not_satisfied_count > 0 && (
+                <span className="rounded bg-[#991B1B] px-2 py-0.5 text-[#F8FAFC]">
+                  {scheme.not_satisfied_count} Unmet
+                </span>
+              )}
+            </div>
           </div>
 
           {/* Mobile Connector Indicator */}
@@ -195,33 +229,33 @@ export function ExplainableEligibilityGraph({
             <span>{activeGroups.length} evaluated criterion branch{activeGroups.length === 1 ? '' : 'es'}</span>
           </div>
 
-          {/* Connector Lines SVG on Large Screens (Animated when motion enabled) */}
+          {/* Dynamic 1:1 Connector Lines SVG matching exact activeGroups.length */}
           <div className="hidden lg:col-span-1 lg:flex lg:items-center lg:justify-center" aria-hidden="true">
             <svg viewBox="0 0 48 160" className="h-40 w-10" fill="none">
-              {[16, 58, 102, 144].map((yPos, idx) => {
-                const grp = activeGroups[idx]
-                const isSelected = grp && selectedGroup?.key === grp.key
-                const strokeColor = !grp
-                  ? 'rgba(11,21,40,0.14)'
-                  : grp.status === 'satisfied'
+              {activeGroups.map((grp, idx) => {
+                const count = Math.max(1, activeGroups.length)
+                const yPos = count === 1 ? 80 : 18 + (idx / (count - 1)) * 124
+                const isSelected = selectedGroup?.key === grp.key
+                const strokeColor =
+                  grp.status === 'satisfied'
                     ? '#047857'
                     : grp.status === 'not_satisfied'
                       ? '#991B1B'
                       : '#92400E'
-                const strokeDash = grp?.status === 'additional_information_required' ? '3 3' : undefined
+                const strokeDash = grp.status === 'additional_information_required' ? '3 3' : undefined
                 return (
                   <motion.path
-                    key={yPos}
-                    d={`M0 80 H22 V${yPos} H48`}
+                    key={grp.key}
+                    d={`M0 80 C20 80, 26 ${yPos}, 48 ${yPos}`}
                     stroke={strokeColor}
-                    strokeOpacity={grp ? (isSelected ? 0.95 : 0.45) : 0.2}
-                    strokeWidth={isSelected ? 2.4 : 1.75}
+                    strokeOpacity={isSelected ? 0.98 : 0.4}
+                    strokeWidth={isSelected ? 2.6 : 1.75}
                     strokeDasharray={strokeDash}
-                    initial={prefersReducedMotion ? false : { pathLength: 0, opacity: 0.4 }}
+                    initial={prefersReducedMotion ? false : { pathLength: 0, opacity: 0.45 }}
                     animate={{ pathLength: 1, opacity: 1 }}
                     transition={{
-                      duration: prefersReducedMotion ? 0 : 0.45,
-                      delay: prefersReducedMotion ? 0 : idx * 0.06,
+                      duration: prefersReducedMotion ? 0 : 0.4,
+                      delay: prefersReducedMotion ? 0 : idx * 0.05,
                       ease: 'easeOut',
                     }}
                   />
@@ -240,19 +274,26 @@ export function ExplainableEligibilityGraph({
                   type="button"
                   onClick={() => setSelectedGroupKey(group.key)}
                   aria-pressed={isSelected}
-                  className={`flex flex-col items-start justify-between gap-2.5 rounded-xl border p-3.5 text-left transition-all duration-150 cursor-pointer ${
+                  className={`relative flex flex-col items-start justify-between gap-2.5 rounded-xl border p-3.5 text-left transition-all duration-150 cursor-pointer ${
                     isSelected
                       ? 'border-[#047857] bg-[#F8FAFC] ring-2 ring-[#047857]/25 shadow-xs'
                       : 'border-[#0B1528]/14 bg-[#F8FAFC] hover:border-[#047857]'
                   }`}
                 >
-                  <div className="flex w-full items-start gap-2.5">
+                  {isSelected && !prefersReducedMotion && (
+                    <motion.span
+                      layoutId="eligibility-branch-indicator"
+                      aria-hidden="true"
+                      className="absolute inset-y-2 left-0 w-1 rounded-r-full bg-[#047857]"
+                    />
+                  )}
+                  <div className="flex w-full items-start gap-2.5 pl-1">
                     <StatusIconFor status={group.status} className="mt-0.5 h-4 w-4 shrink-0" />
                     <p className="font-display text-sm font-bold leading-snug text-[#0B1528]">
                       {group.title}
                     </p>
                   </div>
-                  <div className="flex w-full flex-wrap items-center justify-between gap-2 border-t border-[#0B1528]/8 pt-2">
+                  <div className="flex w-full flex-wrap items-center justify-between gap-2 border-t border-[#0B1528]/8 pl-1 pt-2">
                     <span className="text-[11px] font-medium text-[#0B1528]/65">
                       {group.rules.length} condition{group.rules.length === 1 ? '' : 's'}
                     </span>
@@ -265,6 +306,27 @@ export function ExplainableEligibilityGraph({
             })}
           </div>
         </div>
+
+        {/* Highlight Unresolved Requirements Immediately If Any Exist */}
+        {scheme.missing_info_count > 0 && (
+          <div className="mt-4 flex flex-wrap items-center gap-2 rounded-xl border border-dashed border-[#B45309]/35 bg-[#B45309]/[0.05] px-3.5 py-2.5 text-xs">
+            <span className="inline-flex items-center gap-1.5 font-bold text-[#92400E]">
+              <HelpCircle className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
+              <span>Unresolved ({scheme.missing_info_count}):</span>
+            </span>
+            {scheme.criteria
+              .filter((c) => c.status === 'additional_information_required')
+              .slice(0, 4)
+              .map((c) => (
+                <span
+                  key={c.rule_key}
+                  className="rounded-md border border-[#B45309]/25 bg-[#F8FAFC] px-2 py-0.5 text-[11px] font-medium text-[#0B1528]"
+                >
+                  {translateText(c.rule_label)}
+                </span>
+              ))}
+          </div>
+        )}
       </div>
 
       {/* Selected Node Interactive Explanation Panel */}

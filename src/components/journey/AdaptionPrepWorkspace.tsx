@@ -494,7 +494,7 @@ export function AdaptionPrepWorkspace({
       {/* Main Content */}
       {plan && (
         <div className="space-y-6">
-          {/* Connected 3-Stage Intelligence Pathway (Real Eligibility + Checklist Readiness) */}
+          {/* Signature Experience IV — Connected Adaption Action Architecture Canvas */}
           {(() => {
             const eligDone = plan.eligibility_verdict === 'potentially_eligible'
             const docsDone = plan.readiness_percentage === 100
@@ -513,33 +513,48 @@ export function AdaptionPrepWorkspace({
             const connectorPct = Math.round(
               (eligDone ? 35 : 15) + plan.readiness_percentage * 0.45 + (portalDone ? 20 : 0),
             )
+            const ringRadius = 20
+            const ringCirc = 2 * Math.PI * ringRadius
+            const ringOffset = ringCirc * (1 - Math.min(100, Math.max(0, plan.readiness_percentage)) / 100)
+            const blockersCount = plan.unmet_rules.length + plan.missing_rules.length
 
             return (
               <div
                 data-testid="intelligence-pathway-strip"
-                className="rounded-2xl border border-[#0B1528]/12 bg-[#F8FAFC] p-4 shadow-xs sm:p-5"
+                className="rounded-2xl border border-[#0B1528]/14 bg-[#F8FAFC] p-4 shadow-xs sm:p-5"
               >
                 <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-                  <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#047857]">
-                    Intelligence Pathway · {completedStages}/3 Milestones Clear
-                  </span>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#047857]">
+                      Adaption Action Architecture · {completedStages}/3 Milestones Clear
+                    </span>
+                    <StatusBadge tone={isAdaptionActive ? 'emerald' : 'outline'}>
+                      <Sparkles className="h-3 w-3" aria-hidden="true" />
+                      <span>
+                        {isAdaptionActive
+                          ? `Adaption AI · ${plan.model_used || 'qwen3.5-397b'}`
+                          : 'Deterministic Checklist (Non-AI)'}
+                      </span>
+                    </StatusBadge>
+                  </div>
                   <span className="text-xs font-semibold text-[#0B1528]/70 tabular-nums">
                     Readiness: {plan.readiness_percentage}% ({plan.mandatory_documents_completed}/
                     {plan.mandatory_documents_total} mandatory docs)
                   </span>
                 </div>
 
-                {/* Smooth Animated Track */}
+                {/* Smooth Animated Track connecting architecture milestones */}
                 <div className="mb-4 h-1.5 w-full overflow-hidden rounded-full bg-[#0B1528]/10">
                   <motion.div
                     className="h-full rounded-full bg-[#047857]"
-                    initial={prefersReducedMotion ? false : { width: 0 }}
+                    initial={false}
                     animate={{ width: `${Math.min(100, Math.max(8, connectorPct))}%` }}
                     transition={{ duration: prefersReducedMotion ? 0 : 0.35, ease: 'easeOut' }}
                   />
                 </div>
 
-                <div className="grid gap-3 md:grid-cols-3">
+                <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+                  {/* Node 1: Eligibility & Missing Inputs */}
                   <div
                     className={`rounded-xl border p-3.5 ${
                       eligDone
@@ -548,36 +563,79 @@ export function AdaptionPrepWorkspace({
                     }`}
                   >
                     <p className="text-[10px] font-bold uppercase tracking-wider text-[#047857]">
-                      01 · Eligibility Check
+                      01 · Rules &amp; Dependencies
                     </p>
                     <p className="mt-1 text-xs font-bold text-[#0B1528]">
                       {plan.eligibility_verdict_label}
                     </p>
                     <p className="mt-0.5 text-[11px] text-[#0B1528]/70 tabular-nums">
-                      {plan.satisfied_count} met · {plan.not_satisfied_count} unmet ·{' '}
-                      {plan.missing_info_count} info needed
+                      {plan.satisfied_count}✓ · {plan.not_satisfied_count}✕ ·{' '}
+                      {plan.missing_info_count}?{' '}
+                      {blockersCount > 0 ? `(${blockersCount} blocker${blockersCount === 1 ? '' : 's'})` : ''}
                     </p>
                   </div>
 
+                  {/* Node 2: Highest Priority Action Dependency */}
+                  <div className="rounded-xl border border-[#0B1528] bg-[#0B1528] p-3.5 text-[#F8FAFC]">
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-[#6EE7B7]">
+                      02 · Priority Next Action
+                    </p>
+                    <p className="mt-1 line-clamp-2 text-xs font-bold text-[#F8FAFC]">
+                      {plan.high_priority_next_action?.title ?? 'Review document checklist'}
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-[#F8FAFC]/70">
+                      {plan.priority_actions.length} ordered action step
+                      {plan.priority_actions.length === 1 ? '' : 's'}
+                    </p>
+                  </div>
+
+                  {/* Node 3: Selective Animated Document Readiness Gauge */}
                   <div
-                    className={`rounded-xl border p-3.5 ${
+                    className={`flex items-center justify-between gap-3 rounded-xl border p-3.5 ${
                       docsDone
-                        ? 'border-[#047857]/35 bg-[#047857]/[0.05]'
+                        ? 'border-[#047857]/40 bg-[#047857]/[0.07]'
                         : 'border-[#0B1528]/14 bg-[#F8FAFC]'
                     }`}
                   >
-                    <p className="text-[10px] font-bold uppercase tracking-wider text-[#047857]">
-                      02 · Document Readiness
-                    </p>
-                    <p className="mt-1 text-xs font-bold text-[#0B1528] tabular-nums">
-                      {plan.readiness_percentage}% Complete
-                    </p>
-                    <p className="mt-0.5 text-[11px] text-[#0B1528]/70 tabular-nums">
-                      {plan.mandatory_documents_completed} of {plan.mandatory_documents_total}{' '}
-                      mandatory confirmed
-                    </p>
+                    <div className="min-w-0">
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-[#047857]">
+                        03 · Document Readiness
+                      </p>
+                      <p className="mt-1 text-xs font-bold text-[#0B1528] tabular-nums">
+                        {plan.readiness_percentage}% Complete
+                      </p>
+                      <p className="mt-0.5 text-[11px] text-[#0B1528]/70 tabular-nums">
+                        {plan.mandatory_documents_completed}/{plan.mandatory_documents_total}{' '}
+                        mandatory confirmed
+                      </p>
+                    </div>
+                    <svg width="50" height="50" viewBox="0 0 50 50" className="shrink-0" aria-hidden="true">
+                      <circle
+                        cx="25"
+                        cy="25"
+                        r={ringRadius}
+                        stroke="rgba(11,21,40,0.12)"
+                        strokeWidth="4.5"
+                        fill="none"
+                      />
+                      <motion.circle
+                        cx="25"
+                        cy="25"
+                        r={ringRadius}
+                        stroke="#047857"
+                        strokeWidth="4.5"
+                        strokeLinecap="round"
+                        fill="none"
+                        transform="rotate(-90 25 25)"
+                        strokeDasharray={ringCirc}
+                        initial={false}
+                        animate={{ strokeDashoffset: ringOffset }}
+                        transition={{ duration: prefersReducedMotion ? 0 : 0.4, ease: 'easeOut' }}
+                      />
+                    </svg>
                   </div>
 
+                  {/* Node 4: Official Portal Destination */}
                   <div
                     className={`rounded-xl border p-3.5 ${
                       portalDone
@@ -586,14 +644,26 @@ export function AdaptionPrepWorkspace({
                     }`}
                   >
                     <p className="text-[10px] font-bold uppercase tracking-wider text-[#047857]">
-                      03 · Official Portal Step
+                      04 · Portal Destination
                     </p>
                     <p className="mt-1 text-xs font-bold text-[#0B1528]">
                       {statusText}
                     </p>
-                    <p className="mt-0.5 text-[11px] text-[#0B1528]/70">
-                      Submit directly on verified portal
-                    </p>
+                    {plan.application_links[0] ? (
+                      <a
+                        href={plan.application_links[0]}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="mt-1 inline-flex items-center gap-1 text-[11px] font-semibold text-[#047857] hover:underline"
+                      >
+                        <span>Open Official Portal</span>
+                        <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                      </a>
+                    ) : (
+                      <p className="mt-0.5 text-[11px] text-[#0B1528]/70">
+                        Submit directly on verified portal
+                      </p>
+                    )}
                   </div>
                 </div>
               </div>

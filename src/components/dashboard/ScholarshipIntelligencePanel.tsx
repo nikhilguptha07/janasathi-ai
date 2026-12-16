@@ -18,6 +18,7 @@ import {
   XCircle,
 } from 'lucide-react'
 import { ExplainableEligibilityGraph } from '../eligibility/ExplainableEligibilityGraph'
+import { PersonalIntelligenceObservatory } from './PersonalIntelligenceObservatory'
 import { EditorialCard } from '../ui/EditorialCard'
 import { PhaseNotice } from '../ui/PhaseNotice'
 import { StatusBadge } from '../ui/StatusBadge'
@@ -396,6 +397,24 @@ export function ScholarshipIntelligencePanel({
               </div>
             )
           })()}
+
+          {/* Signature Experience II — Personal Intelligence Observatory */}
+          <PersonalIntelligenceObservatory
+            matches={personalizedMatches}
+            translateText={tr}
+            comparedSlugs={comparedSchemeSlugs}
+            inspectedSlug={inspectSlug}
+            onToggleCompare={handleToggleCompare}
+            onInspectGraph={(slug) => setInspectSlug((prev) => (prev === slug ? null : slug))}
+            onExportReport={(scheme) =>
+              setReportTarget({
+                kind: 'scholarship',
+                schemeSlug: scheme.slug,
+                schemeTitle: scheme.title,
+                profileOverride: isAuthenticated ? undefined : eligibilityInput,
+              })
+            }
+          />
 
           {/* 3-Group Classification Tabs + All Evaluated */}
           <div className="flex flex-wrap items-center justify-between gap-3">

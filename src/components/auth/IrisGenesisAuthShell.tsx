@@ -248,9 +248,9 @@ export function IrisGenesisRouteLayout() {
         </div>
       </header>
 
-      {/* Skip Control during continuous ~1.75s Iris Gateway choreography */}
+      {/* Skip Control only while gateway curtain actively animates (hidden once curtain fades out) */}
       {!settled && (
-        <div className="fixed right-5 top-20 z-50">
+        <div className="fixed bottom-6 right-6 z-50">
           <button
             type="button"
             onClick={handleSkip}

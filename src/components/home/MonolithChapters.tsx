@@ -17,6 +17,7 @@ import { useMotionPreference } from '../../context/contextStore'
 import { fetchVerifiedSchemes } from '../../services/apiClient'
 import type { SupportedLanguage, VerifiedSchemeSummary } from '../../types'
 import { MagneticButton } from '../ui/MagneticButton'
+import { IntelligenceInMotionStage } from './IntelligenceInMotionStage'
 
 gsap.registerPlugin(ScrollTrigger)
 
@@ -325,188 +326,135 @@ export function MonolithChapters() {
         </div>
       </section>
 
-      {/* CHAPTER II — UNDERSTAND (Midnight Navy Authority Band) */}
-      <section
-        aria-label="Chapter II: Deterministic Rule Reasoning"
-        className="bg-[#0B1528] py-16 text-[#F8FAFC] sm:py-24"
-      >
-        <div className="monolith-chapter-reveal mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-10">
-          <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
-            {/* Interactive Illustrative Deterministic Rule Preview */}
-            <div className="order-2 space-y-4 lg:order-1 lg:col-span-7">
-              <div className="rounded-2xl border border-[#F8FAFC]/14 bg-[#F8FAFC]/[0.04] p-5 sm:p-6">
-                <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#F8FAFC]/12 pb-4">
-                  <div>
-                    <span className="text-[11px] font-semibold uppercase tracking-wider text-[#F8FAFC]/65">
-                      Illustrative Decision Node Preview
-                    </span>
-                    <h3 className="mt-1 font-display text-lg font-bold text-[#F8FAFC]">
-                      {activeScenario.schemeTitle}
-                    </h3>
-                  </div>
+      {/* SIGNATURE EXPERIENCE I — CONTINUOUS INTELLIGENCE IN MOTION */}
+      <IntelligenceInMotionStage catalogTotal={catalogTotal} />
 
-                  <div className="inline-flex rounded-xl border border-[#F8FAFC]/18 p-1">
-                    {SAMPLE_RULE_SCENARIOS.map((sc, idx) => (
-                      <button
-                        key={sc.id}
-                        type="button"
-                        onClick={() => setActiveScenarioIdx(idx)}
-                        className={`rounded-lg px-3 py-1 text-xs font-semibold transition-colors cursor-pointer ${
-                          activeScenarioIdx === idx
-                            ? 'bg-[#047857] text-[#F8FAFC]'
-                            : 'text-[#F8FAFC]/70 hover:text-[#F8FAFC]'
-                        }`}
-                      >
-                        {idx === 0 ? 'CSSS Fresh' : 'AP Jnanabhumi'}
-                      </button>
-                    ))}
-                  </div>
+      {/* CHAPTERS II–IV — STREAMLINED INTERACTIVE CAPABILITIES (Porcelain Canvas) */}
+      <section
+        aria-label="Interactive Rules, Document Privacy, and Multilingual Intelligence"
+        className="border-b border-[#0B1528]/10 bg-[#F8FAFC] py-16 text-[#0B1528] sm:py-20"
+      >
+        <div className="monolith-chapter-reveal mx-auto max-w-[1400px] space-y-14 px-4 sm:px-6 lg:px-10">
+          {/* Compact Interactive Triad: Deterministic Rules + Document Privacy */}
+          <div className="grid gap-8 lg:grid-cols-12">
+            {/* Interactive Illustrative Deterministic Rule Toggle */}
+            <div className="rounded-2xl border border-[#0B1528]/12 bg-[#0B1528] p-5 text-[#F8FAFC] sm:p-6 lg:col-span-7">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#F8FAFC]/12 pb-4">
+                <div>
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-[#6EE7B7]">
+                    Illustrative Rule Engine Preview
+                  </span>
+                  <h3 className="mt-1 font-display text-lg font-bold text-[#F8FAFC]">
+                    {activeScenario.schemeTitle}
+                  </h3>
                 </div>
 
-                <div className="mt-4 grid gap-3 sm:grid-cols-2">
-                  {activeScenario.nodes.map((node) => (
-                    <div
-                      key={node.group}
-                      className="rounded-xl border border-[#F8FAFC]/14 bg-[#0B1528]/60 p-4"
+                <div className="inline-flex rounded-xl border border-[#F8FAFC]/18 p-1">
+                  {SAMPLE_RULE_SCENARIOS.map((sc, idx) => (
+                    <button
+                      key={sc.id}
+                      type="button"
+                      onClick={() => setActiveScenarioIdx(idx)}
+                      className={`rounded-lg px-3 py-1 text-xs font-semibold transition-colors cursor-pointer ${
+                        activeScenarioIdx === idx
+                          ? 'bg-[#047857] text-[#F8FAFC]'
+                          : 'text-[#F8FAFC]/70 hover:text-[#F8FAFC]'
+                      }`}
                     >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="text-xs font-bold text-[#F8FAFC]">{node.group}</span>
-                        {node.status === 'satisfied' && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-[#047857] px-2 py-0.5 text-[11px] font-semibold text-[#F8FAFC]">
-                            <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
-                            <span>Satisfied</span>
-                          </span>
-                        )}
-                        {node.status === 'missing' && (
-                          <span className="inline-flex items-center gap-1 rounded-full border border-dashed border-[#F8FAFC]/45 px-2 py-0.5 text-[11px] font-semibold text-[#F8FAFC]/90">
-                            <HelpCircle className="h-3 w-3" aria-hidden="true" />
-                            <span>Info Needed</span>
-                          </span>
-                        )}
-                        {node.status === 'not_satisfied' && (
-                          <span className="inline-flex items-center gap-1 rounded-full border border-[#F8FAFC]/30 bg-[#F8FAFC]/12 px-2 py-0.5 text-[11px] font-semibold text-[#F8FAFC]">
-                            <XCircle className="h-3 w-3" aria-hidden="true" />
-                            <span>Unmet</span>
-                          </span>
-                        )}
-                      </div>
-                      <p className="mt-2 text-xs leading-relaxed text-[#F8FAFC]/72">{node.reason}</p>
-                    </div>
+                      {idx === 0 ? 'CSSS Fresh' : 'AP Jnanabhumi'}
+                    </button>
                   ))}
                 </div>
               </div>
-            </div>
 
-            <div className="order-1 space-y-4 lg:order-2 lg:col-span-5">
-              <p className="inline-flex items-center gap-2 text-xs font-bold uppercase tracking-[0.14em] text-[#047857]">
-                <span className="h-2 w-2 rounded-full bg-[#047857]" aria-hidden="true" />
-                <span>Chapter II · Understand</span>
-              </p>
-              <h2 className="font-editorial text-4xl font-bold tracking-tight text-[#F8FAFC] sm:text-5xl lg:leading-[1.06]">
-                Deterministic rules—never an opaque guess.
-              </h2>
-              <p className="text-base leading-relaxed text-[#F8FAFC]/78">
-                Our rules engine inspects domicile, income limits, academic percentiles, and category declarations individually—highlighting unmet rules and missing details transparently.
-              </p>
-              <div className="pt-2">
-                <MagneticButton to="/eligibility" variant="primary" className="text-sm">
-                  <span>Open Explainable Eligibility Check</span>
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
-                </MagneticButton>
+              <div className="mt-4 grid gap-3 sm:grid-cols-2">
+                {activeScenario.nodes.map((node) => (
+                  <div
+                    key={node.group}
+                    className="rounded-xl border border-[#F8FAFC]/14 bg-[#F8FAFC]/[0.04] p-3.5"
+                  >
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="text-xs font-bold text-[#F8FAFC]">{node.group}</span>
+                      {node.status === 'satisfied' && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-[#047857] px-2 py-0.5 text-[10px] font-semibold text-[#F8FAFC]">
+                          <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+                          <span>Satisfied</span>
+                        </span>
+                      )}
+                      {node.status === 'missing' && (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-dashed border-[#F8FAFC]/45 px-2 py-0.5 text-[10px] font-semibold text-[#F8FAFC]/90">
+                          <HelpCircle className="h-3 w-3" aria-hidden="true" />
+                          <span>Info Needed</span>
+                        </span>
+                      )}
+                      {node.status === 'not_satisfied' && (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-[#F8FAFC]/30 bg-[#F8FAFC]/12 px-2 py-0.5 text-[10px] font-semibold text-[#F8FAFC]">
+                          <XCircle className="h-3 w-3" aria-hidden="true" />
+                          <span>Unmet</span>
+                        </span>
+                      )}
+                    </div>
+                    <p className="mt-1.5 text-xs leading-relaxed text-[#F8FAFC]/72">{node.reason}</p>
+                  </div>
+                ))}
               </div>
             </div>
-          </div>
-        </div>
-      </section>
 
-      {/* CHAPTER III & IV — PREPARE & COMMUNICATE (Structured Porcelain Canvas) */}
-      <section
-        aria-label="Chapters III and IV: Document Studio and Multilingual Assistant"
-        className="border-b border-[#0B1528]/10 bg-[#F8FAFC] py-16 text-[#0B1528] sm:py-24"
-      >
-        <div className="monolith-chapter-reveal mx-auto max-w-[1400px] space-y-16 px-4 sm:px-6 lg:px-10">
-          {/* Chapter III — Prepare */}
-          <div className="grid items-center gap-10 lg:grid-cols-12 lg:gap-12">
-            <div className="space-y-4 lg:col-span-5">
-              <p className="text-xs font-bold uppercase tracking-[0.14em] text-[#047857]">
-                Chapter III · Prepare
-              </p>
-              <h2 className="font-editorial text-4xl font-bold tracking-tight text-[#0B1528] sm:text-5xl lg:leading-[1.06]">
-                Synthetic document inspection &amp; readiness checklists.
-              </h2>
-              <p className="text-base leading-relaxed text-[#0B1528]/75">
-                Inspect certificates in-memory without retention, extract non-sensitive dates and authorities, confirm missing items manually, and build a scheme-specific checklist.
-              </p>
-              <div className="pt-1">
+            {/* Privacy-First Synthetic Document Studio Preview */}
+            <div className="flex flex-col justify-between rounded-2xl border border-[#0B1528]/12 bg-[#0B1528]/[0.025] p-5 sm:p-6 lg:col-span-5">
+              <div className="space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="rounded bg-[#0B1528] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#F8FAFC]">
+                    Synthetic Sample Only
+                  </span>
+                  <span className="font-display text-xs font-bold text-[#047857] tabular-nums">
+                    {sampleDocChecked ? '1 / 1 Sample Ready' : '0 / 1 Sample Pending'}
+                  </span>
+                </div>
+                <div>
+                  <h3 className="font-editorial text-2xl font-bold text-[#0B1528]">
+                    In-memory document readiness.
+                  </h3>
+                  <p className="mt-1.5 text-xs leading-relaxed text-[#0B1528]/72">
+                    Extract non-sensitive authorities and dates in memory without storage retention, or confirm items manually.
+                  </p>
+                </div>
+                <div className="space-y-2 rounded-xl border border-[#0B1528]/12 bg-[#F8FAFC] p-3.5 text-xs">
+                  <div className="flex justify-between">
+                    <span className="text-[#0B1528]/65">Issuing Authority:</span>
+                    <strong className="text-[#0B1528]">Tahsildar (AP) · 2025–2026</strong>
+                  </div>
+                  <div className="flex justify-between">
+                    <span className="text-[#0B1528]/65">Retention Policy:</span>
+                    <strong className="text-[#047857]">Zero (In-Memory)</strong>
+                  </div>
+                </div>
+                <label className="flex cursor-pointer items-center justify-between rounded-xl border border-[#047857]/30 bg-[#047857]/[0.06] px-3.5 py-2.5 text-xs">
+                  <span className="font-semibold text-[#0B1528]">
+                    Annual Family Income Certificate
+                  </span>
+                  <input
+                    type="checkbox"
+                    checked={sampleDocChecked}
+                    onChange={(e) => setSampleDocChecked(e.target.checked)}
+                    className="h-4 w-4 accent-[#047857]"
+                  />
+                </label>
+              </div>
+              <div className="pt-4">
                 <Link
                   to="/documents"
-                  className="inline-flex items-center gap-2 text-sm font-semibold text-[#047857] hover:underline"
+                  className="inline-flex items-center gap-2 text-xs font-bold text-[#047857] hover:underline"
                 >
                   <span>Launch Document Intelligence Studio</span>
-                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
                 </Link>
               </div>
             </div>
-
-            <div className="lg:col-span-7">
-              <div className="grid gap-4 rounded-2xl border border-[#0B1528]/12 bg-[#0B1528]/[0.025] p-5 sm:grid-cols-12 sm:p-6">
-                {/* Explicit Labeled Synthetic Sample Document */}
-                <div className="rounded-xl border border-[#0B1528]/14 bg-[#F8FAFC] p-4 sm:col-span-5">
-                  <span className="inline-block rounded bg-[#0B1528] px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#F8FAFC]">
-                    Synthetic Sample Only
-                  </span>
-                  <p className="mt-2.5 font-display text-sm font-bold text-[#0B1528]">
-                    Redacted Income Certificate
-                  </p>
-                  <div className="mt-3 space-y-2 border-t border-[#0B1528]/10 pt-3 text-xs text-[#0B1528]/75">
-                    <div className="flex justify-between">
-                      <span>Issuing Office:</span>
-                      <strong className="text-[#0B1528]">Tahsildar (AP)</strong>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Academic Year:</span>
-                      <strong className="text-[#0B1528]">2025–2026</strong>
-                    </div>
-                    <div className="flex justify-between">
-                      <span>Retention:</span>
-                      <strong className="text-[#047857]">Zero (In-Memory)</strong>
-                    </div>
-                  </div>
-                </div>
-
-                {/* Resolved Checklist Mapping */}
-                <div className="flex flex-col justify-between rounded-xl border border-[#0B1528]/14 bg-[#F8FAFC] p-4 sm:col-span-7">
-                  <div>
-                    <div className="flex items-center justify-between">
-                      <span className="text-xs font-bold uppercase tracking-wider text-[#047857]">
-                        Mapped Checklist Result (Demo)
-                      </span>
-                      <span className="font-display text-xs font-bold text-[#0B1528] tabular-nums">
-                        {sampleDocChecked ? '1 / 1 Sample Ready' : '0 / 1 Sample Pending'}
-                      </span>
-                    </div>
-                    <label className="mt-3 flex cursor-pointer items-center justify-between rounded-xl border border-[#047857]/30 bg-[#047857]/[0.05] px-3.5 py-3 text-xs">
-                      <span className="font-semibold text-[#0B1528]">
-                        Annual Family Income Certificate
-                      </span>
-                      <input
-                        type="checkbox"
-                        checked={sampleDocChecked}
-                        onChange={(e) => setSampleDocChecked(e.target.checked)}
-                        className="h-4 w-4 accent-[#047857]"
-                      />
-                    </label>
-                  </div>
-                  <p className="mt-3 text-xs leading-relaxed text-[#0B1528]/65">
-                    Try toggling above—real readiness percentages update deterministically from matched certificates and user confirmations.
-                  </p>
-                </div>
-              </div>
-            </div>
           </div>
 
-          {/* Chapter IV — Communicate */}
-          <div className="grid items-center gap-10 border-t border-[#0B1528]/10 pt-14 lg:grid-cols-12 lg:gap-12">
+          {/* Multilingual Grounded Intelligence Showcase */}
+          <div className="grid items-center gap-10 border-t border-[#0B1528]/10 pt-12 lg:grid-cols-12 lg:gap-12">
             <div className="order-2 rounded-2xl border border-[#0B1528]/12 bg-[#F8FAFC] p-5 shadow-xs sm:p-6 lg:order-1 lg:col-span-7">
               <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#0B1528]/10 pb-3.5">
                 <span className="inline-flex items-center gap-2 text-xs font-bold text-[#0B1528]">
