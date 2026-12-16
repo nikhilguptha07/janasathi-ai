@@ -38,6 +38,7 @@ export function HeroSection() {
   const sectionRef = useRef<HTMLElement | null>(null)
   const stackRef = useRef<HTMLDivElement | null>(null)
   const [featuredScheme, setFeaturedScheme] = useState(FALLBACK_PREVIEW_SCHEME)
+  const [catalogTotal, setCatalogTotal] = useState<number | null>(null)
 
   const isIndic = language === 'te' || language === 'hi'
 
@@ -46,6 +47,7 @@ export function HeroSection() {
     void fetchVerifiedSchemes({}, controller.signal).then((res) => {
       if (controller.signal.aborted) return
       if (res.ok && res.data && res.data.items.length > 0) {
+        setCatalogTotal(res.data.total ?? res.data.items.length)
         const first = res.data.items[0]
         setFeaturedScheme({
           slug: first.slug,
@@ -195,7 +197,7 @@ export function HeroSection() {
             </h1>
 
             <p className="hero-stagger-in max-w-xl text-base leading-relaxed text-[#0B1528]/75 sm:text-lg">
-              Find the right scholarships. Understand your eligibility. Prepare with confidence.
+              Find direct scholarships and education loan support. Understand your eligibility rule by rule. Prepare documents with clarity.
             </p>
 
             <div className="hero-stagger-in flex flex-wrap items-center gap-3.5 pt-1">
@@ -233,7 +235,9 @@ export function HeroSection() {
                   <p className="font-display text-sm font-bold text-[#0B1528] group-hover:text-[#047857]">
                     Discover
                   </p>
-                  <p className="text-xs text-[#0B1528]/65">Verified official schemes</p>
+                  <p className="text-xs text-[#0B1528]/65 tabular-nums">
+                    {catalogTotal ? `${catalogTotal} verified official schemes` : 'Verified official schemes'}
+                  </p>
                 </div>
               </Link>
 
@@ -268,15 +272,20 @@ export function HeroSection() {
           {/* Right Column: Layered Interactive Product Composition (Concept Board Layout) */}
           <div className="hero-stagger-in relative lg:col-span-6 lg:pl-4">
             <div ref={stackRef} className="relative mx-auto max-w-[540px] space-y-3.5">
-              {/* Explicit Demo Banner so sample cards never imply user eligibility */}
-              <div className="flex items-center justify-between px-1">
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#0B1528]/15 bg-[#F8FAFC] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.1em] text-[#0B1528]/75 shadow-xs">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#047857]" aria-hidden="true" />
-                  <span>Example Flow · Illustrative Preview</span>
-                </span>
-                <span className="hidden text-[11px] font-medium text-[#0B1528]/70 sm:inline">
-                  Fragmented → Verified → Actionable
-                </span>
+              {/* Explicit Demo Banner & 5-Stage Product Intelligence Chain */}
+              <div className="space-y-2 px-1">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <span className="inline-flex items-center gap-1.5 rounded-full border border-[#0B1528]/15 bg-[#F8FAFC] px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.1em] text-[#0B1528]/75 shadow-xs">
+                    <span className="h-1.5 w-1.5 rounded-full bg-[#047857]" aria-hidden="true" />
+                    <span>Example Flow · Illustrative Preview</span>
+                  </span>
+                  <span className="text-[11px] font-semibold text-[#047857]">
+                    Complexity → Clarity
+                  </span>
+                </div>
+                <p className="text-[11px] font-medium leading-relaxed text-[#0B1528]/65">
+                  Fragmented information → Structured intelligence → Personalized opportunities → Preparation roadmap → Application readiness
+                </p>
               </div>
 
               {/* Layer 1: Primary Scheme Record Card */}

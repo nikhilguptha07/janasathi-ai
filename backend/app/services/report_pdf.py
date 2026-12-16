@@ -413,8 +413,19 @@ class _MonolithReportPdf(FPDF):
             return True
         return False
 
-    def draw_section_heading(self, title: str, subtitle: str | None = None) -> None:
-        self.ensure_space(22)
+    def draw_section_heading(
+        self,
+        title: str,
+        subtitle: str | None = None,
+        *,
+        min_content_h: float = 20.0,
+    ) -> None:
+        heading_h = 15.0
+        if subtitle:
+            self.reset_font('', 8.3)
+            sub_h = float(self.multi_cell(self.usable_width - 4.5, 4.3, subtitle, dry_run=True, output='HEIGHT'))
+            heading_h += sub_h + 2.0
+        self.ensure_space(heading_h + min_content_h)
         self.ln(2.5)
         y = self.get_y()
         self.set_fill_color(*RICH_EMERALD)
@@ -471,8 +482,15 @@ class _MonolithReportPdf(FPDF):
             cell_heights.append(total_h)
         return cell_paras, cell_heights
 
-    def draw_table_header(self, cols: list[tuple[str, float]]) -> None:
+    def draw_table_header(
+        self,
+        cols: list[tuple[str, float]],
+        *,
+        min_first_row_h: float = 16.0,
+    ) -> None:
         h = 7.5
+        if min_first_row_h > 0:
+            self.ensure_space(h + min_first_row_h)
         y = self.get_y()
         x = self.l_margin
         self.set_fill_color(*MIDNIGHT_NAVY)
@@ -511,7 +529,7 @@ class _MonolithReportPdf(FPDF):
         if self.get_y() + row_h > self.page_break_trigger:
             self.add_page()
             if repeat_header_cols:
-                self.draw_table_header(repeat_header_cols)
+                self.draw_table_header(repeat_header_cols, min_first_row_h=0.0)
 
         y = self.get_y()
         x = self.l_margin
@@ -711,9 +729,9 @@ def render_scholarship_readiness_pdf(bundle: ScholarshipReportBundle) -> bytes:
     pdf.set_y(box_y + box_h + 4.0)
 
     # ── 02 · Scholarship Overview Table ──
-    pdf.draw_section_heading(lbl['scheme_overview'])
+    pdf.draw_section_heading(lbl['scheme_overview'], min_content_h=30.0)
     ov_cols = [(lbl['field_col'], uw * 0.30), (lbl['value_col'], uw * 0.70)]
-    pdf.draw_table_header(ov_cols)
+    pdf.draw_table_header(ov_cols, min_first_row_h=18.0)
     deadline_display = (
         bundle.application_deadline
         if bundle.deadline_verified
@@ -742,13 +760,14 @@ def render_scholarship_readiness_pdf(bundle: ScholarshipReportBundle) -> bytes:
     pdf.draw_section_heading(
         lbl['eligibility_section'],
         subtitle='Deterministic evaluation compares your inputs against verified rules only; matching criteria indicates potential eligibility, never government approval.',
+        min_content_h=32.0,
     )
     rule_cols = [
         (lbl['rule_status'], uw * 0.18),
         (lbl['rule_name'], uw * 0.28),
         (lbl['rule_exp'], uw * 0.54),
     ]
-    pdf.draw_table_header(rule_cols)
+    pdf.draw_table_header(rule_cols, min_first_row_h=18.0)
     for i, crit in enumerate(bundle.criteria):
         if crit.status == 'satisfied':
             st_lbl, st_col = lbl['status_satisfied'], RICH_EMERALD
@@ -771,13 +790,14 @@ def render_scholarship_readiness_pdf(bundle: ScholarshipReportBundle) -> bytes:
     pdf.draw_section_heading(
         lbl['docs_section'],
         subtitle=f"{lbl['formula_prefix']} {bundle.mandatory_documents_completed}/{bundle.mandatory_documents_total} = {bundle.readiness_percentage}%. {lbl['formula_text']}",
+        min_content_h=32.0,
     )
     doc_cols = [
         (lbl['doc_status'], uw * 0.21),
         (lbl['doc_name'], uw * 0.37),
         (lbl['doc_notes'], uw * 0.42),
     ]
-    pdf.draw_table_header(doc_cols)
+    pdf.draw_table_header(doc_cols, min_first_row_h=18.0)
     for i, doc in enumerate(bundle.required_documents):
         if doc.is_completed:
             dst, dcol = lbl['doc_confirmed'], RICH_EMERALD
@@ -812,7 +832,7 @@ def render_scholarship_readiness_pdf(bundle: ScholarshipReportBundle) -> bytes:
         if bundle.roadmap_provider == 'adaption'
         else 'Source: Deterministic Preparation Checklist (Adaption AI plan not attached; generated authoritatively without AI).'
     )
-    pdf.draw_section_heading(lbl['roadmap_section'], subtitle=prov_subtitle)
+    pdf.draw_section_heading(lbl['roadmap_section'], subtitle=prov_subtitle, min_content_h=34.0)
 
     if bundle.roadmap_stale or bundle.roadmap_notice:
         pdf.ensure_space(16)
@@ -865,7 +885,7 @@ def render_scholarship_readiness_pdf(bundle: ScholarshipReportBundle) -> bytes:
         (lbl['task_detail'], uw * 0.62),
         (lbl['task_status'], uw * 0.16),
     ]
-    pdf.draw_table_header(task_cols)
+    pdf.draw_table_header(task_cols, min_first_row_h=20.0)
     for idx, step in enumerate(bundle.priority_actions):
         deps = f" | {lbl['task_step']} deps: {', '.join(step.dependencies)}" if step.dependencies else ''
         detail_txt = f"{step.title}\n{step.explanation}\nDone when: {step.completion_criteria}{deps}"
@@ -884,7 +904,7 @@ def render_scholarship_readiness_pdf(bundle: ScholarshipReportBundle) -> bytes:
         )
 
     # ── 06 · Official Sources & Limitations ──
-    pdf.draw_section_heading(lbl['sources_section'])
+    pdf.draw_section_heading(lbl['sources_section'], min_content_h=22.0)
     for link_url in bundle.application_links:
         pdf.ensure_space(8)
         pdf.set_font('NotoSans', 'B', 8.3)
@@ -986,7 +1006,7 @@ def render_comparison_pdf(bundle: ComparisonReportBundle) -> bytes:
     hdr_cols: list[tuple[str, float]] = [(lbl['dim_col'], dim_w)] + [
         (r.item.title[:44] + ('...' if len(r.item.title) > 44 else ''), scheme_w) for r in bundle.schemes
     ]
-    pdf.draw_table_header(hdr_cols)
+    pdf.draw_table_header(hdr_cols, min_first_row_h=18.0)
 
     def _row_vals(dim_lbl: str, extractor, *, bold: bool = False, link_mode: bool = False, striped: bool = False):
         row_cells = [{'text': dim_lbl, 'width': dim_w, 'style': 'B', 'size': 8.0, 'color': MIDNIGHT_NAVY}]
@@ -1062,7 +1082,7 @@ def render_comparison_pdf(bundle: ComparisonReportBundle) -> bytes:
     )
 
     if bundle.shared_mandatory_docs or bundle.differences:
-        pdf.draw_section_heading(lbl['compare_diff_title'])
+        pdf.draw_section_heading(lbl['compare_diff_title'], min_content_h=20.0)
         if bundle.shared_mandatory_docs:
             pdf.ensure_space(10)
             pdf.reset_font('B', 8.1)

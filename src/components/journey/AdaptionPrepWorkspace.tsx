@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
+import { motion } from 'motion/react'
 import {
   AlertTriangle,
   ArrowRight,
@@ -20,7 +21,7 @@ import { MagneticButton } from '../ui/MagneticButton'
 import { PhaseNotice } from '../ui/PhaseNotice'
 import { StatusBadge } from '../ui/StatusBadge'
 import { ReportPreviewModal, type ReportExportTarget } from '../reports/ReportPreviewModal'
-import { useLanguage, useSession } from '../../context/contextStore'
+import { useLanguage, useMotionPreference, useSession } from '../../context/contextStore'
 import { fetchPreparationPlanApi } from '../../services/apiClient'
 import type {
   ApplicationProgressStatus,
@@ -71,6 +72,7 @@ export function AdaptionPrepWorkspace({
   onSchemeSelected,
 }: AdaptionPrepWorkspaceProps) {
   const { language, t } = useLanguage()
+  const { prefersReducedMotion } = useMotionPreference()
   const pw = t.prepWorkspace
   const {
     isAuthenticated,
@@ -491,7 +493,114 @@ export function AdaptionPrepWorkspace({
 
       {/* Main Content */}
       {plan && (
-        <div className="grid gap-6 lg:grid-cols-[1.15fr_0.85fr]">
+        <div className="space-y-6">
+          {/* Connected 3-Stage Intelligence Pathway (Real Eligibility + Checklist Readiness) */}
+          {(() => {
+            const eligDone = plan.eligibility_verdict === 'potentially_eligible'
+            const docsDone = plan.readiness_percentage === 100
+            const portalDone =
+              plan.application_status === 'ready_to_apply' ||
+              plan.application_status === 'submitted_externally'
+            const statusText =
+              plan.application_status === 'submitted_externally'
+                ? pw.stageCompleted
+                : plan.application_status === 'ready_to_apply'
+                  ? pw.stageApplied
+                  : plan.application_status === 'preparing_documents'
+                    ? pw.stagePreparing
+                    : pw.stageNotStarted
+            const completedStages = [eligDone, docsDone, portalDone].filter(Boolean).length
+            const connectorPct = Math.round(
+              (eligDone ? 35 : 15) + plan.readiness_percentage * 0.45 + (portalDone ? 20 : 0),
+            )
+
+            return (
+              <div
+                data-testid="intelligence-pathway-strip"
+                className="rounded-2xl border border-[#0B1528]/12 bg-[#F8FAFC] p-4 shadow-xs sm:p-5"
+              >
+                <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                  <span className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#047857]">
+                    Intelligence Pathway · {completedStages}/3 Milestones Clear
+                  </span>
+                  <span className="text-xs font-semibold text-[#0B1528]/70 tabular-nums">
+                    Readiness: {plan.readiness_percentage}% ({plan.mandatory_documents_completed}/
+                    {plan.mandatory_documents_total} mandatory docs)
+                  </span>
+                </div>
+
+                {/* Smooth Animated Track */}
+                <div className="mb-4 h-1.5 w-full overflow-hidden rounded-full bg-[#0B1528]/10">
+                  <motion.div
+                    className="h-full rounded-full bg-[#047857]"
+                    initial={prefersReducedMotion ? false : { width: 0 }}
+                    animate={{ width: `${Math.min(100, Math.max(8, connectorPct))}%` }}
+                    transition={{ duration: prefersReducedMotion ? 0 : 0.35, ease: 'easeOut' }}
+                  />
+                </div>
+
+                <div className="grid gap-3 md:grid-cols-3">
+                  <div
+                    className={`rounded-xl border p-3.5 ${
+                      eligDone
+                        ? 'border-[#047857]/35 bg-[#047857]/[0.05]'
+                        : 'border-[#0B1528]/14 bg-[#F8FAFC]'
+                    }`}
+                  >
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-[#047857]">
+                      01 · Eligibility Check
+                    </p>
+                    <p className="mt-1 text-xs font-bold text-[#0B1528]">
+                      {plan.eligibility_verdict_label}
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-[#0B1528]/70 tabular-nums">
+                      {plan.satisfied_count} met · {plan.not_satisfied_count} unmet ·{' '}
+                      {plan.missing_info_count} info needed
+                    </p>
+                  </div>
+
+                  <div
+                    className={`rounded-xl border p-3.5 ${
+                      docsDone
+                        ? 'border-[#047857]/35 bg-[#047857]/[0.05]'
+                        : 'border-[#0B1528]/14 bg-[#F8FAFC]'
+                    }`}
+                  >
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-[#047857]">
+                      02 · Document Readiness
+                    </p>
+                    <p className="mt-1 text-xs font-bold text-[#0B1528] tabular-nums">
+                      {plan.readiness_percentage}% Complete
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-[#0B1528]/70 tabular-nums">
+                      {plan.mandatory_documents_completed} of {plan.mandatory_documents_total}{' '}
+                      mandatory confirmed
+                    </p>
+                  </div>
+
+                  <div
+                    className={`rounded-xl border p-3.5 ${
+                      portalDone
+                        ? 'border-[#047857]/35 bg-[#047857]/[0.05]'
+                        : 'border-[#0B1528]/14 bg-[#F8FAFC]'
+                    }`}
+                  >
+                    <p className="text-[10px] font-bold uppercase tracking-wider text-[#047857]">
+                      03 · Official Portal Step
+                    </p>
+                    <p className="mt-1 text-xs font-bold text-[#0B1528]">
+                      {statusText}
+                    </p>
+                    <p className="mt-0.5 text-[11px] text-[#0B1528]/70">
+                      Submit directly on verified portal
+                    </p>
+                  </div>
+                </div>
+              </div>
+            )
+          })()}
+
+          <div className="grid gap-6 lg:grid-cols-[1.15fr_0.85fr]">
           {/* Left Column: Next Action, Eligibility Snapshot, Strategy & Actions */}
           <div className="min-w-0 space-y-6">
             {/* High-Priority Next Action Card (Midnight Navy) */}
@@ -873,6 +982,7 @@ export function AdaptionPrepWorkspace({
               </div>
             </EditorialCard>
           </div>
+        </div>
         </div>
       )}
 

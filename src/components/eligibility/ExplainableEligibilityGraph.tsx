@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { motion } from 'motion/react'
 import {
   ArrowRight,
   CheckCircle2,
@@ -9,6 +10,7 @@ import {
   XCircle,
 } from 'lucide-react'
 import { Link } from 'react-router-dom'
+import { useMotionPreference } from '../../context/contextStore'
 import type {
   CriterionGroup,
   EvaluatedRuleResult,
@@ -81,6 +83,7 @@ export function ExplainableEligibilityGraph({
   scheme: SchemeEvaluationResult
   translateText?: (raw: string) => string
 }) {
+  const { prefersReducedMotion } = useMotionPreference()
   const activeGroups = GROUP_ORDER.map((meta) => {
     const rules = scheme.criteria.filter((c) => c.criterion_group === meta.key)
     return {
@@ -175,7 +178,7 @@ export function ExplainableEligibilityGraph({
         <div className="grid gap-4 lg:grid-cols-12 lg:items-center">
           {/* Central Subject Node */}
           <div className="rounded-xl border-2 border-[#0B1528] bg-[#0B1528] p-4 text-[#F8FAFC] shadow-xs lg:col-span-4">
-            <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#047857]">
+            <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#34D399]">
               Evaluated Subject
             </span>
             <p className="mt-1 font-display text-base font-bold leading-snug text-[#F8FAFC]">
@@ -186,13 +189,44 @@ export function ExplainableEligibilityGraph({
             </p>
           </div>
 
-          {/* Connector Lines SVG on Large Screens */}
+          {/* Mobile Connector Indicator */}
+          <div className="flex items-center gap-2 px-1 text-[11px] font-semibold text-[#047857] lg:hidden" aria-hidden="true">
+            <span className="h-4 w-0.5 rounded-full bg-[#047857]" />
+            <span>{activeGroups.length} evaluated criterion branch{activeGroups.length === 1 ? '' : 'es'}</span>
+          </div>
+
+          {/* Connector Lines SVG on Large Screens (Animated when motion enabled) */}
           <div className="hidden lg:col-span-1 lg:flex lg:items-center lg:justify-center" aria-hidden="true">
-            <svg viewBox="0 0 48 160" className="h-40 w-10 text-[#0B1528]/25" fill="none">
-              <path d="M0 80 H22 V16 H48" stroke="currentColor" strokeWidth="1.75" />
-              <path d="M0 80 H22 V58 H48" stroke="currentColor" strokeWidth="1.75" />
-              <path d="M0 80 H22 V102 H48" stroke="currentColor" strokeWidth="1.75" />
-              <path d="M0 80 H22 V144 H48" stroke="currentColor" strokeWidth="1.75" />
+            <svg viewBox="0 0 48 160" className="h-40 w-10" fill="none">
+              {[16, 58, 102, 144].map((yPos, idx) => {
+                const grp = activeGroups[idx]
+                const isSelected = grp && selectedGroup?.key === grp.key
+                const strokeColor = !grp
+                  ? 'rgba(11,21,40,0.14)'
+                  : grp.status === 'satisfied'
+                    ? '#047857'
+                    : grp.status === 'not_satisfied'
+                      ? '#991B1B'
+                      : '#92400E'
+                const strokeDash = grp?.status === 'additional_information_required' ? '3 3' : undefined
+                return (
+                  <motion.path
+                    key={yPos}
+                    d={`M0 80 H22 V${yPos} H48`}
+                    stroke={strokeColor}
+                    strokeOpacity={grp ? (isSelected ? 0.95 : 0.45) : 0.2}
+                    strokeWidth={isSelected ? 2.4 : 1.75}
+                    strokeDasharray={strokeDash}
+                    initial={prefersReducedMotion ? false : { pathLength: 0, opacity: 0.4 }}
+                    animate={{ pathLength: 1, opacity: 1 }}
+                    transition={{
+                      duration: prefersReducedMotion ? 0 : 0.45,
+                      delay: prefersReducedMotion ? 0 : idx * 0.06,
+                      ease: 'easeOut',
+                    }}
+                  />
+                )
+              })}
             </svg>
           </div>
 

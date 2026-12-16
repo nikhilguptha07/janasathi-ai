@@ -38,6 +38,17 @@ type RegionFilter = 'all' | 'ap' | 'central'
 type SortOption = 'default' | 'title_asc' | 'title_desc' | 'ap_first' | 'central_first'
 type ApplicationStatusFilter = 'all' | 'open' | 'closed' | 'unconfirmed'
 
+function getAidTypeTag(slug: string, scholarshipType?: string | null, benefits?: string | null): string {
+  const combined = `${slug} ${scholarshipType || ''} ${benefits || ''}`.toLowerCase()
+  if (combined.includes('vidyalaxmi') || combined.includes('loan') || combined.includes('subvention')) {
+    return 'Education Loan & Interest Subvention'
+  }
+  if (slug.includes('-rtf') || combined.includes('tuition fee reimbursement')) {
+    return 'Fee Reimbursement'
+  }
+  return 'Direct Grant / Stipend'
+}
+
 const CATEGORY_FILTERS = [
   'All',
   'Education & Scholarships',
@@ -584,10 +595,15 @@ export function SchemesPage() {
                     </p>
 
                     <div className="rounded-xl border border-[#047857]/18 bg-[#047857]/[0.055] p-4">
-                      <p className="text-xs font-semibold text-[#047857]">
-                        {t.schemesPage.benefitsLabel}
-                      </p>
-                      <p className="mt-1 text-sm font-bold leading-relaxed text-[#0B1528] break-words">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <p className="text-xs font-semibold text-[#047857]">
+                          {t.schemesPage.benefitsLabel}
+                        </p>
+                        <span className="rounded-full border border-[#0B1528]/15 bg-[#F8FAFC] px-2 py-0.5 text-[10px] font-bold text-[#0B1528]">
+                          {getAidTypeTag(scheme.slug, scheme.scholarship_type, scheme.benefits_summary)}
+                        </span>
+                      </div>
+                      <p className="mt-1.5 text-sm font-bold leading-relaxed text-[#0B1528] break-words">
                         {benefitInfo.text}
                       </p>
                     </div>

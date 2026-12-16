@@ -9,7 +9,6 @@ import {
   ExternalLink,
   FileCheck2,
   HelpCircle,
-  Map as MapIcon,
   Scale,
   Sparkles,
   XCircle,
@@ -151,10 +150,11 @@ const MULTILINGUAL_SHOWCASE: Record<
 }
 
 const JOURNEY_STEPS = [
-  { code: '01', title: 'Discover', desc: 'Find verified state & central schemes', icon: Compass },
-  { code: '02', title: 'Evaluate', desc: 'Inspect every deterministic rule', icon: Scale },
-  { code: '03', title: 'Prepare', desc: 'Verify required certificates in-memory', icon: FileCheck2 },
-  { code: '04', title: 'Proceed', desc: 'Visit official government portal', icon: MapIcon },
+  { code: '01', title: 'Fragmented Info', desc: 'Unstructured circulars & portal notices', icon: Compass },
+  { code: '02', title: 'Structured Rules', desc: 'Verified income, caste & academic criteria', icon: Scale },
+  { code: '03', title: 'Personalized Matches', desc: 'Deterministic classification by profile', icon: CheckCircle2 },
+  { code: '04', title: 'Prep Roadmap', desc: 'Dependency-ordered Adaption guidance', icon: Sparkles },
+  { code: '05', title: 'App Readiness', desc: 'Confirmed documents & portal action', icon: FileCheck2 },
 ] as const
 
 export function MonolithChapters() {
@@ -162,6 +162,7 @@ export function MonolithChapters() {
   const rootRef = useRef<HTMLDivElement | null>(null)
   const [regionTab, setRegionTab] = useState<'all' | 'ap' | 'central'>('all')
   const [schemes, setSchemes] = useState<VerifiedSchemeSummary[]>([])
+  const [catalogTotal, setCatalogTotal] = useState<number | null>(null)
   const [activeScenarioIdx, setActiveScenarioIdx] = useState(0)
   const [sampleDocChecked, setSampleDocChecked] = useState(true)
   const [demoLang, setDemoLang] = useState<SupportedLanguage>('en')
@@ -171,6 +172,7 @@ export function MonolithChapters() {
     void fetchVerifiedSchemes({}, controller.signal).then((res) => {
       if (!controller.signal.aborted && res.ok && res.data) {
         setSchemes(res.data.items.slice(0, 6))
+        setCatalogTotal(res.data.total ?? res.data.items.length)
       }
     })
     return () => controller.abort()
@@ -241,14 +243,18 @@ export function MonolithChapters() {
                 Complicated circulars organized into one verified index.
               </h2>
               <p className="text-base leading-relaxed text-[#0B1528]/75">
-                Every record links directly to its Ministry source—no hidden criteria, no expired mirror links, and clear state vs. central filters.
+                Every record links directly to its Ministry source—distinguishing direct grants, stipends, fee reimbursements, and education-loan interest subvention with clear state vs. central filters.
               </p>
               <div className="pt-2">
                 <Link
                   to="/schemes"
                   className="inline-flex items-center gap-2 text-sm font-semibold text-[#047857] hover:underline"
                 >
-                  <span>Browse all curated schemes</span>
+                  <span>
+                    {catalogTotal
+                      ? `Browse all ${catalogTotal} verified schemes`
+                      : 'Browse all curated schemes'}
+                  </span>
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
               </div>
@@ -577,19 +583,19 @@ export function MonolithChapters() {
         className="bg-[#0B1528] py-16 text-[#F8FAFC] sm:py-24"
       >
         <div className="monolith-chapter-reveal mx-auto max-w-[1400px] px-4 sm:px-6 lg:px-10">
-          <div className="grid gap-4 border-b border-[#F8FAFC]/12 pb-12 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-3.5 border-b border-[#F8FAFC]/12 pb-12 sm:grid-cols-2 lg:grid-cols-5">
             {JOURNEY_STEPS.map((step) => {
               const Icon = step.icon
               return (
                 <div
                   key={step.code}
-                  className="rounded-2xl border border-[#F8FAFC]/14 bg-[#F8FAFC]/[0.04] p-5"
+                  className="rounded-2xl border border-[#F8FAFC]/14 bg-[#F8FAFC]/[0.04] p-4"
                 >
                   <div className="flex items-center justify-between text-xs font-bold text-[#F8FAFC]/65">
                     <span>STAGE {step.code}</span>
-                    <Icon className="h-4 w-4 text-[#047857]" aria-hidden="true" />
+                    <Icon className="h-4 w-4 text-[#34D399]" aria-hidden="true" />
                   </div>
-                  <h3 className="mt-3 font-display text-lg font-bold text-[#F8FAFC]">
+                  <h3 className="mt-3 font-display text-base font-bold text-[#F8FAFC]">
                     {step.title}
                   </h3>
                   <p className="mt-1 text-xs leading-relaxed text-[#F8FAFC]/72">{step.desc}</p>

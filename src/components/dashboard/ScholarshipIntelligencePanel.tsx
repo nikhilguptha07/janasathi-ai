@@ -249,59 +249,153 @@ export function ScholarshipIntelligencePanel({
             </div>
           )}
 
-          {/* Priority Deterministic Next Actions */}
-          {personalizedMatches.priority_next_actions.length > 0 && (
-            <div className="rounded-2xl border border-[#0B1528]/12 bg-[#0B1528] p-5 text-[#F8FAFC]">
-              <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#34D399]">
-                {ih.priorityActionsTitle}
-              </p>
-              <div className="mt-3 grid gap-3 md:grid-cols-3">
-                {personalizedMatches.priority_next_actions.slice(0, 3).map((act) => (
-                  <div
-                    key={act.action_id}
-                    className="flex flex-col justify-between gap-2.5 rounded-xl border border-[#F8FAFC]/15 bg-[#F8FAFC]/[0.05] p-3.5"
+          {/* Priority Deterministic Next Actions — Asymmetric Command Centre Spotlight */}
+          {personalizedMatches.priority_next_actions.length > 0 && (() => {
+            const leadAction = personalizedMatches.priority_next_actions[0]
+            const secondaryActions = personalizedMatches.priority_next_actions.slice(1, 3)
+            const renderActionCta = (act: (typeof personalizedMatches.priority_next_actions)[number]) => {
+              if (act.external_url) {
+                return (
+                  <a
+                    href={act.external_url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#34D399] hover:underline"
                   >
+                    <span>{t.schemesPage.officialPortal}</span>
+                    <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+                  </a>
+                )
+              }
+              if (act.target_route?.includes('#matching-profile')) {
+                return (
+                  <button
+                    type="button"
+                    onClick={onRequestProfileEdit}
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#34D399] hover:underline cursor-pointer"
+                  >
+                    <span>{ih.missingProfileAction}</span>
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                )
+              }
+              if (act.target_route) {
+                return (
+                  <Link
+                    to={act.target_route}
+                    className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#34D399] hover:underline"
+                  >
+                    <span>Open tool</span>
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </Link>
+                )
+              }
+              return null
+            }
+
+            return (
+              <div className="rounded-2xl border border-[#0B1528]/14 bg-[#0B1528] p-5 text-[#F8FAFC] sm:p-6">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-[11px] font-bold uppercase tracking-[0.14em] text-[#34D399]">
+                    {ih.priorityActionsTitle}
+                  </p>
+                  <span className="text-[11px] font-medium text-[#F8FAFC]/65 tabular-nums">
+                    Top {personalizedMatches.priority_next_actions.slice(0, 3).length} deterministic steps
+                  </span>
+                </div>
+
+                <div className="mt-4 grid gap-4 lg:grid-cols-12">
+                  {/* Lead Spotlight Action */}
+                  <div className="flex flex-col justify-between gap-4 rounded-xl border border-[#047857]/60 bg-[#047857]/15 p-5 lg:col-span-7">
                     <div>
-                      <p className="text-xs font-bold leading-snug text-[#F8FAFC]">{tr(act.title)}</p>
-                      <p className="mt-1 text-[11px] leading-relaxed text-[#F8FAFC]/75">
-                        {tr(act.description)}
+                      <span className="inline-flex items-center rounded-full bg-[#047857] px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-[#F8FAFC]">
+                        01 · Priority Next Action
+                      </span>
+                      <h3 className="mt-3 font-display text-base font-bold leading-snug text-[#F8FAFC] sm:text-lg">
+                        {tr(leadAction.title)}
+                      </h3>
+                      <p className="mt-2 text-xs leading-relaxed text-[#F8FAFC]/82">
+                        {tr(leadAction.description)}
                       </p>
                     </div>
-                    <div>
-                      {act.external_url ? (
-                        <a
-                          href={act.external_url}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#34D399] hover:underline"
-                        >
-                          <span>{t.schemesPage.officialPortal}</span>
-                          <ExternalLink className="h-3 w-3" aria-hidden="true" />
-                        </a>
-                      ) : act.target_route?.includes('#matching-profile') ? (
-                        <button
-                          type="button"
-                          onClick={onRequestProfileEdit}
-                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#34D399] hover:underline cursor-pointer"
-                        >
-                          <span>{ih.missingProfileAction}</span>
-                          <ArrowRight className="h-3 w-3" aria-hidden="true" />
-                        </button>
-                      ) : act.target_route ? (
-                        <Link
-                          to={act.target_route}
-                          className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#34D399] hover:underline"
-                        >
-                          <span>Open tool</span>
-                          <ArrowRight className="h-3 w-3" aria-hidden="true" />
-                        </Link>
-                      ) : null}
-                    </div>
+                    <div className="border-t border-[#F8FAFC]/12 pt-3">{renderActionCta(leadAction)}</div>
                   </div>
-                ))}
+
+                  {/* Secondary Queue */}
+                  {secondaryActions.length > 0 && (
+                    <div className="flex flex-col gap-3 lg:col-span-5">
+                      {secondaryActions.map((act, qIdx) => (
+                        <div
+                          key={act.action_id}
+                          className="flex flex-1 flex-col justify-between gap-2 rounded-xl border border-[#F8FAFC]/15 bg-[#F8FAFC]/[0.05] p-3.5"
+                        >
+                          <div>
+                            <p className="text-[10px] font-bold uppercase tracking-wider text-[#F8FAFC]/55">
+                              0{qIdx + 2} · Queued
+                            </p>
+                            <p className="mt-1 text-xs font-bold leading-snug text-[#F8FAFC]">
+                              {tr(act.title)}
+                            </p>
+                            <p className="mt-1 line-clamp-2 text-[11px] leading-relaxed text-[#F8FAFC]/72">
+                              {tr(act.description)}
+                            </p>
+                          </div>
+                          <div>{renderActionCta(act)}</div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </div>
-            </div>
-          )}
+            )
+          })()}
+
+          {/* Proportional Eligibility Distribution Bar (Real Counts) */}
+          {personalizedMatches.total_evaluated > 0 && (() => {
+            const total = personalizedMatches.total_evaluated
+            const elPct = (personalizedMatches.potentially_eligible_count / total) * 100
+            const infoPct = (personalizedMatches.needs_more_info_count / total) * 100
+            const unmetPct = (personalizedMatches.not_eligible_count / total) * 100
+            return (
+              <div
+                role="region"
+                aria-label="Evaluated eligibility distribution"
+                className="rounded-xl border border-[#0B1528]/12 bg-[#F8FAFC] px-4 py-3"
+              >
+                <div className="mb-2 flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold text-[#0B1528]/80">
+                  <span>Eligibility Distribution across {total} Evaluated Schemes</span>
+                  <span className="tabular-nums text-[#0B1528]">
+                    {personalizedMatches.potentially_eligible_count} eligible ·{' '}
+                    {personalizedMatches.needs_more_info_count} info needed ·{' '}
+                    {personalizedMatches.not_eligible_count} criteria unmet
+                  </span>
+                </div>
+                <div className="flex h-2.5 w-full overflow-hidden rounded-full bg-[#0B1528]/10">
+                  {elPct > 0 && (
+                    <div
+                      className="h-full bg-[#047857] transition-all duration-300"
+                      style={{ width: `${elPct}%` }}
+                      title={`${personalizedMatches.potentially_eligible_count} Potentially Eligible`}
+                    />
+                  )}
+                  {infoPct > 0 && (
+                    <div
+                      className="h-full bg-[#0B1528]/35 transition-all duration-300"
+                      style={{ width: `${infoPct}%` }}
+                      title={`${personalizedMatches.needs_more_info_count} Additional Info Required`}
+                    />
+                  )}
+                  {unmetPct > 0 && (
+                    <div
+                      className="h-full bg-[#0B1528] transition-all duration-300"
+                      style={{ width: `${unmetPct}%` }}
+                      title={`${personalizedMatches.not_eligible_count} Mandatory Conditions Not Met`}
+                    />
+                  )}
+                </div>
+              </div>
+            )
+          })()}
 
           {/* 3-Group Classification Tabs + All Evaluated */}
           <div className="flex flex-wrap items-center justify-between gap-3">

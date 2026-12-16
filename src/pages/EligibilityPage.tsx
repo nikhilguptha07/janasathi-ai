@@ -976,8 +976,8 @@ export function EligibilityPage() {
                 </h2>
                 <p className="text-sm leading-relaxed text-[#0B1528]/80">
                   Complete the guided steps on the left (leaving unknown fields blank or Skipped) and
-                  run <strong>Evaluate Eligibility</strong>. Every statutory condition across all nine
-                  verified scholarships is inspected independently against Supabase PostgreSQL records.
+                  run <strong>Evaluate Eligibility</strong>. Every statutory condition across every
+                  verified scholarship is inspected independently against Supabase PostgreSQL records.
                 </p>
                 <div className="grid grid-cols-1 gap-3 border-t border-[#0B1528]/15 pt-4 sm:grid-cols-3">
                   <div className="rounded-xl border border-[#047857]/35 bg-[#047857]/[0.04] p-3.5 text-xs">
@@ -1107,32 +1107,71 @@ export function EligibilityPage() {
                 {/* Signature Interaction II — Explainable Eligibility Graph */}
                 {focusedGraphScheme && (
                   <div className="space-y-3">
-                    {filteredResults.length > 1 && (
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="text-xs font-semibold text-[#0B1528]/65">
-                          Inspect decision graph:
-                        </span>
-                        <div className="flex flex-wrap gap-1.5">
-                          {filteredResults.map((sch) => {
-                            const active = focusedGraphScheme.slug === sch.slug
-                            return (
-                              <button
-                                key={sch.slug}
-                                type="button"
-                                onClick={() => setSelectedGraphSlug(sch.slug)}
-                                className={`rounded-lg border px-2.5 py-1 text-xs font-semibold transition-colors cursor-pointer ${
-                                  active
-                                    ? 'border-[#047857] bg-[#047857] text-[#F8FAFC]'
-                                    : 'border-[#0B1528]/15 bg-[#F8FAFC] text-[#0B1528] hover:border-[#047857]'
-                                }`}
-                              >
-                                {tr(sch.title)}
-                              </button>
-                            )
-                          })}
+                    {filteredResults.length > 1 && (() => {
+                      const curIdx = Math.max(
+                        0,
+                        filteredResults.findIndex((s) => s.slug === focusedGraphScheme.slug),
+                      )
+                      return (
+                        <div className="flex flex-col gap-2 rounded-xl border border-[#0B1528]/12 bg-[#F8FAFC] p-3 sm:flex-row sm:items-center sm:justify-between">
+                          <div className="flex min-w-0 flex-1 items-center gap-2">
+                            <label
+                              htmlFor="graph-scheme-selector"
+                              className="shrink-0 text-xs font-semibold text-[#0B1528]/75"
+                            >
+                              Inspect decision graph:
+                            </label>
+                            <select
+                              id="graph-scheme-selector"
+                              value={focusedGraphScheme.slug}
+                              onChange={(e) => setSelectedGraphSlug(e.target.value)}
+                              className="h-9 min-w-0 flex-1 rounded-lg border border-[#0B1528]/18 bg-[#F8FAFC] px-2.5 text-xs font-semibold text-[#0B1528] focus:border-[#047857] focus:outline-none cursor-pointer"
+                            >
+                              {filteredResults.map((sch) => {
+                                const tag =
+                                  sch.verdict === 'potentially_eligible'
+                                    ? 'Eligible'
+                                    : sch.verdict === 'needs_more_info'
+                                      ? 'Needs Info'
+                                      : 'Unmet'
+                                return (
+                                  <option key={sch.slug} value={sch.slug}>
+                                    [{tag}] {tr(sch.title)}
+                                  </option>
+                                )
+                              })}
+                            </select>
+                          </div>
+                          <div className="flex shrink-0 items-center gap-1.5">
+                            <span className="px-1.5 text-[11px] font-semibold text-[#0B1528]/60 tabular-nums">
+                              {curIdx + 1} / {filteredResults.length}
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setSelectedGraphSlug(
+                                  filteredResults[(curIdx - 1 + filteredResults.length) % filteredResults.length].slug,
+                                )
+                              }
+                              className="rounded-lg border border-[#0B1528]/15 px-2.5 py-1 text-xs font-semibold text-[#0B1528] hover:border-[#047857] hover:text-[#047857] cursor-pointer"
+                            >
+                              Prev
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setSelectedGraphSlug(
+                                  filteredResults[(curIdx + 1) % filteredResults.length].slug,
+                                )
+                              }
+                              className="rounded-lg border border-[#0B1528]/15 px-2.5 py-1 text-xs font-semibold text-[#0B1528] hover:border-[#047857] hover:text-[#047857] cursor-pointer"
+                            >
+                              Next
+                            </button>
+                          </div>
                         </div>
-                      </div>
-                    )}
+                      )
+                    })()}
                     <ExplainableEligibilityGraph
                       key={focusedGraphScheme.slug}
                       scheme={focusedGraphScheme}

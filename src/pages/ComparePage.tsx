@@ -59,6 +59,17 @@ function verdictPill(
   return { tone: 'error' as const, label: labels.notEligible, Icon: XCircle }
 }
 
+function getCompareAidKind(slug: string, benefits: string): { label: string; isLoan: boolean } {
+  const combined = `${slug} ${benefits}`.toLowerCase()
+  if (combined.includes('vidyalaxmi') || combined.includes('loan') || combined.includes('subvention')) {
+    return { label: 'Education Loan & Interest Subvention', isLoan: true }
+  }
+  if (slug.includes('-rtf') || combined.includes('tuition fee reimbursement')) {
+    return { label: 'Fee Reimbursement', isLoan: false }
+  }
+  return { label: 'Direct Grant / Stipend', isLoan: false }
+}
+
 export function ComparePage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const { language, t } = useLanguage()
@@ -105,17 +116,20 @@ export function ComparePage() {
   }, [])
 
   const slugsKey = activeSlugs.join(',')
+  const eligibilityKey = JSON.stringify(eligibilityInput)
   const loading = activeSlugs.length > 0 && fetchedKey !== slugsKey
 
   useEffect(() => {
-    if (activeSlugs.length === 0) {
+    if (!slugsKey) {
       return
     }
     const controller = new AbortController()
+    const parsedSlugs = slugsKey.split(',').filter(Boolean)
+    const parsedProfile = JSON.parse(eligibilityKey) as typeof eligibilityInput
     void compareScholarshipsApi(
       {
-        scheme_slugs: activeSlugs,
-        profile: eligibilityInput,
+        scheme_slugs: parsedSlugs,
+        profile: parsedProfile,
         use_saved_profile: isAuthenticated,
       },
       isAuthenticated && accessToken ? accessToken : null,
@@ -132,7 +146,7 @@ export function ComparePage() {
       setFetchedKey(slugsKey)
     })
     return () => controller.abort()
-  }, [slugsKey, activeSlugs, eligibilityInput, isAuthenticated, accessToken])
+  }, [slugsKey, eligibilityKey, isAuthenticated, accessToken])
 
   useEffect(() => {
     if (language === 'en' || !compareData?.schemes?.length) return
@@ -370,17 +384,17 @@ export function ComparePage() {
             )}
 
             {/* Desktop Side-by-Side Comparison Matrix */}
-            <div className="hidden overflow-x-auto rounded-2xl border border-[#0B1528]/14 bg-[#F8FAFC] shadow-xs md:block">
+            <div className="hidden overflow-x-clip rounded-2xl border border-[#0B1528]/14 bg-[#F8FAFC] shadow-xs md:block">
               <table className="w-full table-fixed border-collapse text-left text-xs">
-                <thead>
+                <thead className="sticky top-0 z-20 shadow-xs">
                   <tr className="border-b border-[#0B1528]/12 bg-[#0B1528] text-[#F8FAFC]">
-                    <th scope="col" className="w-48 p-4 text-[11px] font-bold uppercase tracking-wider text-[#34D399]">
+                    <th scope="col" className="w-48 bg-[#0B1528] p-4 text-[11px] font-bold uppercase tracking-wider text-[#34D399]">
                       Comparison Dimension
                     </th>
                     {comparedSchemes.map((sch) => {
                       const saved = savedSchemeSlugs.includes(sch.slug)
                       return (
-                        <th key={sch.slug} scope="col" className="border-l border-[#F8FAFC]/12 p-4 align-top">
+                        <th key={sch.slug} scope="col" className="border-l border-[#F8FAFC]/12 bg-[#0B1528] p-4 align-top">
                           <div className="flex items-start justify-between gap-2">
                             <div>
                               <span className="text-[10px] font-semibold uppercase tracking-wider text-[#34D399]">
@@ -447,11 +461,25 @@ export function ComparePage() {
                     <th scope="row" className="bg-[#0B1528]/[0.025] p-4 font-bold text-[#0B1528] align-top">
                       {ih.dimBenefits}
                     </th>
-                    {comparedSchemes.map((sch) => (
-                      <td key={sch.slug} className="border-l border-[#0B1528]/10 p-4 align-top font-semibold text-[#047857]">
-                        {tr(sch.benefits_summary)}
-                      </td>
-                    ))}
+                    {comparedSchemes.map((sch) => {
+                      const aid = getCompareAidKind(sch.slug, sch.benefits_summary)
+                      return (
+                        <td key={sch.slug} className="border-l border-[#0B1528]/10 p-4 align-top space-y-2">
+                          <span
+                            className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider ${
+                              aid.isLoan
+                                ? 'border-[#0B1528]/25 bg-[#0B1528]/[0.06] text-[#0B1528]'
+                                : 'border-[#047857]/30 bg-[#047857]/[0.08] text-[#047857]'
+                            }`}
+                          >
+                            {aid.label}
+                          </span>
+                          <p className={`font-semibold ${aid.isLoan ? 'text-[#0B1528]' : 'text-[#047857]'}`}>
+                            {tr(sch.benefits_summary)}
+                          </p>
+                        </td>
+                      )
+                    })}
                   </tr>
 
                   {/* 3. Applicable Region & Ministry */}
