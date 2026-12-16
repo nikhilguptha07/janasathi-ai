@@ -91,6 +91,7 @@ export interface CitizenProfile {
   district: string
   age_band: string
   occupation: string
+  matching_profile?: EligibilityEvaluatePayload
   updated_at?: string | null
 }
 
@@ -101,6 +102,7 @@ export interface CitizenProfileUpdatePayload {
   district: string
   age_band: string
   occupation: string
+  matching_profile?: EligibilityEvaluatePayload
 }
 
 export interface SavedSchemeRecord {
@@ -468,4 +470,110 @@ export interface EmailOtpVerifyResponse {
   verified: boolean
   session_expires_at: string
   message: string
+}
+
+export type ActionCategory =
+  | 'complete_profile'
+  | 'prepare_documents'
+  | 'review_unmet'
+  | 'verify_and_apply'
+  | 'track_submission'
+
+export interface PersonalizedActionItem {
+  action_id: string
+  scheme_slug: string | null
+  scheme_title: string | null
+  action_type: ActionCategory
+  title: string
+  description: string
+  target_route: string | null
+  external_url: string | null
+  missing_fields: string[]
+}
+
+export interface MissingProfileFieldSummary {
+  field_key: string
+  label: string
+  schemes_requiring_count: number
+  potentially_unlockable_count: number
+  sample_scheme_titles: string[]
+}
+
+export interface SchemePreparationReadiness {
+  status: ApplicationProgressStatus
+  total_documents: number
+  mandatory_documents: number
+  completed_documents: number
+  readiness_percent: number
+  is_bookmarked: boolean
+}
+
+export interface PersonalizedSchemeMatch extends SchemeEvaluationResult {
+  total_rules_count: number
+  profile_coverage_percent: number
+  satisfied_rule_labels: string[]
+  unmet_rule_labels: string[]
+  missing_rule_keys: string[]
+  missing_rule_labels: string[]
+  region_label: string
+  academic_requirement_summary: string
+  income_limit_summary: string
+  deadline_verified: boolean
+  preparation: SchemePreparationReadiness
+  next_action: PersonalizedActionItem
+}
+
+export interface PersonalizedMatchRequest {
+  profile?: EligibilityEvaluatePayload
+  use_saved_profile?: boolean
+  scheme_slugs?: string[]
+}
+
+export interface PersonalizedMatchResponse {
+  disclaimer: string
+  coverage_explanation: string
+  supabase_configured: boolean
+  source_mode: 'saved_profile_merged' | 'request_only'
+  evaluated_at: string
+  effective_profile: EligibilityEvaluatePayload
+  total_evaluated: number
+  potentially_eligible_count: number
+  needs_more_info_count: number
+  not_eligible_count: number
+  potentially_eligible: PersonalizedSchemeMatch[]
+  needs_more_info: PersonalizedSchemeMatch[]
+  not_eligible: PersonalizedSchemeMatch[]
+  results: PersonalizedSchemeMatch[]
+  missing_profile_fields: MissingProfileFieldSummary[]
+  priority_next_actions: PersonalizedActionItem[]
+}
+
+export interface ComparisonDifferenceItem {
+  dimension: string
+  title: string
+  detail: string
+  tone: 'neutral' | 'emerald' | 'warning'
+}
+
+export interface ComparedSchemeItem extends PersonalizedSchemeMatch {
+  mandatory_documents_list: RequiredDocumentRecord[]
+  conditional_documents_list: RequiredDocumentRecord[]
+  academic_rules: EvaluatedRuleResult[]
+  income_rules: EvaluatedRuleResult[]
+  other_rules: EvaluatedRuleResult[]
+}
+
+export interface ScholarshipCompareRequest {
+  scheme_slugs: string[]
+  profile?: EligibilityEvaluatePayload
+  use_saved_profile?: boolean
+}
+
+export interface ScholarshipCompareResponse {
+  disclaimer: string
+  supabase_configured: boolean
+  compared_count: number
+  effective_profile: EligibilityEvaluatePayload
+  schemes: ComparedSchemeItem[]
+  differences: ComparisonDifferenceItem[]
 }

@@ -9,6 +9,7 @@ import {
   Bookmark,
   BookmarkCheck,
   CheckCircle2,
+  Columns3,
   HelpCircle,
   RotateCcw,
   SlidersHorizontal,
@@ -21,6 +22,11 @@ import { MagneticButton } from '../components/ui/MagneticButton'
 import { PhaseNotice } from '../components/ui/PhaseNotice'
 import { StatusBadge } from '../components/ui/StatusBadge'
 import { useLanguage, useMotionPreference, useSession } from '../context/contextStore'
+import {
+  CATEGORY_OPTIONS,
+  EDUCATION_OPTIONS,
+  STATES_OPTIONS,
+} from '../data/eligibilityOptions'
 import { evaluateEligibility } from '../services/apiClient'
 import { translateWithCache } from '../services/translationCache'
 import type {
@@ -29,54 +35,6 @@ import type {
   RuleEvaluationStatus,
   SchemeVerdict,
 } from '../types'
-
-const STATES_OPTIONS = [
-  'Andhra Pradesh',
-  'Telangana',
-  'Tamil Nadu',
-  'Karnataka',
-  'Kerala',
-  'Maharashtra',
-  'Odisha',
-  'Uttar Pradesh',
-  'Bihar',
-  'West Bengal',
-  'Rajasthan',
-  'Gujarat',
-  'Delhi',
-  'Other Indian State / UT',
-] as const
-
-const EDUCATION_OPTIONS = [
-  { value: 'class_9', label: 'Class IX (Regular School)' },
-  { value: 'school_9_12', label: 'Classes X–XII (Regular School)' },
-  { value: 'class_11_12', label: 'Class XI / XII (Intermediate)' },
-  { value: 'iti', label: 'ITI Course' },
-  { value: 'diploma_year1', label: 'Polytechnic / Technical Diploma (1st Year)' },
-  { value: 'diploma_lateral', label: 'Technical Diploma (2nd Year Lateral)' },
-  { value: 'ug_technical_year1', label: 'Technical / Engineering Degree (1st Year)' },
-  { value: 'ug_technical_lateral', label: 'Technical Degree (2nd Year Lateral)' },
-  { value: 'ug_year1', label: 'General UG Degree (1st Year)' },
-  { value: 'ug_final', label: 'UG Degree (Final Year)' },
-  { value: 'ug', label: 'UG Degree (Continuing Year)' },
-  { value: 'graduate', label: 'Graduate (Bachelor Completed)' },
-  { value: 'pg', label: 'Postgraduate Degree' },
-  { value: 'phd', label: 'Ph.D. / Doctoral Program' },
-] as const
-
-const CATEGORY_OPTIONS = [
-  'General',
-  'SC',
-  'ST',
-  'BC',
-  'OBC',
-  'EBC',
-  'Kapu',
-  'Minority',
-  'DNT',
-  'Brahmin',
-  'PwD',
-] as const
 
 const WIZARD_STEPS = [
   { id: 0, code: '01', label: 'Identity & Region' },
@@ -177,11 +135,16 @@ export function EligibilityPage() {
   const { language, t } = useLanguage()
   const { prefersReducedMotion } = useMotionPreference()
   const {
+    isAuthenticated,
     profile,
     eligibilityInput,
     latestEvaluation,
     savedSchemeSlugs,
+    comparedSchemeSlugs,
     toggleSavedScheme,
+    toggleCompareScheme,
+    saveProfile,
+    runPersonalizedMatching,
     setEligibilityEvaluation,
   } = useSession()
   const [translatedMap, setTranslatedMap] = useState<Record<string, string>>({})
@@ -411,6 +374,22 @@ export function EligibilityPage() {
 
     setResponse(res.data)
     setEligibilityEvaluation(payload, res.data)
+    if (isAuthenticated && profile) {
+      const { scheme_slugs: _omitSlugs, ...matchingSlice } = payload
+      void saveProfile({
+        full_name: profile.full_name || 'Citizen',
+        preferred_language: profile.preferred_language || language,
+        state_or_ut: payload.state_or_ut ?? profile.state_or_ut ?? '',
+        district: profile.district ?? '',
+        age_band: payload.age != null ? String(payload.age) : profile.age_band ?? '',
+        occupation:
+          EDUCATION_OPTIONS.find((opt) => opt.value === payload.education_level)?.label ||
+          profile.occupation ||
+          '',
+        matching_profile: matchingSlice,
+      })
+    }
+    void runPersonalizedMatching(payload)
     setSelectedGraphSlug('')
     setWizardCollapsed(false)
   }
@@ -1178,18 +1157,38 @@ export function EligibilityPage() {
                             </p>
                           </div>
 
-                          <button
-                            type="button"
-                            onClick={() => void toggleSavedScheme(scheme.slug, scheme.scheme_id)}
-                            aria-label={isSaved ? 'Remove bookmark' : 'Bookmark scheme'}
-                            className="rounded-full border border-[#0B1528]/35 p-2 text-[#047857] hover:border-[#0B1528] cursor-pointer"
-                          >
-                            {isSaved ? (
-                              <BookmarkCheck className="h-4 w-4 text-[#047857]" />
-                            ) : (
-                              <Bookmark className="h-4 w-4" />
-                            )}
-                          </button>
+                          <div className="flex items-center gap-2">
+                            <button
+                              type="button"
+                              aria-pressed={comparedSchemeSlugs.includes(scheme.slug)}
+                              onClick={() => toggleCompareScheme(scheme.slug)}
+                              className={`inline-flex h-8 items-center gap-1 rounded-full border px-3 text-xs font-semibold transition-colors cursor-pointer ${
+                                comparedSchemeSlugs.includes(scheme.slug)
+                                  ? 'border-[#0B1528] bg-[#0B1528] text-[#F8FAFC]'
+                                  : 'border-[#0B1528]/20 bg-[#F8FAFC] text-[#0B1528] hover:border-[#047857]'
+                              }`}
+                            >
+                              <Columns3 className="h-3.5 w-3.5" aria-hidden="true" />
+                              <span>
+                                {comparedSchemeSlugs.includes(scheme.slug)
+                                  ? t.intelligenceHub.inCompareBtn
+                                  : t.intelligenceHub.addToCompareBtn}
+                              </span>
+                            </button>
+
+                            <button
+                              type="button"
+                              onClick={() => void toggleSavedScheme(scheme.slug, scheme.scheme_id)}
+                              aria-label={isSaved ? 'Remove bookmark' : 'Bookmark scheme'}
+                              className="rounded-full border border-[#0B1528]/35 p-2 text-[#047857] hover:border-[#0B1528] cursor-pointer"
+                            >
+                              {isSaved ? (
+                                <BookmarkCheck className="h-4 w-4 text-[#047857]" />
+                              ) : (
+                                <Bookmark className="h-4 w-4" />
+                              )}
+                            </button>
+                          </div>
                         </div>
 
                         {/* Individual Criteria Evaluation (Expandable Breakdown) */}

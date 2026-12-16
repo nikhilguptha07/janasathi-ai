@@ -18,7 +18,11 @@ import type {
   EmailOtpStatusResponse,
   EmailOtpVerifyResponse,
   OfficialSourceRecord,
+  PersonalizedMatchRequest,
+  PersonalizedMatchResponse,
   SavedSchemeRecord,
+  ScholarshipCompareRequest,
+  ScholarshipCompareResponse,
   SchemeListApiResponse,
   SchemeReadinessResult,
   SupportedLanguage,
@@ -367,5 +371,31 @@ export function updateOtpPreference(accessToken: string, enabled: boolean) {
     method: 'PUT',
     accessToken,
     body: { enabled },
+  })
+}
+
+export function fetchPersonalizedMatches(
+  payload: PersonalizedMatchRequest,
+  accessToken?: string | null,
+  signal?: AbortSignal,
+) {
+  return requestFastApi<PersonalizedMatchResponse>('/intelligence/match', {
+    method: 'POST',
+    body: payload,
+    accessToken: accessToken || undefined,
+    signal,
+  })
+}
+
+export function compareScholarshipsApi(
+  payload: ScholarshipCompareRequest,
+  accessToken?: string | null,
+  signal?: AbortSignal,
+) {
+  return requestFastApi<ScholarshipCompareResponse>('/intelligence/compare', {
+    method: 'POST',
+    body: payload,
+    accessToken: accessToken || undefined,
+    signal,
   })
 }

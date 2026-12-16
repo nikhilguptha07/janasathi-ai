@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
 import {
+  Columns3,
   Compass,
   ExternalLink,
   FileCheck2,
@@ -16,6 +17,7 @@ import {
   X,
 } from 'lucide-react'
 import { IrisLogo } from '../brand/IrisLogo'
+import { CompareDock } from '../schemes/CompareDock'
 import { useLanguage, useMotionPreference, useSession } from '../../context/contextStore'
 import { prefetchRouteChunk } from '../../utils/routePrefetch'
 import type { SupportedLanguage } from '../../types'
@@ -29,7 +31,7 @@ const LANGUAGE_TABS: readonly { code: SupportedLanguage; short: string; label: s
 export function WorkspaceLayout() {
   const { language, setLanguage, t } = useLanguage()
   const { prefersReducedMotion } = useMotionPreference()
-  const { isAuthenticated, citizenName, citizenEmail, signOut } = useSession()
+  const { isAuthenticated, citizenName, citizenEmail, comparedSchemeSlugs, signOut } = useSession()
   const location = useLocation()
   const navigate = useNavigate()
   const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false)
@@ -37,12 +39,19 @@ export function WorkspaceLayout() {
   const isDedicatedChatRoute = location.pathname === '/assistant'
 
   const primaryLinks = [
-    { to: '/dashboard', label: t.nav.dashboard, icon: LayoutDashboard, morphId: undefined },
-    { to: '/schemes', label: t.nav.schemes, icon: Compass, morphId: 'nav-item-schemes' },
-    { to: '/eligibility', label: t.nav.eligibility, icon: Scale, morphId: 'nav-item-eligibility' },
-    { to: '/documents', label: t.nav.documents, icon: FileCheck2, morphId: 'nav-item-documents' },
-    { to: '/assistant', label: t.nav.assistant, icon: Sparkles, morphId: 'nav-item-assistant' },
-    { to: '/journey', label: t.nav.journey, icon: MapIcon, morphId: 'nav-item-journey' },
+    { to: '/dashboard', label: t.nav.dashboard, icon: LayoutDashboard, morphId: undefined, badge: undefined as string | undefined },
+    { to: '/schemes', label: t.nav.schemes, icon: Compass, morphId: 'nav-item-schemes', badge: undefined as string | undefined },
+    { to: '/eligibility', label: t.nav.eligibility, icon: Scale, morphId: 'nav-item-eligibility', badge: undefined as string | undefined },
+    {
+      to: '/compare',
+      label: t.nav.compare,
+      icon: Columns3,
+      morphId: undefined,
+      badge: comparedSchemeSlugs.length > 0 ? `${comparedSchemeSlugs.length}/3` : undefined,
+    },
+    { to: '/documents', label: t.nav.documents, icon: FileCheck2, morphId: 'nav-item-documents', badge: undefined as string | undefined },
+    { to: '/assistant', label: t.nav.assistant, icon: Sparkles, morphId: 'nav-item-assistant', badge: undefined as string | undefined },
+    { to: '/journey', label: t.nav.journey, icon: MapIcon, morphId: 'nav-item-journey', badge: undefined as string | undefined },
   ]
 
   useEffect(() => {
@@ -118,7 +127,12 @@ export function WorkspaceLayout() {
                           />
                         )}
                         <Icon className="relative z-10 h-[17px] w-[17px] shrink-0" aria-hidden="true" />
-                        <span className="relative z-10 truncate">{item.label}</span>
+                        <span className="relative z-10 flex-1 truncate">{item.label}</span>
+                        {item.badge && (
+                          <span className="relative z-10 rounded-full bg-[#F8FAFC]/15 px-2 py-0.5 text-[10px] font-bold text-[#F8FAFC] tabular-nums">
+                            {item.badge}
+                          </span>
+                        )}
                       </>
                     )}
                   </NavLink>
@@ -310,7 +324,12 @@ export function WorkspaceLayout() {
 
       {/* Main Porcelain Content Workspace */}
       <div className="flex min-w-0 flex-1 flex-col bg-[#F8FAFC]">
-        <main id="main-content" className="flex-1">
+        <main
+          id="main-content"
+          className={`flex-1 ${
+            comparedSchemeSlugs.length > 0 && location.pathname !== '/compare' ? 'pb-24' : ''
+          }`}
+        >
           <motion.div
             key={location.pathname}
             initial={prefersReducedMotion ? false : { opacity: 0.6 }}
@@ -320,6 +339,7 @@ export function WorkspaceLayout() {
           >
             <Outlet />
           </motion.div>
+          <CompareDock />
         </main>
 
         {!isDedicatedChatRoute && (

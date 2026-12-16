@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
 import { motion } from 'motion/react'
 import {
@@ -12,20 +12,29 @@ import {
   ExternalLink,
   HelpCircle,
   RefreshCw,
+  SlidersHorizontal,
   UserCheck,
   XCircle,
 } from 'lucide-react'
 import { DashboardCopilotPanel } from '../components/dashboard/DashboardCopilotPanel'
+import { ScholarshipIntelligencePanel } from '../components/dashboard/ScholarshipIntelligencePanel'
+import {
+  CATEGORY_OPTIONS,
+  EDUCATION_OPTIONS,
+  GENDER_OPTIONS,
+  STATES_OPTIONS,
+} from '../data/eligibilityOptions'
 import { EditorialCard } from '../components/ui/EditorialCard'
 import { MagneticButton } from '../components/ui/MagneticButton'
 import { PhaseNotice } from '../components/ui/PhaseNotice'
 import { StatusBadge } from '../components/ui/StatusBadge'
 import { useLanguage, useMotionPreference, useSession } from '../context/contextStore'
-import { evaluateEligibility, fetchVerifiedSchemeDetail } from '../services/apiClient'
+import { fetchVerifiedSchemeDetail } from '../services/apiClient'
 import type {
   ApplicationProgressStatus,
   CitizenProfile,
-  EligibilityEvaluateResponse,
+  CitizenProfileUpdatePayload,
+  EligibilityEvaluatePayload,
   SupportedLanguage,
   VerifiedSchemeDetail,
 } from '../types'
@@ -47,30 +56,99 @@ function formatVerifiedDeadline(raw?: string | null): { text: string; isConfirme
   return { text: raw, isConfirmed: true }
 }
 
+function parseOptNum(raw: string): number | null {
+  const trimmed = raw.trim()
+  if (!trimmed) return null
+  const val = Number(trimmed)
+  return Number.isFinite(val) ? val : null
+}
+
+function parseBoolSelect(raw: string): boolean | null {
+  if (raw === 'yes') return true
+  if (raw === 'no') return false
+  return null
+}
+
+function boolToSelect(val?: boolean | null): string {
+  if (val === true) return 'yes'
+  if (val === false) return 'no'
+  return ''
+}
+
 function CitizenProfilePanel({
   initialProfile,
+  initialMatching,
   fallbackName,
   fallbackLang,
   onSave,
 }: {
   initialProfile: CitizenProfile | null
+  initialMatching: EligibilityEvaluatePayload
   fallbackName: string
   fallbackLang: SupportedLanguage
-  onSave: (payload: {
-    full_name: string
-    preferred_language: SupportedLanguage
-    state_or_ut: string
-    district: string
-    age_band: string
-    occupation: string
-  }) => Promise<{ ok: boolean; error?: string }>
+  onSave: (payload: CitizenProfileUpdatePayload) => Promise<{ ok: boolean; error?: string }>
 }) {
   const { setLanguage } = useLanguage()
   const [fullName, setFullName] = useState(initialProfile?.full_name ?? fallbackName ?? '')
-  const [stateOrUt, setStateOrUt] = useState(initialProfile?.state_or_ut ?? '')
+  const [stateOrUt, setStateOrUt] = useState(
+    initialMatching.state_or_ut ?? initialProfile?.state_or_ut ?? '',
+  )
   const [district, setDistrict] = useState(initialProfile?.district ?? '')
-  const [ageBand, setAgeBand] = useState(initialProfile?.age_band ?? '')
-  const [occupation, setOccupation] = useState(initialProfile?.occupation ?? '')
+  const [ageStr, setAgeStr] = useState(
+    initialMatching.age != null
+      ? String(initialMatching.age)
+      : initialProfile?.age_band && /^\d{1,3}$/.test(initialProfile.age_band.trim())
+        ? initialProfile.age_band.trim()
+        : '',
+  )
+  const [educationLevel, setEducationLevel] = useState(initialMatching.education_level ?? '')
+  const [applicationType, setApplicationType] = useState<'fresh' | 'renewal' | ''>(
+    initialMatching.application_type ?? '',
+  )
+  const [incomeStr, setIncomeStr] = useState(
+    initialMatching.annual_family_income_inr != null
+      ? String(initialMatching.annual_family_income_inr)
+      : '',
+  )
+  const [socialCategory, setSocialCategory] = useState(initialMatching.social_category ?? '')
+  const [gender, setGender] = useState(initialMatching.gender ?? '')
+  const [disabilityStr, setDisabilityStr] = useState(
+    initialMatching.disability_percent != null ? String(initialMatching.disability_percent) : '',
+  )
+  const [class12PctStr, setClass12PctStr] = useState(
+    initialMatching.class12_percentile != null ? String(initialMatching.class12_percentile) : '',
+  )
+  const [prevExamPctStr, setPrevExamPctStr] = useState(
+    initialMatching.previous_exam_percent != null
+      ? String(initialMatching.previous_exam_percent)
+      : '',
+  )
+  const [attendanceStr, setAttendanceStr] = useState(
+    initialMatching.attendance_percent != null ? String(initialMatching.attendance_percent) : '',
+  )
+  const [noOtherScholarship, setNoOtherScholarship] = useState(
+    boolToSelect(initialMatching.no_other_scholarship),
+  )
+  const [aicteApproved, setAicteApproved] = useState(
+    boolToSelect(initialMatching.aicte_approved_institution),
+  )
+  const [govtSchool, setGovtSchool] = useState(boolToSelect(initialMatching.govt_or_aided_school))
+  const [apConvenerQuota, setApConvenerQuota] = useState(
+    boolToSelect(initialMatching.ap_convener_quota),
+  )
+  const [apLandLimit, setApLandLimit] = useState(boolToSelect(initialMatching.ap_land_within_limit))
+  const [apNoFourWheeler, setApNoFourWheeler] = useState(
+    boolToSelect(initialMatching.ap_no_four_wheeler),
+  )
+  const [apUrbanProp, setApUrbanProp] = useState(
+    boolToSelect(initialMatching.ap_urban_property_within_limit),
+  )
+  const [apNoGovtEmp, setApNoGovtEmp] = useState(
+    boolToSelect(initialMatching.ap_no_govt_employee_or_pensioner),
+  )
+  const [apNoTaxPayee, setApNoTaxPayee] = useState(
+    boolToSelect(initialMatching.ap_no_income_tax_payee),
+  )
   const [prefLang, setPrefLang] = useState<SupportedLanguage>(
     initialProfile?.preferred_language ?? fallbackLang,
   )
@@ -80,30 +158,96 @@ function CitizenProfilePanel({
 
   useEffect(() => {
     setFullName(initialProfile?.full_name || fallbackName || '')
-    setStateOrUt(initialProfile?.state_or_ut || '')
+    setStateOrUt(initialMatching.state_or_ut || initialProfile?.state_or_ut || '')
     setDistrict(initialProfile?.district || '')
-    setAgeBand(initialProfile?.age_band || '')
-    setOccupation(initialProfile?.occupation || '')
+    setAgeStr(
+      initialMatching.age != null
+        ? String(initialMatching.age)
+        : initialProfile?.age_band && /^\d{1,3}$/.test(initialProfile.age_band.trim())
+          ? initialProfile.age_band.trim()
+          : '',
+    )
+    setEducationLevel(initialMatching.education_level || '')
+    setApplicationType(initialMatching.application_type || '')
+    setIncomeStr(
+      initialMatching.annual_family_income_inr != null
+        ? String(initialMatching.annual_family_income_inr)
+        : '',
+    )
+    setSocialCategory(initialMatching.social_category || '')
+    setGender(initialMatching.gender || '')
+    setDisabilityStr(
+      initialMatching.disability_percent != null ? String(initialMatching.disability_percent) : '',
+    )
+    setClass12PctStr(
+      initialMatching.class12_percentile != null ? String(initialMatching.class12_percentile) : '',
+    )
+    setPrevExamPctStr(
+      initialMatching.previous_exam_percent != null
+        ? String(initialMatching.previous_exam_percent)
+        : '',
+    )
+    setAttendanceStr(
+      initialMatching.attendance_percent != null ? String(initialMatching.attendance_percent) : '',
+    )
+    setNoOtherScholarship(boolToSelect(initialMatching.no_other_scholarship))
+    setAicteApproved(boolToSelect(initialMatching.aicte_approved_institution))
+    setGovtSchool(boolToSelect(initialMatching.govt_or_aided_school))
+    setApConvenerQuota(boolToSelect(initialMatching.ap_convener_quota))
+    setApLandLimit(boolToSelect(initialMatching.ap_land_within_limit))
+    setApNoFourWheeler(boolToSelect(initialMatching.ap_no_four_wheeler))
+    setApUrbanProp(boolToSelect(initialMatching.ap_urban_property_within_limit))
+    setApNoGovtEmp(boolToSelect(initialMatching.ap_no_govt_employee_or_pensioner))
+    setApNoTaxPayee(boolToSelect(initialMatching.ap_no_income_tax_payee))
     setPrefLang(initialProfile?.preferred_language || fallbackLang)
-  }, [initialProfile, fallbackName, fallbackLang])
+  }, [initialProfile, initialMatching, fallbackName, fallbackLang])
 
   const handleSaveProfile = async (e: FormEvent) => {
     e.preventDefault()
     setSaving(true)
     setSaveMessage('')
     setIsError(false)
+
+    const educationLabel =
+      EDUCATION_OPTIONS.find((opt) => opt.value === educationLevel)?.label ||
+      initialProfile?.occupation ||
+      ''
+    const matchingPayload: EligibilityEvaluatePayload = {
+      age: parseOptNum(ageStr),
+      state_or_ut: stateOrUt.trim() || null,
+      education_level: educationLevel || null,
+      application_type: applicationType || null,
+      annual_family_income_inr: parseOptNum(incomeStr),
+      social_category: socialCategory || null,
+      gender: gender || null,
+      disability_percent: parseOptNum(disabilityStr),
+      class12_percentile: parseOptNum(class12PctStr),
+      previous_exam_percent: parseOptNum(prevExamPctStr),
+      attendance_percent: parseOptNum(attendanceStr),
+      no_other_scholarship: parseBoolSelect(noOtherScholarship),
+      aicte_approved_institution: parseBoolSelect(aicteApproved),
+      govt_or_aided_school: parseBoolSelect(govtSchool),
+      ap_convener_quota: parseBoolSelect(apConvenerQuota),
+      ap_land_within_limit: parseBoolSelect(apLandLimit),
+      ap_no_four_wheeler: parseBoolSelect(apNoFourWheeler),
+      ap_urban_property_within_limit: parseBoolSelect(apUrbanProp),
+      ap_no_govt_employee_or_pensioner: parseBoolSelect(apNoGovtEmp),
+      ap_no_income_tax_payee: parseBoolSelect(apNoTaxPayee),
+    }
+
     const result = await onSave({
       full_name: fullName.trim() || fallbackName || 'Citizen',
       preferred_language: prefLang,
       state_or_ut: stateOrUt.trim(),
       district: district.trim(),
-      age_band: ageBand.trim(),
-      occupation: occupation.trim(),
+      age_band: ageStr.trim() || initialProfile?.age_band || '',
+      occupation: educationLabel,
+      matching_profile: matchingPayload,
     })
     setSaving(false)
     if (result.ok) {
       setLanguage(prefLang)
-      setSaveMessage('Profile changes saved.')
+      setSaveMessage('Profile saved and scholarship matches refreshed.')
     } else {
       setIsError(true)
       setSaveMessage(result.error || 'Could not update profile.')
@@ -113,95 +257,282 @@ function CitizenProfilePanel({
   return (
     <form
       onSubmit={handleSaveProfile}
-      className="mt-4 grid gap-4 border-t border-[#0B1528]/10 pt-4 sm:grid-cols-2 lg:grid-cols-3"
+      className="mt-4 space-y-5 border-t border-[#0B1528]/10 pt-4"
     >
-      <div>
-        <label htmlFor="dash-full-name" className="block text-xs font-semibold text-[#0B1528]">
-          Full Name
-        </label>
-        <input
-          id="dash-full-name"
-          type="text"
-          value={fullName}
-          onChange={(e) => setFullName(e.target.value)}
-          placeholder="Citizen full name"
-          className={INPUT_CLASS}
-        />
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        <div>
+          <label htmlFor="dash-full-name" className="block text-xs font-semibold text-[#0B1528]">
+            Full Name
+          </label>
+          <input
+            id="dash-full-name"
+            type="text"
+            value={fullName}
+            onChange={(e) => setFullName(e.target.value)}
+            placeholder="Citizen full name"
+            className={INPUT_CLASS}
+          />
+        </div>
+
+        <div>
+          <label htmlFor="dash-pref-lang" className="block text-xs font-semibold text-[#0B1528]">
+            Preferred Language
+          </label>
+          <select
+            id="dash-pref-lang"
+            value={prefLang}
+            onChange={(e) => setPrefLang(e.target.value as SupportedLanguage)}
+            className={INPUT_CLASS}
+          >
+            <option value="en">English</option>
+            <option value="te">Telugu (తెలుగు)</option>
+            <option value="hi">Hindi (हिन्दी)</option>
+          </select>
+        </div>
+
+        <div>
+          <label htmlFor="dash-state" className="block text-xs font-semibold text-[#0B1528]">
+            State / UT Domicile
+          </label>
+          <select
+            id="dash-state"
+            value={stateOrUt}
+            onChange={(e) => setStateOrUt(e.target.value)}
+            className={INPUT_CLASS}
+          >
+            <option value="">Select State / UT</option>
+            {STATES_OPTIONS.map((st) => (
+              <option key={st} value={st}>
+                {st}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <label htmlFor="dash-district" className="block text-xs font-semibold text-[#0B1528]">
+            District
+          </label>
+          <input
+            id="dash-district"
+            type="text"
+            value={district}
+            onChange={(e) => setDistrict(e.target.value)}
+            placeholder="e.g., Guntur"
+            className={INPUT_CLASS}
+          />
+        </div>
+
+        <div>
+          <label htmlFor="dash-age" className="block text-xs font-semibold text-[#0B1528]">
+            Applicant Age (Years)
+          </label>
+          <input
+            id="dash-age"
+            type="number"
+            min={1}
+            max={100}
+            value={ageStr}
+            onChange={(e) => setAgeStr(e.target.value)}
+            placeholder="e.g., 19"
+            className={INPUT_CLASS}
+          />
+        </div>
+
+        <div>
+          <label htmlFor="dash-education" className="block text-xs font-semibold text-[#0B1528]">
+            Current Study Stage
+          </label>
+          <select
+            id="dash-education"
+            value={educationLevel}
+            onChange={(e) => setEducationLevel(e.target.value)}
+            className={INPUT_CLASS}
+          >
+            <option value="">Not specified</option>
+            {EDUCATION_OPTIONS.map((opt) => (
+              <option key={opt.value} value={opt.value}>
+                {opt.label}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <label htmlFor="dash-app-type" className="block text-xs font-semibold text-[#0B1528]">
+            Application Type
+          </label>
+          <select
+            id="dash-app-type"
+            value={applicationType}
+            onChange={(e) => setApplicationType(e.target.value as 'fresh' | 'renewal' | '')}
+            className={INPUT_CLASS}
+          >
+            <option value="">Not specified</option>
+            <option value="fresh">Fresh (New 1st-Year Entry)</option>
+            <option value="renewal">Renewal (Continuing Year)</option>
+          </select>
+        </div>
+
+        <div>
+          <label htmlFor="dash-income" className="block text-xs font-semibold text-[#0B1528]">
+            Annual Family Income (INR)
+          </label>
+          <input
+            id="dash-income"
+            type="number"
+            min={0}
+            value={incomeStr}
+            onChange={(e) => setIncomeStr(e.target.value)}
+            placeholder="e.g., 180000"
+            className={INPUT_CLASS}
+          />
+        </div>
+
+        <div>
+          <label htmlFor="dash-category" className="block text-xs font-semibold text-[#0B1528]">
+            Social Category
+          </label>
+          <select
+            id="dash-category"
+            value={socialCategory}
+            onChange={(e) => setSocialCategory(e.target.value)}
+            className={INPUT_CLASS}
+          >
+            <option value="">Not specified</option>
+            {CATEGORY_OPTIONS.map((cat) => (
+              <option key={cat} value={cat}>
+                {cat}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <label htmlFor="dash-gender" className="block text-xs font-semibold text-[#0B1528]">
+            Gender
+          </label>
+          <select
+            id="dash-gender"
+            value={gender}
+            onChange={(e) => setGender(e.target.value)}
+            className={INPUT_CLASS}
+          >
+            <option value="">Prefer not to set</option>
+            {GENDER_OPTIONS.map((g) => (
+              <option key={g.value} value={g.value}>
+                {g.label}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div>
+          <label htmlFor="dash-disability" className="block text-xs font-semibold text-[#0B1528]">
+            Disability % (if applicable)
+          </label>
+          <input
+            id="dash-disability"
+            type="number"
+            min={0}
+            max={100}
+            value={disabilityStr}
+            onChange={(e) => setDisabilityStr(e.target.value)}
+            placeholder="0 if none"
+            className={INPUT_CLASS}
+          />
+        </div>
+
+        <div>
+          <label htmlFor="dash-percentile" className="block text-xs font-semibold text-[#0B1528]">
+            Class 12 Board Percentile
+          </label>
+          <input
+            id="dash-percentile"
+            type="number"
+            min={0}
+            max={100}
+            step="0.1"
+            value={class12PctStr}
+            onChange={(e) => setClass12PctStr(e.target.value)}
+            placeholder="e.g., 85.5 (not raw marks %)"
+            className={INPUT_CLASS}
+          />
+        </div>
+
+        <div>
+          <label htmlFor="dash-prev-marks" className="block text-xs font-semibold text-[#0B1528]">
+            Previous Exam Marks (%)
+          </label>
+          <input
+            id="dash-prev-marks"
+            type="number"
+            min={0}
+            max={100}
+            step="0.1"
+            value={prevExamPctStr}
+            onChange={(e) => setPrevExamPctStr(e.target.value)}
+            placeholder="e.g., 72"
+            className={INPUT_CLASS}
+          />
+        </div>
+
+        <div>
+          <label htmlFor="dash-attendance" className="block text-xs font-semibold text-[#0B1528]">
+            Attendance (%)
+          </label>
+          <input
+            id="dash-attendance"
+            type="number"
+            min={0}
+            max={100}
+            step="0.1"
+            value={attendanceStr}
+            onChange={(e) => setAttendanceStr(e.target.value)}
+            placeholder="e.g., 82"
+            className={INPUT_CLASS}
+          />
+        </div>
       </div>
 
-      <div>
-        <label htmlFor="dash-pref-lang" className="block text-xs font-semibold text-[#0B1528]">
-          Preferred Language
-        </label>
-        <select
-          id="dash-pref-lang"
-          value={prefLang}
-          onChange={(e) => setPrefLang(e.target.value as SupportedLanguage)}
-          className={INPUT_CLASS}
-        >
-          <option value="en">English</option>
-          <option value="te">Telugu (తెలుగు)</option>
-          <option value="hi">Hindi (हिन्दी)</option>
-        </select>
-      </div>
+      <details className="rounded-xl border border-[#0B1528]/12 bg-[#0B1528]/[0.02] p-3.5 text-xs">
+        <summary className="cursor-pointer font-semibold text-[#0B1528]">
+          Scheme-Specific &amp; AP Asset Declarations (Optional)
+        </summary>
+        <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {(
+            [
+              { id: 'decl-convener', label: 'AP Convener Quota (Category-A)', val: apConvenerQuota, set: setApConvenerQuota },
+              { id: 'decl-land', label: 'AP Ag Land Within Cap', val: apLandLimit, set: setApLandLimit },
+              { id: 'decl-car', label: 'No Family 4-Wheeler', val: apNoFourWheeler, set: setApNoFourWheeler },
+              { id: 'decl-urban', label: 'AP Urban Property <1500 sq.ft', val: apUrbanProp, set: setApUrbanProp },
+              { id: 'decl-govt', label: 'No Regular Govt Employee/Pensioner', val: apNoGovtEmp, set: setApNoGovtEmp },
+              { id: 'decl-tax', label: 'No Income Tax Payee in Family', val: apNoTaxPayee, set: setApNoTaxPayee },
+              { id: 'decl-other', label: 'No Other Concurrent Scholarship', val: noOtherScholarship, set: setNoOtherScholarship },
+              { id: 'decl-aicte', label: 'AICTE-Approved Technical Inst.', val: aicteApproved, set: setAicteApproved },
+              { id: 'decl-school', label: 'Govt / Local / Aided School', val: govtSchool, set: setGovtSchool },
+            ] as const
+          ).map((item) => (
+            <div key={item.id}>
+              <label htmlFor={item.id} className="block text-[11px] font-semibold text-[#0B1528]/80">
+                {item.label}
+              </label>
+              <select
+                id={item.id}
+                value={item.val}
+                onChange={(e) => item.set(e.target.value)}
+                className="mt-1 w-full rounded-lg border border-[#0B1528]/18 bg-[#F8FAFC] px-3 py-2 text-xs text-[#0B1528]"
+              >
+                <option value="">Not specified</option>
+                <option value="yes">Yes</option>
+                <option value="no">No</option>
+              </select>
+            </div>
+          ))}
+        </div>
+      </details>
 
-      <div>
-        <label htmlFor="dash-state" className="block text-xs font-semibold text-[#0B1528]">
-          State / UT
-        </label>
-        <input
-          id="dash-state"
-          type="text"
-          value={stateOrUt}
-          onChange={(e) => setStateOrUt(e.target.value)}
-          placeholder="e.g., Andhra Pradesh"
-          className={INPUT_CLASS}
-        />
-      </div>
-
-      <div>
-        <label htmlFor="dash-district" className="block text-xs font-semibold text-[#0B1528]">
-          District
-        </label>
-        <input
-          id="dash-district"
-          type="text"
-          value={district}
-          onChange={(e) => setDistrict(e.target.value)}
-          placeholder="e.g., Guntur"
-          className={INPUT_CLASS}
-        />
-      </div>
-
-      <div>
-        <label htmlFor="dash-age" className="block text-xs font-semibold text-[#0B1528]">
-          Age Band
-        </label>
-        <input
-          id="dash-age"
-          type="text"
-          value={ageBand}
-          onChange={(e) => setAgeBand(e.target.value)}
-          placeholder="e.g., 18 - 25"
-          className={INPUT_CLASS}
-        />
-      </div>
-
-      <div>
-        <label htmlFor="dash-occupation" className="block text-xs font-semibold text-[#0B1528]">
-          Occupation / Study Stage
-        </label>
-        <input
-          id="dash-occupation"
-          type="text"
-          value={occupation}
-          onChange={(e) => setOccupation(e.target.value)}
-          placeholder="e.g., B.Tech Student"
-          className={INPUT_CLASS}
-        />
-      </div>
-
-      <div className="flex flex-wrap items-center justify-between gap-3 sm:col-span-2 lg:col-span-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           {saveMessage && (
             <p
@@ -216,9 +547,9 @@ function CitizenProfilePanel({
         <button
           type="submit"
           disabled={saving}
-          className="inline-flex min-h-[40px] items-center justify-center rounded-xl bg-[#047857] px-5 py-2 text-xs font-semibold text-[#F8FAFC] hover:bg-[#065F46] disabled:opacity-50 cursor-pointer"
+          className="inline-flex min-h-[42px] items-center justify-center gap-2 rounded-xl bg-[#047857] px-5 py-2 text-xs font-semibold text-[#F8FAFC] hover:bg-[#065F46] disabled:opacity-50 cursor-pointer"
         >
-          {saving ? 'Saving...' : 'Save Citizen Profile'}
+          {saving ? 'Saving & Refreshing Matches...' : 'Save Profile & Refresh Matches'}
         </button>
       </div>
     </form>
@@ -226,7 +557,7 @@ function CitizenProfilePanel({
 }
 
 export function DashboardPage() {
-  const { language } = useLanguage()
+  const { language, t } = useLanguage()
   const { prefersReducedMotion } = useMotionPreference()
   const {
     isAuthenticated,
@@ -238,35 +569,49 @@ export function DashboardPage() {
     journeyMilestones,
     eligibilityInput,
     latestEvaluation,
+    personalizedMatches,
     backendError,
     syncStatus,
     saveProfile,
     toggleSavedScheme,
     updateSchemeProgress,
+    runPersonalizedMatching,
     refreshCitizenWorkspace,
   } = useSession()
 
-  const [profileMatchEval, setProfileMatchEval] = useState<EligibilityEvaluateResponse | null>(
-    latestEvaluation,
-  )
   const [savedSchemeDetails, setSavedSchemeDetails] = useState<Record<string, VerifiedSchemeDetail>>({})
   const [detailsLoading, setDetailsLoading] = useState(false)
   const [profileExpanded, setProfileExpanded] = useState(false)
   const [syncRefreshing, setSyncRefreshing] = useState(false)
+  const [matchingBusy, setMatchingBusy] = useState(false)
+  const [matchingError, setMatchingError] = useState('')
+  const initialAutoMatchRef = useRef(false)
+
+  const handleFindMyScholarships = useCallback(
+    async (override?: EligibilityEvaluatePayload, shouldScroll = false) => {
+      setMatchingBusy(true)
+      setMatchingError('')
+      const res = await runPersonalizedMatching(override)
+      setMatchingBusy(false)
+      if (!res.ok) {
+        setMatchingError(res.error ?? 'Unable to evaluate personalized scholarship matches.')
+      }
+      if (shouldScroll) {
+        document.getElementById('personalized-intelligence')?.scrollIntoView({
+          behavior: prefersReducedMotion ? 'auto' : 'smooth',
+          block: 'start',
+        })
+      }
+    },
+    [prefersReducedMotion, runPersonalizedMatching],
+  )
 
   useEffect(() => {
-    const controller = new AbortController()
-    const payload = {
-      ...eligibilityInput,
-      state_or_ut: eligibilityInput.state_or_ut || profile?.state_or_ut || null,
-    }
-    void evaluateEligibility(payload, controller.signal).then((res) => {
-      if (!controller.signal.aborted && res.ok && res.data) {
-        setProfileMatchEval(res.data)
-      }
-    })
-    return () => controller.abort()
-  }, [eligibilityInput, latestEvaluation, profile?.state_or_ut])
+    if (!isAuthenticated || syncStatus !== 'connected') return
+    if (initialAutoMatchRef.current || personalizedMatches !== null) return
+    initialAutoMatchRef.current = true
+    void handleFindMyScholarships(undefined, false)
+  }, [isAuthenticated, syncStatus, personalizedMatches, handleFindMyScholarships])
 
   const savedSlugsKey = savedSchemeSlugs.join(',')
   useEffect(() => {
@@ -297,11 +642,14 @@ export function DashboardPage() {
   const displayName =
     profile?.full_name || citizenName || citizenEmail.split('@')[0] || 'Citizen'
 
-  const activeEvaluation = latestEvaluation ?? profileMatchEval
-  const hasExplicitEvaluation = Boolean(latestEvaluation)
-  const matchingSchemes = (activeEvaluation?.results ?? []).filter(
-    (item) => item.verdict !== 'not_eligible',
-  )
+  const activeEvaluation = personalizedMatches ?? latestEvaluation
+  const hasExplicitEvaluation = Boolean(personalizedMatches || latestEvaluation)
+  const matchingSchemes = personalizedMatches
+    ? [
+        ...personalizedMatches.potentially_eligible,
+        ...personalizedMatches.needs_more_info,
+      ]
+    : (activeEvaluation?.results ?? []).filter((item) => item.verdict !== 'not_eligible')
 
   const docStats = savedSchemeSlugs.reduce(
     (acc, slug) => {
@@ -319,10 +667,10 @@ export function DashboardPage() {
   )
 
   const profileMissingFields = [
-    !profile?.state_or_ut && 'State / UT',
-    !profile?.district && 'District',
-    !profile?.age_band && 'Age band',
-    !profile?.occupation && 'Study stage',
+    !(eligibilityInput.state_or_ut || profile?.state_or_ut) && 'State / UT',
+    !(eligibilityInput.education_level || profile?.occupation) && 'Study stage',
+    eligibilityInput.annual_family_income_inr == null && 'Annual family income',
+    !eligibilityInput.social_category && 'Social category',
   ].filter(Boolean) as string[]
 
   const profileComplete = profileMissingFields.length === 0
@@ -411,7 +759,7 @@ export function DashboardPage() {
   }
 
   return (
-    <div className="mx-auto max-w-[1440px] px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
+    <div className="mx-auto w-full min-w-0 max-w-[1440px] px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
       {/* Header matching Concept Board 02 Top-Right Panel */}
       <header className="flex flex-col justify-between gap-4 border-b border-[#0B1528]/10 pb-6 lg:flex-row lg:items-center">
         <div>
@@ -439,9 +787,23 @@ export function DashboardPage() {
             <span>Refresh</span>
           </button>
 
-          <MagneticButton to="/schemes" variant="primary" className="h-10 gap-2 px-4 py-2 text-xs font-semibold">
+          <button
+            type="button"
+            onClick={() => void handleFindMyScholarships(undefined, true)}
+            disabled={matchingBusy}
+            className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#047857] px-4 py-2 text-xs font-semibold text-[#F8FAFC] transition-colors hover:bg-[#065F46] cursor-pointer disabled:opacity-55"
+          >
+            <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
+            <span>
+              {matchingBusy
+                ? t.intelligenceHub.matchingInProgress
+                : t.intelligenceHub.findMyScholarshipsBtn}
+            </span>
+          </button>
+
+          <MagneticButton to="/schemes" variant="secondary" className="h-10 gap-2 px-4 py-2 text-xs font-semibold">
             <Compass className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Find New Opportunities</span>
+            <span>Browse Schemes</span>
           </MagneticButton>
         </div>
       </header>
@@ -460,32 +822,32 @@ export function DashboardPage() {
         initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: prefersReducedMotion ? 0 : 0.3, ease: 'easeOut' }}
-        className="mt-7 grid gap-6 lg:grid-cols-12"
+        className="mt-7 grid grid-cols-1 gap-6 lg:grid-cols-12"
       >
         {/* TOP-LEFT: Application Preparation Stepper */}
         <section
           aria-label="Application Preparation"
-          className="flex flex-col justify-between rounded-2xl border border-[#0B1528]/12 bg-[#F8FAFC] p-6 shadow-[0_1px_2px_rgba(11,21,40,0.04)] lg:col-span-7"
+          className="flex min-w-0 flex-col justify-between rounded-2xl border border-[#0B1528]/12 bg-[#F8FAFC] p-5 shadow-[0_1px_2px_rgba(11,21,40,0.04)] sm:p-6 lg:col-span-7"
         >
           <div>
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <h2 className="font-display text-lg font-bold text-[#0B1528]">Application Preparation</h2>
               <span className="text-xs font-semibold text-[#047857]">
                 {savedSchemeSlugs.length} saved · {prepSteps.filter((s) => s.done).length}/4 complete
               </span>
             </div>
 
-            {/* Connected Horizontal Preparation Stepper */}
-            <div className="mt-7 grid grid-cols-4 gap-2">
+            {/* Connected Horizontal Preparation Stepper (2x2 clean grid on mobile) */}
+            <div className="mt-6 grid grid-cols-2 gap-x-3 gap-y-5 sm:mt-7 sm:grid-cols-4 sm:gap-2">
               {prepSteps.map((step, idx) => {
                 const isActive = idx === activeStepIdx && !step.done
                 return (
-                  <div key={step.id} className="relative flex flex-col items-center text-center">
+                  <div key={step.id} className="relative flex min-w-0 flex-col items-center text-center">
                     {/* Horizontal Connecting Rule */}
                     {idx < prepSteps.length - 1 && (
                       <div
                         aria-hidden="true"
-                        className={`absolute left-1/2 top-4 h-0.5 w-full ${
+                        className={`hidden sm:block absolute left-1/2 top-4 h-0.5 w-full ${
                           step.done ? 'bg-[#047857]' : 'bg-[#0B1528]/12'
                         }`}
                       />
@@ -546,7 +908,7 @@ export function DashboardPage() {
         {/* TOP-RIGHT: Your Opportunities (Live Evaluated or Curated Records) */}
         <section
           aria-label="Your Opportunities"
-          className="flex flex-col justify-between rounded-2xl border border-[#0B1528]/12 bg-[#F8FAFC] p-6 shadow-[0_1px_2px_rgba(11,21,40,0.04)] lg:col-span-5"
+          className="flex min-w-0 flex-col justify-between rounded-2xl border border-[#0B1528]/12 bg-[#F8FAFC] p-5 shadow-[0_1px_2px_rgba(11,21,40,0.04)] sm:p-6 lg:col-span-5"
         >
           <div>
             <div className="flex items-center justify-between gap-2">
@@ -603,7 +965,7 @@ export function DashboardPage() {
         {/* BOTTOM-LEFT: Next Actions Checklist Derived From Genuine State */}
         <section
           aria-label="Next Actions"
-          className="rounded-2xl border border-[#0B1528]/12 bg-[#F8FAFC] p-6 shadow-[0_1px_2px_rgba(11,21,40,0.04)] lg:col-span-7"
+          className="min-w-0 rounded-2xl border border-[#0B1528]/12 bg-[#F8FAFC] p-5 shadow-[0_1px_2px_rgba(11,21,40,0.04)] sm:p-6 lg:col-span-7"
         >
           <div className="flex items-center justify-between">
             <h2 className="font-display text-lg font-bold text-[#0B1528]">Next Actions</h2>
@@ -618,7 +980,7 @@ export function DashboardPage() {
               onClick={() => setProfileExpanded(true)}
               className="flex w-full items-center justify-between gap-3 py-3.5 text-left transition-colors hover:bg-[#047857]/[0.025] cursor-pointer"
             >
-              <div className="flex items-center gap-3 min-w-0">
+              <div className="flex min-w-0 flex-1 items-center gap-3">
                 <span
                   className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border ${
                     profileComplete
@@ -632,7 +994,7 @@ export function DashboardPage() {
                   {profileComplete ? 'Complete citizen domicile & study profile' : `Complete ${profileMissingFields.join(', ')} in profile`}
                 </span>
               </div>
-              <StatusBadge tone={profileComplete ? 'emerald-soft' : 'warning'}>
+              <StatusBadge tone={profileComplete ? 'emerald-soft' : 'warning'} className="shrink-0">
                 {profileComplete ? 'Done' : 'Required'}
               </StatusBadge>
             </button>
@@ -641,7 +1003,7 @@ export function DashboardPage() {
               to="/eligibility"
               className="flex items-center justify-between gap-3 py-3.5 transition-colors hover:bg-[#047857]/[0.025]"
             >
-              <div className="flex items-center gap-3 min-w-0">
+              <div className="flex min-w-0 flex-1 items-center gap-3">
                 <span
                   className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border ${
                     hasExplicitEvaluation
@@ -664,7 +1026,7 @@ export function DashboardPage() {
               to="/documents"
               className="flex items-center justify-between gap-3 py-3.5 transition-colors hover:bg-[#047857]/[0.025]"
             >
-              <div className="flex items-center gap-3 min-w-0">
+              <div className="flex min-w-0 flex-1 items-center gap-3">
                 <span
                   className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border ${
                     docsReady
@@ -687,7 +1049,7 @@ export function DashboardPage() {
               to="/journey"
               className="flex items-center justify-between gap-3 py-3.5 transition-colors hover:bg-[#047857]/[0.025]"
             >
-              <div className="flex items-center gap-3 min-w-0">
+              <div className="flex min-w-0 flex-1 items-center gap-3">
                 <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded border border-[#0B1528]/25 bg-[#F8FAFC]" />
                 <span className="truncate text-sm font-medium text-[#0B1528]">
                   Confirm application portal steps ({savedSchemeSlugs.length} bookmarked schemes)
@@ -699,13 +1061,29 @@ export function DashboardPage() {
         </section>
 
         {/* BOTTOM-RIGHT: Embedded Ask JANASATHI AI Copilot */}
-        <div className="lg:col-span-5">
+        <div className="min-w-0 lg:col-span-5">
           <DashboardCopilotPanel embedded />
         </div>
       </motion.div>
 
-      {/* Collapsible Citizen Profile Editor */}
-      <div id="profile-editor" className="mt-8">
+      {/* Personalized Scholarship Intelligence Engine */}
+      <div id="personalized-intelligence" className="mt-8">
+        <ScholarshipIntelligencePanel
+          loading={matchingBusy}
+          error={matchingError}
+          onFindScholarships={() => void handleFindMyScholarships(undefined, false)}
+          onRequestProfileEdit={() => {
+            setProfileExpanded(true)
+            document.getElementById('matching-profile')?.scrollIntoView({
+              behavior: prefersReducedMotion ? 'auto' : 'smooth',
+              block: 'start',
+            })
+          }}
+        />
+      </div>
+
+      {/* Collapsible Citizen & Scholarship Matching Profile Editor */}
+      <div id="matching-profile" className="mt-8">
         <EditorialCard surface="porcelain">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-3">
@@ -714,11 +1092,17 @@ export function DashboardPage() {
               </span>
               <div>
                 <h2 className="font-display text-sm font-bold text-[#0B1528]">
-                  Citizen Profile ({displayName})
+                  Citizen Scholarship Profile ({displayName})
                 </h2>
                 <p className="text-xs text-[#0B1528]/65">
-                  State: {profile?.state_or_ut || 'Not set'} · Language: {language.toUpperCase()} · Stage:{' '}
-                  {profile?.occupation || 'Not set'}
+                  State: {eligibilityInput.state_or_ut || profile?.state_or_ut || 'Not set'} · Stage:{' '}
+                  {EDUCATION_OPTIONS.find((opt) => opt.value === eligibilityInput.education_level)?.label ||
+                    profile?.occupation ||
+                    'Not set'}{' '}
+                  · Income:{' '}
+                  {eligibilityInput.annual_family_income_inr != null
+                    ? `Rs. ${eligibilityInput.annual_family_income_inr.toLocaleString()}`
+                    : 'Not set'}
                 </p>
               </div>
             </div>
@@ -729,7 +1113,7 @@ export function DashboardPage() {
               aria-expanded={profileExpanded}
               className="inline-flex items-center gap-1.5 rounded-xl border border-[#0B1528]/18 px-3.5 py-2 text-xs font-semibold text-[#0B1528] hover:border-[#047857] cursor-pointer"
             >
-              <span>{profileExpanded ? 'Close Editor' : 'Edit Profile'}</span>
+              <span>{profileExpanded ? 'Close Editor' : 'Edit Profile & Criteria'}</span>
               {profileExpanded ? (
                 <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
               ) : (
@@ -741,9 +1125,16 @@ export function DashboardPage() {
           {profileExpanded && (
             <CitizenProfilePanel
               initialProfile={profile}
+              initialMatching={eligibilityInput}
               fallbackName={citizenName}
               fallbackLang={language}
-              onSave={saveProfile}
+              onSave={async (payload) => {
+                const saved = await saveProfile(payload)
+                if (saved.ok) {
+                  await handleFindMyScholarships(payload.matching_profile, false)
+                }
+                return saved
+              }}
             />
           )}
         </EditorialCard>

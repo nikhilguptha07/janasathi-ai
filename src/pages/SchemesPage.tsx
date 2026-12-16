@@ -6,6 +6,7 @@ import {
   Bookmark,
   Calendar,
   CheckCircle2,
+  Columns3,
   ExternalLink,
   HelpCircle,
   Search,
@@ -45,7 +46,15 @@ const CATEGORY_FILTERS = [
 
 export function SchemesPage() {
   const { language, t } = useLanguage()
-  const { savedSchemeSlugs, toggleSavedScheme, latestEvaluation } = useSession()
+  const {
+    savedSchemeSlugs,
+    comparedSchemeSlugs,
+    toggleSavedScheme,
+    toggleCompareScheme,
+    latestEvaluation,
+    personalizedMatches,
+  } = useSession()
+  const [compareNotice, setCompareNotice] = useState('')
   const [query, setQuery] = useState('')
   const [selectedCategory, setSelectedCategory] = useState<string>('All')
   const [regionFilter, setRegionFilter] = useState<RegionFilter>('all')
@@ -150,10 +159,20 @@ export function SchemesPage() {
       subtitle={t.schemesPage.subtitle}
       badge={apiLoading ? 'Loading Registry...' : `${sortedSchemes.length} Verified Schemes`}
       actions={
-        <MagneticButton to="/eligibility" variant="primary" className="gap-2 text-xs">
-          <span>{t.schemesPage.checkEligibilityCta}</span>
-          <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-        </MagneticButton>
+        <div className="flex flex-wrap items-center gap-2.5">
+          {comparedSchemeSlugs.length > 0 && (
+            <MagneticButton to="/compare" variant="secondary" className="gap-2 text-xs">
+              <Columns3 className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>
+                {t.intelligenceHub.compareSelectedBtn} ({comparedSchemeSlugs.length}/3)
+              </span>
+            </MagneticButton>
+          )}
+          <MagneticButton to="/eligibility" variant="primary" className="gap-2 text-xs">
+            <span>{t.schemesPage.checkEligibilityCta}</span>
+            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+          </MagneticButton>
+        </div>
       }
     >
       <div className="space-y-8">
@@ -166,6 +185,12 @@ export function SchemesPage() {
         {translationNotice && (
           <PhaseNotice tone="info" title="Translation Notice">
             {translationNotice}
+          </PhaseNotice>
+        )}
+
+        {compareNotice && (
+          <PhaseNotice tone="info" title={t.intelligenceHub.compareSelectedBtn}>
+            {compareNotice}
           </PhaseNotice>
         )}
 
@@ -303,8 +328,11 @@ export function SchemesPage() {
                 },
                 language,
               )
-              // Only show eligibility badge when user genuinely ran Eligibility Evaluation in this session
-              const evalResult = latestEvaluation?.results.find((r) => r.slug === scheme.slug)
+              // Show personal eligibility badge when matched or evaluated in current session
+              const evalResult = (personalizedMatches ?? latestEvaluation)?.results.find(
+                (r) => r.slug === scheme.slug,
+              )
+              const isCompared = comparedSchemeSlugs.includes(scheme.slug)
 
               return (
                 <EditorialCard
@@ -314,13 +342,16 @@ export function SchemesPage() {
                 >
                   <div className="space-y-3.5">
                     <div className="flex items-start justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-1.5">
-                        <StatusBadge tone="navy">
+                      <div className="flex min-w-0 flex-wrap items-center gap-1.5">
+                        <StatusBadge tone="navy" className="whitespace-nowrap">
                           {scheme.state_or_ut || t.schemesPage.centralIssuerFallback}
                         </StatusBadge>
-                        <StatusBadge tone="outline">{scheme.category}</StatusBadge>
+                        <StatusBadge tone="outline" className="whitespace-nowrap">
+                          {scheme.category}
+                        </StatusBadge>
                         {evalResult && (
                           <StatusBadge
+                            className="whitespace-nowrap"
                             tone={
                               evalResult.verdict === 'potentially_eligible'
                                 ? 'emerald'
@@ -346,19 +377,41 @@ export function SchemesPage() {
                         )}
                       </div>
 
-                      <button
-                        type="button"
-                        aria-pressed={isSaved}
-                        onClick={() => void toggleSavedScheme(scheme.slug, scheme.id)}
-                        aria-label={isSaved ? `Remove ${scheme.title} from saved schemes` : `Save ${scheme.title}`}
-                        className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border transition-all duration-150 active:scale-95 cursor-pointer ${
-                          isSaved
-                            ? 'border-[#047857] bg-[#047857] text-[#F8FAFC]'
-                            : 'border-[#0B1528]/15 text-[#0B1528]/70 hover:border-[#047857] hover:text-[#047857]'
-                        }`}
-                      >
-                        <Bookmark className="h-4 w-4" aria-hidden="true" />
-                      </button>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <button
+                          type="button"
+                          aria-pressed={isCompared}
+                          onClick={() => {
+                            const out = toggleCompareScheme(scheme.slug)
+                            setCompareNotice(out.limitReached ? t.intelligenceHub.compareLimitHint : '')
+                          }}
+                          aria-label={isCompared ? `Remove ${scheme.title} from comparison` : `Compare ${scheme.title}`}
+                          className={`inline-flex h-9 items-center gap-1 rounded-xl border px-2.5 text-xs font-semibold transition-all duration-150 cursor-pointer ${
+                            isCompared
+                              ? 'border-[#0B1528] bg-[#0B1528] text-[#F8FAFC]'
+                              : 'border-[#0B1528]/15 text-[#0B1528]/75 hover:border-[#047857] hover:text-[#047857]'
+                          }`}
+                        >
+                          <Columns3 className="h-3.5 w-3.5" aria-hidden="true" />
+                          <span className="hidden sm:inline">
+                            {isCompared ? t.intelligenceHub.inCompareBtn : t.intelligenceHub.addToCompareBtn}
+                          </span>
+                        </button>
+
+                        <button
+                          type="button"
+                          aria-pressed={isSaved}
+                          onClick={() => void toggleSavedScheme(scheme.slug, scheme.id)}
+                          aria-label={isSaved ? `Remove ${scheme.title} from saved schemes` : `Save ${scheme.title}`}
+                          className={`inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border transition-all duration-150 active:scale-95 cursor-pointer ${
+                            isSaved
+                              ? 'border-[#047857] bg-[#047857] text-[#F8FAFC]'
+                              : 'border-[#0B1528]/15 text-[#0B1528]/70 hover:border-[#047857] hover:text-[#047857]'
+                          }`}
+                        >
+                          <Bookmark className="h-4 w-4" aria-hidden="true" />
+                        </button>
+                      </div>
                     </div>
 
                     <div>

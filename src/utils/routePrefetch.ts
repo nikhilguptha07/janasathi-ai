@@ -24,6 +24,9 @@ export function prefetchRouteChunk(pathname: string) {
     case '/dashboard':
       void import('../pages/DashboardPage')
       break
+    case '/compare':
+      void import('../pages/ComparePage')
+      break
     case '/settings':
       void import('../pages/SettingsPage')
       break

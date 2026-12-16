@@ -1,10 +1,11 @@
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Session } from '@supabase/supabase-js'
 import { DEFAULT_JOURNEY_MILESTONES } from '../data/officialSources'
 import {
   fetchApplicationProgress,
   fetchCitizenProfile,
   fetchEmailOtpStatus,
+  fetchPersonalizedMatches,
   fetchSavedSchemes,
   removeSchemeBookmark,
   revokeVerifiedOtpSession,
@@ -30,6 +31,7 @@ import type {
   EligibilityProfileDraft,
   EmailOtpStatusResponse,
   JourneyMilestone,
+  PersonalizedMatchResponse,
   SavedSchemeRecord,
 } from '../types'
 import {
@@ -45,6 +47,7 @@ const OTP_SYNC_STORAGE_KEY = 'janasathi_otp_sync_ping'
 interface GuestLocalDraft {
   citizenName: string
   savedSchemeSlugs: string[]
+  comparedSchemeSlugs: string[]
   journeyMilestones: JourneyMilestone[]
   eligibilityDraft: EligibilityProfileDraft
   eligibilityInput: EligibilityEvaluatePayload
@@ -53,6 +56,7 @@ interface GuestLocalDraft {
 const defaultGuestDraft: GuestLocalDraft = {
   citizenName: 'Citizen Guest',
   savedSchemeSlugs: [],
+  comparedSchemeSlugs: [],
   journeyMilestones: [...DEFAULT_JOURNEY_MILESTONES],
   eligibilityDraft: {
     ageGroup: '',
@@ -107,7 +111,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [profile, setProfile] = useState<CitizenProfile | null>(null)
   const [savedSchemesRemote, setSavedSchemesRemote] = useState<SavedSchemeRecord[]>([])
   const [progressRemote, setProgressRemote] = useState<ApplicationProgressRecord[]>([])
+  const [authMatchingOverride, setAuthMatchingOverride] = useState<EligibilityEvaluatePayload | null>(null)
   const [latestEvaluation, setLatestEvaluation] = useState<EligibilityEvaluateResponse | null>(null)
+  const [personalizedMatches, setPersonalizedMatches] = useState<PersonalizedMatchResponse | null>(null)
   const [syncStatus, setSyncStatus] = useState<BackendSyncStatus>(() =>
     supabaseBoundary.isConfigured() ? 'checking' : 'unconfigured',
   )
@@ -139,6 +145,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setProfile(null)
     setSavedSchemesRemote([])
     setProgressRemote([])
+    setAuthMatchingOverride(null)
+    setLatestEvaluation(null)
+    setPersonalizedMatches(null)
     setBackendError(null)
     setSyncStatus(supabaseBoundary.isConfigured() ? 'phase1-preview' : 'unconfigured')
   }, [])
@@ -383,6 +392,31 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     }
   }
 
+  const toggleCompareScheme = (slug: string): { added: boolean; limitReached: boolean } => {
+    const cleaned = slug.trim()
+    if (!cleaned) return { added: false, limitReached: false }
+    const existing = guestDraft.comparedSchemeSlugs
+    if (existing.includes(cleaned)) {
+      setGuestDraft((prev) => ({
+        ...prev,
+        comparedSchemeSlugs: prev.comparedSchemeSlugs.filter((item) => item !== cleaned),
+      }))
+      return { added: false, limitReached: false }
+    }
+    if (existing.length >= 3) {
+      return { added: false, limitReached: true }
+    }
+    setGuestDraft((prev) => ({
+      ...prev,
+      comparedSchemeSlugs: [...prev.comparedSchemeSlugs, cleaned],
+    }))
+    return { added: true, limitReached: false }
+  }
+
+  const clearComparedSchemes = () => {
+    setGuestDraft((prev) => ({ ...prev, comparedSchemeSlugs: [] }))
+  }
+
   const updateMilestoneStatus = async (id: string, status: JourneyMilestone['status']) => {
     setGuestDraft((prev) => ({
       ...prev,
@@ -433,13 +467,60 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setGuestDraft((prev) => ({ ...prev, eligibilityDraft: draft }))
   }
 
+  const resolvedEligibilityInput: EligibilityEvaluatePayload = useMemo(() => {
+    if (!isAuthenticated) {
+      return guestDraft.eligibilityInput
+    }
+    const base: EligibilityEvaluatePayload = {
+      ...(profile?.matching_profile ?? {}),
+    }
+    if (!base.state_or_ut && profile?.state_or_ut) {
+      base.state_or_ut = profile.state_or_ut
+    }
+    if (base.age == null && profile?.age_band && /^\d{1,3}$/.test(profile.age_band.trim())) {
+      base.age = Number(profile.age_band.trim())
+    }
+    return {
+      ...base,
+      ...(authMatchingOverride ?? {}),
+    }
+  }, [isAuthenticated, guestDraft.eligibilityInput, profile, authMatchingOverride])
+
   const setEligibilityEvaluation = (
     input: EligibilityEvaluatePayload,
     result: EligibilityEvaluateResponse | null,
   ) => {
-    setGuestDraft((prev) => ({ ...prev, eligibilityInput: input }))
+    if (isAuthenticated) {
+      setAuthMatchingOverride(input)
+    } else {
+      setGuestDraft((prev) => ({ ...prev, eligibilityInput: input }))
+    }
     setLatestEvaluation(result)
   }
+
+  const runPersonalizedMatching = useCallback(
+    async (
+      overrideProfile?: EligibilityEvaluatePayload,
+    ): Promise<{ ok: boolean; data: PersonalizedMatchResponse | null; error?: string }> => {
+      const targetToken = isAuthenticated ? authSessionRef.current?.access_token ?? null : null
+      const res = await fetchPersonalizedMatches(
+        {
+          profile: overrideProfile ?? resolvedEligibilityInput,
+          use_saved_profile: isAuthenticated,
+        },
+        targetToken,
+      )
+      if (!mountedRef.current) {
+        return { ok: false, data: null }
+      }
+      if (res.ok && res.data) {
+        setPersonalizedMatches(res.data)
+        return { ok: true, data: res.data }
+      }
+      return { ok: false, data: null, error: res.error }
+    },
+    [isAuthenticated, resolvedEligibilityInput],
+  )
 
   const saveProfile = async (
     payload: CitizenProfileUpdatePayload,
@@ -450,6 +531,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     const res = await updateCitizenProfile(authSession.access_token, payload)
     if (res.ok && res.data) {
       setProfile(res.data)
+      if (payload.matching_profile) {
+        setAuthMatchingOverride(payload.matching_profile)
+      }
       setBackendError(null)
       return { ok: true }
     }
@@ -545,18 +629,23 @@ export function SessionProvider({ children }: { children: ReactNode }) {
           savedSchemesRemote,
           progressRemote,
           savedSchemeSlugs,
+          comparedSchemeSlugs: guestDraft.comparedSchemeSlugs,
           journeyMilestones: guestDraft.journeyMilestones,
           eligibilityDraft: guestDraft.eligibilityDraft,
-          eligibilityInput: guestDraft.eligibilityInput,
+          eligibilityInput: resolvedEligibilityInput,
           latestEvaluation,
+          personalizedMatches,
           syncStatus,
           supabaseStatusText: supabaseBoundary.getStatusLabel(),
           backendError,
           toggleSavedScheme,
+          toggleCompareScheme,
+          clearComparedSchemes,
           updateMilestoneStatus,
           updateSchemeProgress,
           saveEligibilityDraft,
           setEligibilityEvaluation,
+          runPersonalizedMatching,
           saveProfile,
           refreshCitizenWorkspace,
           refreshCitizenOtpState,

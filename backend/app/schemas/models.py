@@ -79,6 +79,7 @@ class CitizenProfileOut(BaseModel):
     district: str = ''
     age_band: str = ''
     occupation: str = ''
+    matching_profile: 'EligibilityEvaluateRequest' = Field(default_factory=lambda: EligibilityEvaluateRequest())
     updated_at: str | None = None
 
 
@@ -89,6 +90,7 @@ class CitizenProfileUpdate(BaseModel):
     district: str = Field(default='', max_length=80)
     age_band: str = Field(default='', max_length=40)
     occupation: str = Field(default='', max_length=80)
+    matching_profile: 'EligibilityEvaluateRequest | None' = None
 
 
 class SavedSchemeOut(BaseModel):
@@ -468,3 +470,119 @@ class EmailOtpVerifyResponse(BaseModel):
 
 class EmailOtpPreferenceUpdate(BaseModel):
     enabled: bool
+
+
+# ============================================================================
+# Project Monolith 2.0 Phase 2 — Personalized Scholarship Intelligence & Compare
+# ============================================================================
+
+ActionCategory = Literal[
+    'complete_profile',
+    'prepare_documents',
+    'review_unmet',
+    'verify_and_apply',
+    'track_submission',
+]
+
+
+class PersonalizedActionItem(BaseModel):
+    action_id: str
+    scheme_slug: str | None = None
+    scheme_title: str | None = None
+    action_type: ActionCategory
+    title: str
+    description: str
+    target_route: str | None = None
+    external_url: str | None = None
+    missing_fields: list[str] = Field(default_factory=list)
+
+
+class MissingProfileFieldSummary(BaseModel):
+    field_key: str
+    label: str
+    schemes_requiring_count: int
+    potentially_unlockable_count: int
+    sample_scheme_titles: list[str] = Field(default_factory=list)
+
+
+class SchemePreparationReadiness(BaseModel):
+    status: ApplicationStatus = 'not_started'
+    total_documents: int = 0
+    mandatory_documents: int = 0
+    completed_documents: int = 0
+    readiness_percent: int = 0
+    is_bookmarked: bool = False
+
+
+class PersonalizedSchemeMatch(SchemeEvaluationResult):
+    total_rules_count: int = 0
+    profile_coverage_percent: int = 0
+    satisfied_rule_labels: list[str] = Field(default_factory=list)
+    unmet_rule_labels: list[str] = Field(default_factory=list)
+    missing_rule_keys: list[str] = Field(default_factory=list)
+    missing_rule_labels: list[str] = Field(default_factory=list)
+    region_label: str = 'All India (Central)'
+    academic_requirement_summary: str = 'See documented academic rules'
+    income_limit_summary: str = 'See documented income threshold'
+    deadline_verified: bool = False
+    preparation: SchemePreparationReadiness = Field(default_factory=SchemePreparationReadiness)
+    next_action: PersonalizedActionItem
+
+
+class PersonalizedMatchRequest(BaseModel):
+    profile: EligibilityEvaluateRequest | None = None
+    use_saved_profile: bool = True
+    scheme_slugs: list[str] | None = None
+
+
+class PersonalizedMatchResponse(BaseModel):
+    disclaimer: str
+    coverage_explanation: str
+    supabase_configured: bool
+    source_mode: Literal['saved_profile_merged', 'request_only']
+    evaluated_at: str
+    effective_profile: EligibilityEvaluateRequest
+    total_evaluated: int
+    potentially_eligible_count: int
+    needs_more_info_count: int
+    not_eligible_count: int
+    potentially_eligible: list[PersonalizedSchemeMatch] = Field(default_factory=list)
+    needs_more_info: list[PersonalizedSchemeMatch] = Field(default_factory=list)
+    not_eligible: list[PersonalizedSchemeMatch] = Field(default_factory=list)
+    results: list[PersonalizedSchemeMatch] = Field(default_factory=list)
+    missing_profile_fields: list[MissingProfileFieldSummary] = Field(default_factory=list)
+    priority_next_actions: list[PersonalizedActionItem] = Field(default_factory=list)
+
+
+class ScholarshipCompareRequest(BaseModel):
+    scheme_slugs: list[str] = Field(min_length=1, max_length=3)
+    profile: EligibilityEvaluateRequest | None = None
+    use_saved_profile: bool = True
+
+
+class ComparisonDifferenceItem(BaseModel):
+    dimension: str
+    title: str
+    detail: str
+    tone: Literal['neutral', 'emerald', 'warning'] = 'neutral'
+
+
+class ComparedSchemeItem(PersonalizedSchemeMatch):
+    mandatory_documents_list: list[RequiredDocumentOut] = Field(default_factory=list)
+    conditional_documents_list: list[RequiredDocumentOut] = Field(default_factory=list)
+    academic_rules: list[EvaluatedRuleResult] = Field(default_factory=list)
+    income_rules: list[EvaluatedRuleResult] = Field(default_factory=list)
+    other_rules: list[EvaluatedRuleResult] = Field(default_factory=list)
+
+
+class ScholarshipCompareResponse(BaseModel):
+    disclaimer: str
+    supabase_configured: bool
+    compared_count: int
+    effective_profile: EligibilityEvaluateRequest
+    schemes: list[ComparedSchemeItem] = Field(default_factory=list)
+    differences: list[ComparisonDifferenceItem] = Field(default_factory=list)
+
+
+CitizenProfileOut.model_rebuild()
+CitizenProfileUpdate.model_rebuild()

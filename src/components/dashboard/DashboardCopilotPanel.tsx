@@ -134,7 +134,7 @@ export function DashboardCopilotPanel({
   return (
     <section
       aria-label="Ask JANASATHI AI"
-      className={`flex flex-col justify-between rounded-2xl border border-[#0B1528]/12 bg-[#F8FAFC] p-6 shadow-[0_1px_2px_rgba(11,21,40,0.04)] ${
+      className={`flex min-w-0 flex-col justify-between rounded-2xl border border-[#0B1528]/12 bg-[#F8FAFC] p-5 shadow-[0_1px_2px_rgba(11,21,40,0.04)] sm:p-6 ${
         embedded ? 'h-full' : ''
       }`}
     >
@@ -251,7 +251,7 @@ export function DashboardCopilotPanel({
             value={input}
             onChange={(e) => setInput(e.target.value)}
             placeholder="Ask a question..."
-            className="h-10 flex-1 rounded-xl border border-[#0B1528]/16 bg-[#F8FAFC] px-3.5 text-xs text-[#0B1528] placeholder:text-[#0B1528]/45 focus:border-[#047857] focus:outline-none"
+            className="h-10 min-w-0 flex-1 rounded-xl border border-[#0B1528]/16 bg-[#F8FAFC] px-3.5 text-xs text-[#0B1528] placeholder:text-[#0B1528]/45 focus:border-[#047857] focus:outline-none"
           />
           <button
             type="submit"

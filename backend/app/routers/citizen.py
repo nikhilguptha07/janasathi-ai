@@ -1,3 +1,4 @@
+from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, status
 from app.core.config import Settings, get_settings
 from app.core.security import AuthenticatedCitizen, require_otp_verified_citizen
@@ -13,6 +14,48 @@ from app.schemas.models import (
 
 router = APIRouter(tags=['Citizen Workspace'])
 
+_BASE_PROFILE_COLS = 'id,full_name,preferred_language,state_or_ut,district,age_band,occupation,updated_at'
+_FULL_PROFILE_COLS = f'{_BASE_PROFILE_COLS},matching_profile'
+
+
+async def _fetch_profile_row_resilient(
+    client: SupabaseRestClient,
+    *,
+    user_id: str,
+    user_token: str,
+) -> dict[str, Any]:
+    """Select citizen_profiles with optional matching_profile JSONB (graceful pre-migration fallback)."""
+    try:
+        rows = await client.select(
+            'citizen_profiles',
+            params={
+                'select': _FULL_PROFILE_COLS,
+                'id': f'eq.{user_id}',
+                'limit': '1',
+            },
+            user_token=user_token,
+        )
+    except HTTPException as exc:
+        if exc.status_code != 400:
+            raise
+        rows = await client.select(
+            'citizen_profiles',
+            params={
+                'select': _BASE_PROFILE_COLS,
+                'id': f'eq.{user_id}',
+                'limit': '1',
+            },
+            user_token=user_token,
+        )
+    if rows:
+        return rows[0]
+    return await client.upsert(
+        'citizen_profiles',
+        payload={'id': user_id},
+        user_token=user_token,
+        on_conflict='id',
+    )
+
 
 @router.get('/profile', response_model=CitizenProfileOut)
 async def get_my_profile(
@@ -20,24 +63,12 @@ async def get_my_profile(
     settings: Settings = Depends(get_settings),
 ) -> CitizenProfileOut:
     client = SupabaseRestClient(settings)
-    rows = await client.select(
-        'citizen_profiles',
-        params={
-            'select': 'id,full_name,preferred_language,state_or_ut,district,age_band,occupation,updated_at',
-            'id': f'eq.{citizen.user_id}',
-            'limit': '1',
-        },
+    row = await _fetch_profile_row_resilient(
+        client,
+        user_id=citizen.user_id,
         user_token=citizen.access_token,
     )
-    if not rows:
-        created = await client.upsert(
-            'citizen_profiles',
-            payload={'id': citizen.user_id},
-            user_token=citizen.access_token,
-            on_conflict='id',
-        )
-        return CitizenProfileOut(**created)
-    return CitizenProfileOut(**rows[0])
+    return CitizenProfileOut(**row)
 
 
 @router.put('/profile', response_model=CitizenProfileOut)
@@ -47,17 +78,44 @@ async def upsert_my_profile(
     settings: Settings = Depends(get_settings),
 ) -> CitizenProfileOut:
     client = SupabaseRestClient(settings)
+    base_payload: dict[str, Any] = {
+        'id': citizen.user_id,
+        'full_name': payload.full_name.strip(),
+        'preferred_language': payload.preferred_language,
+        'state_or_ut': payload.state_or_ut.strip(),
+        'district': payload.district.strip(),
+        'age_band': payload.age_band.strip(),
+        'occupation': payload.occupation.strip(),
+    }
+    if payload.matching_profile is not None:
+        cleaned_matching = payload.matching_profile.model_dump(
+            exclude_none=True,
+            exclude={'scheme_slugs'},
+        )
+        full_payload = {**base_payload, 'matching_profile': cleaned_matching}
+        try:
+            row = await client.upsert(
+                'citizen_profiles',
+                payload=full_payload,
+                user_token=citizen.access_token,
+                on_conflict='id',
+            )
+            return CitizenProfileOut(**row)
+        except HTTPException as exc:
+            if exc.status_code != 400:
+                raise
+            # Migration 006 not applied on target DB yet: still persist base columns cleanly
+            row = await client.upsert(
+                'citizen_profiles',
+                payload=base_payload,
+                user_token=citizen.access_token,
+                on_conflict='id',
+            )
+            return CitizenProfileOut(**{**row, 'matching_profile': cleaned_matching})
+
     row = await client.upsert(
         'citizen_profiles',
-        payload={
-            'id': citizen.user_id,
-            'full_name': payload.full_name.strip(),
-            'preferred_language': payload.preferred_language,
-            'state_or_ut': payload.state_or_ut.strip(),
-            'district': payload.district.strip(),
-            'age_band': payload.age_band.strip(),
-            'occupation': payload.occupation.strip(),
-        },
+        payload=base_payload,
         user_token=citizen.access_token,
         on_conflict='id',
     )

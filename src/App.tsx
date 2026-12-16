@@ -53,6 +53,9 @@ const AssistantPage = lazy(() =>
 const SettingsPage = lazy(() =>
   import('./pages/SettingsPage').then((m) => ({ default: m.SettingsPage })),
 )
+const ComparePage = lazy(() =>
+  import('./pages/ComparePage').then((m) => ({ default: m.ComparePage })),
+)
 const PrivacyPage = lazy(() =>
   import('./pages/PrivacyPage').then((m) => ({ default: m.PrivacyPage })),
 )
@@ -175,6 +178,7 @@ export function App() {
                     />
                     <Route path="/schemes" element={<SchemesPage />} />
                     <Route path="/schemes/:slug" element={<SchemeDetailsPage />} />
+                    <Route path="/compare" element={<ComparePage />} />
                     <Route path="/eligibility" element={<EligibilityPage />} />
                     <Route path="/documents" element={<DocumentsPage />} />
                     <Route path="/journey" element={<JourneyPage />} />

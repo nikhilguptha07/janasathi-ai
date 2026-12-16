@@ -1,5 +1,3 @@
-from collections import defaultdict
-from typing import Any
 from fastapi import APIRouter, Depends
 from app.core.config import Settings, get_settings
 from app.core.security import AuthenticatedCitizen, get_optional_citizen
@@ -8,7 +6,11 @@ from app.schemas.models import (
     EligibilityEvaluateRequest,
     EligibilityEvaluateResponse,
 )
-from app.services.eligibility_engine import ELIGIBILITY_DISCLAIMER, evaluate_schemes
+from app.services.eligibility_engine import (
+    ELIGIBILITY_DISCLAIMER,
+    evaluate_schemes,
+    load_verified_scheme_bundle,
+)
 
 router = APIRouter(tags=['Eligibility'])
 
@@ -36,17 +38,10 @@ async def evaluate_citizen_eligibility(
         )
 
     client = SupabaseRestClient(settings)
-    scheme_params: dict[str, str] = {
-        'select': '*',
-        'status': 'eq.published',
-        'order': 'title.asc',
-    }
-    if payload.scheme_slugs:
-        cleaned = [s.strip() for s in payload.scheme_slugs if s.strip()]
-        if cleaned:
-            scheme_params['slug'] = f'in.({",".join(cleaned)})'
-
-    schemes = await client.select('verified_schemes', params=scheme_params)
+    schemes, sources_by_id, rules_by_scheme, docs_by_scheme = await load_verified_scheme_bundle(
+        client,
+        scheme_slugs=payload.scheme_slugs,
+    )
     if not schemes:
         return EligibilityEvaluateResponse(
             disclaimer=ELIGIBILITY_DISCLAIMER,
@@ -57,43 +52,6 @@ async def evaluate_citizen_eligibility(
             not_eligible_count=0,
             results=[],
         )
-
-    sources = await client.select(
-        'official_sources',
-        params={
-            'select': 'id,name,portal_url,ministry_or_authority,description,is_verified',
-            'is_verified': 'eq.true',
-        },
-    )
-    sources_by_id = {str(src['id']): src for src in sources}
-
-    scheme_ids = [str(s['id']) for s in schemes]
-    id_filter = f'in.({",".join(scheme_ids)})'
-
-    rules = await client.select(
-        'eligibility_rules',
-        params={
-            'select': 'id,scheme_id,rule_key,rule_label,rule_operator,rule_value,description,is_mandatory,sort_order',
-            'scheme_id': id_filter,
-            'order': 'sort_order.asc',
-        },
-    )
-    docs = await client.select(
-        'required_documents',
-        params={
-            'select': 'id,scheme_id,document_name,document_code,issuing_authority,notes,is_mandatory,sort_order',
-            'scheme_id': id_filter,
-            'order': 'sort_order.asc',
-        },
-    )
-
-    rules_by_scheme: dict[str, list[dict[str, Any]]] = defaultdict(list)
-    for r in rules:
-        rules_by_scheme[str(r['scheme_id'])].append(r)
-
-    docs_by_scheme: dict[str, list[dict[str, Any]]] = defaultdict(list)
-    for d in docs:
-        docs_by_scheme[str(d['scheme_id'])].append(d)
 
     evaluated = evaluate_schemes(
         schemes=schemes,

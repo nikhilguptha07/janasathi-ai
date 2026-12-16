@@ -1,4 +1,6 @@
+from collections import defaultdict
 from typing import Any
+from app.db.supabase_rest import SupabaseRestClient
 from app.schemas.models import (
     CriterionGroup,
     EligibilityEvaluateRequest,
@@ -701,3 +703,68 @@ def evaluate_schemes(
     verdict_order = {'potentially_eligible': 0, 'needs_more_info': 1, 'not_eligible': 2}
     results.sort(key=lambda r: (verdict_order[r.verdict], -r.satisfied_count, r.title))
     return results
+
+
+async def load_verified_scheme_bundle(
+    client: SupabaseRestClient,
+    *,
+    scheme_slugs: list[str] | None = None,
+) -> tuple[
+    list[dict[str, Any]],
+    dict[str, dict[str, Any]],
+    dict[str, list[dict[str, Any]]],
+    dict[str, list[dict[str, Any]]],
+]:
+    """Load published schemes, verified sources, rules, and required docs via one shared query path."""
+    scheme_params: dict[str, str] = {
+        'select': '*',
+        'status': 'eq.published',
+        'order': 'title.asc',
+    }
+    if scheme_slugs:
+        cleaned = [s.strip() for s in scheme_slugs if s.strip()]
+        if cleaned:
+            scheme_params['slug'] = f'in.({",".join(cleaned)})'
+
+    schemes = await client.select('verified_schemes', params=scheme_params)
+    if not schemes:
+        return [], {}, {}, {}
+
+    sources = await client.select(
+        'official_sources',
+        params={
+            'select': 'id,name,portal_url,ministry_or_authority,description,is_verified',
+            'is_verified': 'eq.true',
+        },
+    )
+    sources_by_id = {str(src['id']): src for src in sources}
+
+    scheme_ids = [str(s['id']) for s in schemes]
+    id_filter = f'in.({",".join(scheme_ids)})'
+
+    rules = await client.select(
+        'eligibility_rules',
+        params={
+            'select': 'id,scheme_id,rule_key,rule_label,rule_operator,rule_value,description,is_mandatory,sort_order',
+            'scheme_id': id_filter,
+            'order': 'sort_order.asc',
+        },
+    )
+    docs = await client.select(
+        'required_documents',
+        params={
+            'select': 'id,scheme_id,document_name,document_code,issuing_authority,notes,is_mandatory,sort_order',
+            'scheme_id': id_filter,
+            'order': 'sort_order.asc',
+        },
+    )
+
+    rules_by_scheme: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for r in rules:
+        rules_by_scheme[str(r['scheme_id'])].append(r)
+
+    docs_by_scheme: dict[str, list[dict[str, Any]]] = defaultdict(list)
+    for d in docs:
+        docs_by_scheme[str(d['scheme_id'])].append(d)
+
+    return schemes, sources_by_id, rules_by_scheme, docs_by_scheme

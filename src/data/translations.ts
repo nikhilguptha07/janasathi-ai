@@ -12,6 +12,7 @@ export interface TranslationBundle {
     assistant: string
     login: string
     dashboard: string
+    compare: string
     settings: string
   }
   hero: {
@@ -311,6 +312,52 @@ export interface TranslationBundle {
     otpChangeAccountBtn: string
     otpSecurityNote: string
   }
+  intelligenceHub: {
+    eyebrow: string
+    title: string
+    subtitle: string
+    findMyScholarshipsBtn: string
+    refreshMatchesBtn: string
+    matchingInProgress: string
+    tabEligible: string
+    tabNeedsInfo: string
+    tabNotEligible: string
+    tabAll: string
+    coverageLabel: string
+    coverageHint: string
+    rulesMetPrefix: string
+    rulesUnmetPrefix: string
+    rulesMissingPrefix: string
+    missingProfileTitle: string
+    missingProfileAction: string
+    nextActionHeading: string
+    priorityActionsTitle: string
+    inspectGraphBtn: string
+    hideGraphBtn: string
+    ruleBreakdownSummary: string
+    addToCompareBtn: string
+    inCompareBtn: string
+    compareLimitHint: string
+    compareBarTitle: string
+    compareSelectedBtn: string
+    clearCompareBtn: string
+    compareEyebrow: string
+    compareTitle: string
+    compareSubtitle: string
+    compareEmptyTitle: string
+    compareEmptyBody: string
+    compareDifferencesTitle: string
+    dimEligibility: string
+    dimBenefits: string
+    dimRegion: string
+    dimAcademics: string
+    dimIncome: string
+    dimDocuments: string
+    dimReadiness: string
+    dimDeadline: string
+    dimOfficialLink: string
+    emptyGroupNotice: string
+  }
 }
 
 export const TRANSLATIONS: Record<SupportedLanguage, TranslationBundle> = {
@@ -326,6 +373,7 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationBundle> = {
       assistant: 'AI Assistant',
       login: 'Login',
       dashboard: 'Dashboard',
+      compare: 'Compare',
       settings: 'Settings',
     },
     hero: {
@@ -647,6 +695,52 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationBundle> = {
       otpChangeAccountBtn: 'Change Account / Sign Out',
       otpSecurityNote: 'Never share your six-digit verification code with anyone. Codes expire after 5 minutes and work only once for this session.',
     },
+    intelligenceHub: {
+      eyebrow: 'Personalized Scholarship Intelligence',
+      title: 'Matched opportunities for your profile.',
+      subtitle: 'Deterministic evaluation across all documented official rules—organizing scholarships by eligibility, missing profile details, and verified next actions.',
+      findMyScholarshipsBtn: 'Find My Scholarships',
+      refreshMatchesBtn: 'Refresh Matches',
+      matchingInProgress: 'Evaluating verified rules...',
+      tabEligible: 'Potentially Eligible',
+      tabNeedsInfo: 'Additional Info Required',
+      tabNotEligible: 'Mandatory Conditions Not Met',
+      tabAll: 'All Evaluated',
+      coverageLabel: 'Requirement Coverage',
+      coverageHint: 'Percentage of scheme rules you supplied inputs for. Coverage tracks profile completeness only and never overrides eligibility or guarantees approval.',
+      rulesMetPrefix: 'Satisfied',
+      rulesUnmetPrefix: 'Unmet',
+      rulesMissingPrefix: 'Unknown',
+      missingProfileTitle: 'Missing profile details needed to unlock clarity',
+      missingProfileAction: 'Complete Missing Profile',
+      nextActionHeading: 'Recommended Next Action',
+      priorityActionsTitle: 'Personalized Next Actions',
+      inspectGraphBtn: 'Inspect Decision Graph',
+      hideGraphBtn: 'Hide Decision Graph',
+      ruleBreakdownSummary: 'Rule-by-Rule Explanation',
+      addToCompareBtn: 'Compare',
+      inCompareBtn: 'Comparing',
+      compareLimitHint: 'You can compare up to 3 scholarships side by side.',
+      compareBarTitle: 'Selected to Compare',
+      compareSelectedBtn: 'Compare Side by Side',
+      clearCompareBtn: 'Clear',
+      compareEyebrow: 'Side-by-Side Comparison Engine',
+      compareTitle: 'Compare verified scholarships clearly.',
+      compareSubtitle: 'Review financial benefits, eligibility verdicts, income caps, mandatory documents, and authentic preparation readiness across up to three scholarships.',
+      compareEmptyTitle: 'Select scholarships to compare',
+      compareEmptyBody: 'Pick up to three schemes below—or from Schemes, Eligibility, or Dashboard—to examine every mandatory requirement side by side.',
+      compareDifferencesTitle: 'Meaningful Differences & Eligibility Guardrails',
+      dimEligibility: 'Personal Eligibility & Rules',
+      dimBenefits: 'Verified Financial Benefits',
+      dimRegion: 'Applicable Region & Issuer',
+      dimAcademics: 'Academic Requirements',
+      dimIncome: 'Income & Asset Conditions',
+      dimDocuments: 'Mandatory Documents',
+      dimReadiness: 'Preparation Readiness',
+      dimDeadline: 'Application Deadline',
+      dimOfficialLink: 'Official Application Portal',
+      emptyGroupNotice: 'No scholarships fall in this classification for your current profile.',
+    },
   },
   te: {
     brandName: 'JANASATHI AI',
@@ -660,6 +754,7 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationBundle> = {
       assistant: 'AI సహాయకుడు',
       login: 'లాగిన్',
       dashboard: 'డాష్‌బోర్డ్',
+      compare: 'పోల్చండి',
       settings: 'సెట్టింగ్స్',
     },
     hero: {
@@ -980,6 +1075,52 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationBundle> = {
       otpChangeAccountBtn: 'ఖాతా మార్చండి / సైన్ అవుట్',
       otpSecurityNote: 'మీ 6-అంకెల భద్రతా కోడ్‌ను ఎవరితోనూ పంచుకోవద్దు. కోడ్ 5 నిమిషాల్లో గడువు ముగుస్తుంది మరియు ఒక్కసారి మాత్రమే పనిచేస్తుంది.',
     },
+    intelligenceHub: {
+      eyebrow: 'వ్యక్తిగతీకరించిన స్కాలర్‌షిప్ మేధస్సు',
+      title: 'మీ ప్రొఫైల్‌కు సరిపోయే అవకాశాలు.',
+      subtitle: 'అన్ని అధికారిక నియమాలపై ఖచ్చితమైన విశ్లేషణ — అర్హత, కావలసిన వివరాలు మరియు తదుపరి దశల వారీగా పథకాలను చూపుతుంది.',
+      findMyScholarshipsBtn: 'నా స్కాలర్‌షిప్‌లు కనుగొనండి',
+      refreshMatchesBtn: 'ఫలితాలు రిఫ్రెష్ చేయండి',
+      matchingInProgress: 'అధికారిక నియమాలు పరిశీలిస్తోంది...',
+      tabEligible: 'సంభావ్య అర్హత',
+      tabNeedsInfo: 'అదనపు సమాచారం అవసరం',
+      tabNotEligible: 'నిబంధనలు సరిపోలలేదు',
+      tabAll: 'అన్నీ చూడండి',
+      coverageLabel: 'నియమ సమాచార పూర్తి స్థాయి',
+      coverageHint: 'మీరు అందించిన నియమ వివరాల శాతం మాత్రమే; ఇది అర్హతను మార్చదు లేదా ప్రభుత్వ ఆమోదాన్ని హామీ ఇవ్వదు.',
+      rulesMetPrefix: 'సరిపోలినవి',
+      rulesUnmetPrefix: 'సరిపోలనివి',
+      rulesMissingPrefix: 'తెలియనివి',
+      missingProfileTitle: 'మరిన్ని అవకాశాల స్పష్టతకు కావలసిన ప్రొఫైల్ వివరాలు',
+      missingProfileAction: 'ప్రొఫైల్ వివరాలు పూర్తి చేయండి',
+      nextActionHeading: 'తదుపరి సిఫార్సు దశ',
+      priorityActionsTitle: 'మీ వ్యక్తిగత తదుపరి దశలు',
+      inspectGraphBtn: 'నిర్ణయ గ్రాఫ్ చూడండి',
+      hideGraphBtn: 'నిర్ణయ గ్రాఫ్ దాచు',
+      ruleBreakdownSummary: 'నియమం-వారీ వివరణ',
+      addToCompareBtn: 'పోల్చండి',
+      inCompareBtn: 'పోలికలో ఉంది',
+      compareLimitHint: 'ఒకేసారి గరిష్టంగా 3 స్కాలర్‌షిప్‌లను మాత్రమే పోల్చవచ్చు.',
+      compareBarTitle: 'పోలికకు ఎంచుకున్నవి',
+      compareSelectedBtn: 'పక్కపక్కనే పోల్చండి',
+      clearCompareBtn: 'క్లియర్',
+      compareEyebrow: 'పక్కపక్క పోలిక ఇంజిన్',
+      compareTitle: 'ధృవీకరించబడిన పథకాలను స్పష్టంగా పోల్చండి.',
+      compareSubtitle: 'మూడు స్కాలర్‌షిప్‌ల వరకు ఆర్థిక ప్రయోజనాలు, మీ అర్హత ఫలితం, ఆదాయ పరిమితులు, పత్రాలు మరియు తయారీ స్థాయిని పక్కపక్కనే చూడండి.',
+      compareEmptyTitle: 'పోల్చడానికి పథకాలను ఎంచుకోండి',
+      compareEmptyBody: 'క్రింది జాబితా నుండి లేదా పథకాలు / డాష్‌బోర్డ్ నుండి గరిష్టంగా మూడు స్కాలర్‌షిప్‌లను ఎంచుకోండి.',
+      compareDifferencesTitle: 'ప్రధాన వ్యత్యాసాలు & అర్హత జాగ్రత్తలు',
+      dimEligibility: 'వ్యక్తిగత అర్హత & నియమాలు',
+      dimBenefits: 'ధృవీకరించబడిన ప్రయోజనాలు',
+      dimRegion: 'వర్తించే ప్రాంతం & సంస్థ',
+      dimAcademics: 'విద్యా అర్హతలు',
+      dimIncome: 'ఆదాయ & ఆస్తి నియమాలు',
+      dimDocuments: 'తప్పనిసరి పత్రాలు',
+      dimReadiness: 'దరఖాస్తు సన్నద్ధత',
+      dimDeadline: 'దరఖాస్తు గడువు',
+      dimOfficialLink: 'అధికారిక పోర్టల్ లింక్',
+      emptyGroupNotice: 'మీ ప్రస్తుత ప్రొఫైల్ ఆధారంగా ఈ విభాగంలో పథకాలు లేవు.',
+    },
   },
   hi: {
     brandName: 'JANASATHI AI',
@@ -993,6 +1134,7 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationBundle> = {
       assistant: 'AI सहायक',
       login: 'लॉगिन',
       dashboard: 'डैशबोर्ड',
+      compare: 'तुलना करें',
       settings: 'सेटिंग्स',
     },
     hero: {
@@ -1312,6 +1454,52 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationBundle> = {
       otpSendingCode: 'ईमेल सुरक्षा कोड भेजा जा रहा है...',
       otpChangeAccountBtn: 'खाता बदलें / साइन आउट',
       otpSecurityNote: 'अपना छह अंकों का सुरक्षा कोड कभी किसी के साथ साझा न करें। कोड 5 मिनट में समाप्त हो जाता है और इस सत्र में केवल एक बार मान्य है।',
+    },
+    intelligenceHub: {
+      eyebrow: 'व्यक्तिगत छात्रवृत्ति बुद्धिमत्ता',
+      title: 'आपकी प्रोफ़ाइल के अनुरूप अवसर।',
+      subtitle: 'सभी सत्यापित आधिकारिक नियमों पर आधारित सटीक मूल्यांकन—पात्रता, आवश्यक विवरण और अगले कदमों के साथ।',
+      findMyScholarshipsBtn: 'मेरी छात्रवृत्तियाँ खोजें',
+      refreshMatchesBtn: 'परिणाम रीफ़्रेश करें',
+      matchingInProgress: 'सत्यापित नियम जाँचे जा रहे हैं...',
+      tabEligible: 'संभावित रूप से पात्र',
+      tabNeedsInfo: 'अतिरिक्त जानकारी आवश्यक',
+      tabNotEligible: 'अनिवार्य शर्तें पूरी नहीं',
+      tabAll: 'सभी मूल्यांकित',
+      coverageLabel: 'नियम विवरण पूर्णता',
+      coverageHint: 'उन नियमों का प्रतिशत जिनके लिए आपने जानकारी दी है। यह केवल प्रोफ़ाइल पूर्णता दर्शाता है, सरकारी स्वीकृति की गारंटी नहीं देता।',
+      rulesMetPrefix: 'संतुष्ट',
+      rulesUnmetPrefix: 'अपूर्ण',
+      rulesMissingPrefix: 'अज्ञात',
+      missingProfileTitle: 'स्पष्ट पात्रता जानने के लिए आवश्यक प्रोफ़ाइल विवरण',
+      missingProfileAction: 'अधूरी प्रोफ़ाइल भरें',
+      nextActionHeading: 'अनुशंसित अगला कदम',
+      priorityActionsTitle: 'आपके व्यक्तिगत अगले कदम',
+      inspectGraphBtn: 'निर्णय ग्राफ़ देखें',
+      hideGraphBtn: 'निर्णय ग्राफ़ छिपाएँ',
+      ruleBreakdownSummary: 'नियम-दर-नियम स्पष्टीकरण',
+      addToCompareBtn: 'तुलना करें',
+      inCompareBtn: 'तुलना में चयनित',
+      compareLimitHint: 'आप एक साथ अधिकतम 3 छात्रवृत्तियों की तुलना कर सकते हैं।',
+      compareBarTitle: 'तुलना हेतु चयनित',
+      compareSelectedBtn: 'आमने-सामने तुलना करें',
+      clearCompareBtn: 'हटाएँ',
+      compareEyebrow: 'तुलना इंजन',
+      compareTitle: 'सत्यापित छात्रवृत्तियों की स्पष्ट तुलना करें।',
+      compareSubtitle: 'तीन योजनाओं तक के वित्तीय लाभ, आपकी पात्रता स्थिति, आय सीमा, अनिवार्य दस्तावेज़ और तैयारी स्तर को एक साथ देखें।',
+      compareEmptyTitle: 'तुलना के लिए छात्रवृत्ति चुनें',
+      compareEmptyBody: 'सभी शर्तों को आमने-सामने देखने के लिए नीचे या योजना एक्सप्लोरर / डैशबोर्ड से 3 तक योजनाएँ चुनें।',
+      compareDifferencesTitle: 'मुख्य अंतर और पात्रता चेतावनी',
+      dimEligibility: 'व्यक्तिगत पात्रता और नियम',
+      dimBenefits: 'सत्यापित वित्तीय लाभ',
+      dimRegion: 'लागू क्षेत्र और मंत्रालय',
+      dimAcademics: 'शैक्षणिक आवश्यकताएँ',
+      dimIncome: 'आय और संपत्ति शर्तें',
+      dimDocuments: 'अनिवार्य दस्तावेज़',
+      dimReadiness: 'दस्तावेज़ तैयारी स्तर',
+      dimDeadline: 'आवेदन अंतिम तिथि',
+      dimOfficialLink: 'आधिकारिक आवेदन पोर्टल',
+      emptyGroupNotice: 'आपकी वर्तमान प्रोफ़ाइल के लिए इस श्रेणी में कोई छात्रवृत्ति नहीं है।',
     },
   },
 }

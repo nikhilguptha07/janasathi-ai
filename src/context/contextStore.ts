@@ -12,6 +12,7 @@ import type {
   EligibilityProfileDraft,
   EmailOtpStatusResponse,
   JourneyMilestone,
+  PersonalizedMatchResponse,
   SavedSchemeRecord,
   SupportedLanguage,
 } from '../types'
@@ -52,10 +53,12 @@ export interface SessionState {
   savedSchemesRemote: SavedSchemeRecord[]
   progressRemote: ApplicationProgressRecord[]
   savedSchemeSlugs: string[]
+  comparedSchemeSlugs: string[]
   journeyMilestones: JourneyMilestone[]
   eligibilityDraft: EligibilityProfileDraft
   eligibilityInput: EligibilityEvaluatePayload
   latestEvaluation: EligibilityEvaluateResponse | null
+  personalizedMatches: PersonalizedMatchResponse | null
 }
 
 export interface SessionContextValue extends SessionState {
@@ -63,6 +66,8 @@ export interface SessionContextValue extends SessionState {
   supabaseStatusText: string
   backendError: string | null
   toggleSavedScheme: (slug: string, schemeId?: string | null) => Promise<void>
+  toggleCompareScheme: (slug: string) => { added: boolean; limitReached: boolean }
+  clearComparedSchemes: () => void
   updateMilestoneStatus: (id: string, status: JourneyMilestone['status']) => Promise<void>
   updateSchemeProgress: (
     slug: string,
@@ -78,6 +83,9 @@ export interface SessionContextValue extends SessionState {
     input: EligibilityEvaluatePayload,
     result: EligibilityEvaluateResponse | null,
   ) => void
+  runPersonalizedMatching: (
+    overrideProfile?: EligibilityEvaluatePayload,
+  ) => Promise<{ ok: boolean; data: PersonalizedMatchResponse | null; error?: string }>
   saveProfile: (payload: CitizenProfileUpdatePayload) => Promise<{ ok: boolean; error?: string }>
   refreshCitizenWorkspace: () => Promise<void>
   syncAuthSession: (

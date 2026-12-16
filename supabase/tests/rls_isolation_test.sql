@@ -267,6 +267,49 @@ BEGIN
   PERFORM set_config('janasathi.otp_verified_rows', verified_rows::text, true);
 END $$;
 
+-- 6. Verify matching_profile JSONB isolation (when migration 006 is applied)
+RESET ROLE;
+DO $$
+DECLARE
+  has_matching_col BOOLEAN := false;
+  a_income TEXT := '';
+  b_read_a_matching INT := -1;
+BEGIN
+  SELECT EXISTS (
+    SELECT 1
+    FROM information_schema.columns
+    WHERE table_schema = 'public'
+      AND table_name = 'citizen_profiles'
+      AND column_name = 'matching_profile'
+  ) INTO has_matching_col;
+
+  IF NOT has_matching_col THEN
+    PERFORM set_config('janasathi.matching_col_present', 'false', true);
+    RETURN;
+  END IF;
+  PERFORM set_config('janasathi.matching_col_present', 'true', true);
+
+  UPDATE public.citizen_profiles
+  SET matching_profile = '{"annual_family_income_inr": 180000, "education_level": "ug_technical_year1"}'::jsonb
+  WHERE id = '11111111-1111-1111-1111-111111111111';
+
+  EXECUTE 'SET LOCAL ROLE authenticated';
+  PERFORM set_config('request.jwt.claims', '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated","session_id":"sess-verified"}', true);
+  SELECT COALESCE(matching_profile ->> 'annual_family_income_inr', '')
+  INTO a_income
+  FROM public.citizen_profiles
+  WHERE id = '11111111-1111-1111-1111-111111111111';
+
+  PERFORM set_config('request.jwt.claims', '{"sub":"22222222-2222-2222-2222-222222222222","role":"authenticated","session_id":"sess-verified"}', true);
+  SELECT count(*) INTO b_read_a_matching
+  FROM public.citizen_profiles
+  WHERE id = '11111111-1111-1111-1111-111111111111' AND matching_profile ? 'annual_family_income_inr';
+  EXECUTE 'RESET ROLE';
+
+  PERFORM set_config('janasathi.matching_a_income', a_income, true);
+  PERFORM set_config('janasathi.matching_b_count', b_read_a_matching::text, true);
+END $$;
+
 INSERT INTO rls_verification_report (check_no, check_name, observed, status)
 SELECT 14, 'Unverified password session blocked from citizen_profiles under Email OTP required mode',
   format('rows=%s', current_setting('janasathi.otp_unverified_rows')),
@@ -281,7 +324,16 @@ UNION ALL
 SELECT 16, 'Verified session_id restores citizen_profiles access under Email OTP required mode',
   format('rows=%s', current_setting('janasathi.otp_verified_rows')),
   CASE WHEN current_setting('janasathi.otp_verified_rows') = '1' THEN 'PASS' ELSE 'FAIL' END
-WHERE current_setting('janasathi.otp_mig_present') = 'true';
+WHERE current_setting('janasathi.otp_mig_present') = 'true'
+UNION ALL
+SELECT 17, 'Citizen matching_profile JSONB remains isolated from other citizens under RLS',
+  format('a_income=%s, b_rows=%s', current_setting('janasathi.matching_a_income'), current_setting('janasathi.matching_b_count')),
+  CASE
+    WHEN current_setting('janasathi.matching_a_income') = '180000'
+     AND current_setting('janasathi.matching_b_count') = '0'
+    THEN 'PASS' ELSE 'FAIL'
+  END
+WHERE current_setting('janasathi.matching_col_present') = 'true';
 
 SELECT check_no, check_name, observed, status
 FROM rls_verification_report
