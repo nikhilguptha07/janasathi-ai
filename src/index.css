@@ -18,14 +18,20 @@
   color-scheme: light;
   --bg-porcelain: #F8FAFC;
   --bg-navy: #0B1528;
+  --bg-navy-elevated: #11203A;
   --accent-emerald: #047857;
   --accent-emerald-hover: #065F46;
-  --surface-tint: rgba(11, 21, 40, 0.035);
+  --surface-tint: rgba(11, 21, 40, 0.032);
   --surface-emerald-tint: rgba(4, 120, 87, 0.07);
   --border-subtle: rgba(11, 21, 40, 0.11);
-  --shadow-editorial: 0 1px 2px rgba(11, 21, 40, 0.04), 0 12px 32px -12px rgba(11, 21, 40, 0.08);
+  --border-dark: rgba(248, 250, 252, 0.14);
+  --shadow-editorial: 0 1px 2px rgba(11, 21, 40, 0.04), 0 10px 28px -14px rgba(11, 21, 40, 0.08);
+  --shadow-panel: 0 14px 36px -16px rgba(11, 21, 40, 0.18);
+  --radius-card: 14px;
+  --radius-control: 10px;
   --motion-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
   --motion-hover-ms: 160ms;
+  --motion-press-ms: 120ms;
   --motion-control-ms: 190ms;
 }
 
@@ -79,13 +85,28 @@
 
   .font-editorial {
     font-family: var(--font-editorial);
-    letter-spacing: -0.02em;
+    letter-spacing: -0.022em;
   }
 
   html[lang="te"] .font-editorial,
   html[lang="hi"] .font-editorial {
     font-family: var(--font-display);
     letter-spacing: 0;
+  }
+
+  .type-hero-display {
+    font-size: clamp(2.5rem, 4.9vw, 4.75rem);
+    line-height: 0.96;
+  }
+
+  .type-page-heading {
+    font-size: clamp(1.85rem, 2.9vw, 2.65rem);
+    line-height: 1.1;
+  }
+
+  .type-section-heading {
+    font-size: clamp(1.375rem, 2.25vw, 1.875rem);
+    line-height: 1.18;
   }
 
   .tabular-nums {
@@ -99,7 +120,7 @@
 
   :focus-visible {
     outline: 2px solid #047857;
-    outline-offset: 3px;
+    outline-offset: 2px;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -116,26 +137,25 @@
   }
 }
 
-/* Restrained architectural grid rules derived cleanly from Navy & Porcelain */
+/* Fine architectural grid & currency engraving rules derived strictly from Navy & Porcelain */
 .hairline-grid-dark {
   background-image:
-    linear-gradient(to right, rgba(248, 250, 252, 0.045) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(248, 250, 252, 0.045) 1px, transparent 1px);
+    linear-gradient(to right, rgba(248, 250, 252, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(248, 250, 252, 0.04) 1px, transparent 1px);
   background-size: 64px 64px;
 }
 
 .hairline-grid-light {
   background-image:
-    linear-gradient(to right, rgba(11, 21, 40, 0.045) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(11, 21, 40, 0.045) 1px, transparent 1px);
+    linear-gradient(to right, rgba(11, 21, 40, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(11, 21, 40, 0.04) 1px, transparent 1px);
   background-size: 64px 64px;
 }
 
-/* Tactile micro-interaction button & surface utilities */
 .monolith-card {
   background-color: #F8FAFC;
   border: 1px solid rgba(11, 21, 40, 0.11);
-  border-radius: 16px;
+  border-radius: var(--radius-card);
   box-shadow: var(--shadow-editorial);
 }
 

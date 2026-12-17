@@ -9,9 +9,8 @@ interface EditorialCardProps {
 const SURFACE_CLASSES = {
   porcelain: 'bg-[#F8FAFC] text-[#0B1528] border-[#0B1528]/11 shadow-[0_1px_2px_rgba(11,21,40,0.04)]',
   muted: 'bg-[#0B1528]/[0.025] text-[#0B1528] border-[#0B1528]/11',
-  tint: 'bg-[#047857]/[0.05] text-[#0B1528] border-[#047857]/25',
+  tint: 'bg-[#047857]/[0.05] text-[#0B1528] border-[#047857]/24',
   navy: 'bg-[#0B1528] text-[#F8FAFC] border-[#0B1528]',
-  // Backward-compatible token aliases
   light: 'bg-[#F8FAFC] text-[#0B1528] border-[#0B1528]/11 shadow-[0_1px_2px_rgba(11,21,40,0.04)]',
   cream: 'bg-[#F8FAFC] text-[#0B1528] border-[#0B1528]/11 shadow-[0_1px_2px_rgba(11,21,40,0.04)]',
   peach: 'bg-[#0B1528]/[0.03] text-[#0B1528] border-[#0B1528]/12',
@@ -26,7 +25,7 @@ export function EditorialCard({
 }: EditorialCardProps) {
   return (
     <div
-      className={`rounded-2xl border p-6 sm:p-7 transition-colors duration-200 ${SURFACE_CLASSES[surface]} ${className}`}
+      className={`rounded-[14px] border p-5 sm:p-6 transition-colors duration-150 ${SURFACE_CLASSES[surface]} ${className}`}
     >
       {children}
     </div>

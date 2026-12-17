@@ -26,6 +26,7 @@ import {
   ZoomIn,
   ZoomOut,
 } from 'lucide-react'
+import { EngravedIrisSpecimen } from '../components/brand/EngravedIrisArtwork'
 import { PageShell } from '../components/layout/PageShell'
 import { FormattedProse } from '../components/ui/FormattedProse'
 import { MagneticButton } from '../components/ui/MagneticButton'
@@ -988,7 +989,14 @@ export function DocumentsPage() {
             </div>
 
             {/* Active Document Stage */}
-            <div className="relative flex min-h-[380px] items-center justify-center overflow-auto bg-[#0B1528] p-5 sm:min-h-[460px]">
+            <div className="relative flex min-h-[380px] items-center justify-center overflow-hidden bg-[#0B1528] p-5 sm:min-h-[460px]">
+              {!activeStagedFile && (
+                <EngravedIrisSpecimen
+                  surface="navy"
+                  accentOpacity={0.14}
+                  className="pointer-events-none absolute -bottom-24 right-[-20px] h-64 w-64"
+                />
+              )}
               {/* Real Processing Scan Sweep Strictly During Actual Upload/Gemini Processing */}
               {analyzing && (
                 <>
@@ -1018,12 +1026,12 @@ export function DocumentsPage() {
               )}
 
               {!activeStagedFile ? (
-                <div className="max-w-xs space-y-3 text-center">
-                  <UploadCloud className="mx-auto h-10 w-10 text-[#047857]" aria-hidden="true" />
+                <div className="relative z-10 max-w-xs space-y-3 text-center">
+                  <UploadCloud className="mx-auto h-10 w-10 text-[#34D399]" aria-hidden="true" />
                   <p className="font-display text-sm font-bold text-[#F8FAFC]">
                     Drop or load synthetic certificates
                   </p>
-                  <p className="text-xs leading-relaxed text-[#F8FAFC]/65">
+                  <p className="text-xs leading-relaxed text-[#F8FAFC]/70">
                     Select files from the left queue or load synthetic demo certificates to inspect structured extraction without transmitting real PII.
                   </p>
                 </div>
@@ -1162,8 +1170,8 @@ export function DocumentsPage() {
                       </StatusBadge>
                       <span className="text-xs font-bold uppercase tracking-wider text-[#047857]">
                         {activeExtractedDoc.provider_used === 'manual-user-confirmed'
-                          ? 'Manual Verification'
-                          : `${activeExtractedDoc.confidence} confidence`}
+                          ? 'User-Confirmed (Manual)'
+                          : `AI-Extracted (${activeExtractedDoc.confidence})`}
                       </span>
                     </div>
 

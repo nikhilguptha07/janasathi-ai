@@ -13,9 +13,11 @@ import {
   HelpCircle,
   RefreshCw,
   SlidersHorizontal,
+  Sparkles,
   UserCheck,
   XCircle,
 } from 'lucide-react'
+import { EngravedIrisSpecimen } from '../components/brand/EngravedIrisArtwork'
 import { DashboardCopilotPanel } from '../components/dashboard/DashboardCopilotPanel'
 import { ScholarshipIntelligencePanel } from '../components/dashboard/ScholarshipIntelligencePanel'
 import {
@@ -25,8 +27,10 @@ import {
   STATES_OPTIONS,
 } from '../data/eligibilityOptions'
 import { EditorialCard } from '../components/ui/EditorialCard'
+import { EmptyStatePanel } from '../components/ui/EmptyStatePanel'
 import { MagneticButton } from '../components/ui/MagneticButton'
 import { PhaseNotice } from '../components/ui/PhaseNotice'
+import { ReadinessRing } from '../components/ui/ReadinessRing'
 import { StatusBadge } from '../components/ui/StatusBadge'
 import { useLanguage, useMotionPreference, useSession } from '../context/contextStore'
 import { fetchVerifiedSchemeDetail } from '../services/apiClient'
@@ -600,6 +604,7 @@ export function DashboardPage() {
   const [savedSchemeDetails, setSavedSchemeDetails] = useState<Record<string, VerifiedSchemeDetail>>({})
   const [detailsLoading, setDetailsLoading] = useState(false)
   const [profileExpanded, setProfileExpanded] = useState(false)
+  const [copilotExpanded, setCopilotExpanded] = useState(true)
   const [syncRefreshing, setSyncRefreshing] = useState(false)
   const [matchingBusy, setMatchingBusy] = useState(false)
   const [matchingError, setMatchingError] = useState('')
@@ -763,6 +768,26 @@ export function DashboardPage() {
               isProfileToggle: false,
             }
 
+  const readinessPct =
+    docStats.totalDocs > 0 ? Math.round((docStats.completedDocs / docStats.totalDocs) * 100) : 0
+  const prioritySchemeTitle =
+    (savedSchemeSlugs.length > 0 ? savedSchemeDetails[savedSchemeSlugs[0]]?.title : undefined) ||
+    matchingSchemes[0]?.title ||
+    'Verified Government Scholarships'
+  const prioritySchemeSlug =
+    (savedSchemeSlugs.length > 0 ? savedSchemeSlugs[0] : undefined) || matchingSchemes[0]?.slug
+
+  const totalEvaluatedCount = activeEvaluation?.total_evaluated ?? 0
+  const eligPct =
+    totalEvaluatedCount > 0
+      ? Math.round(((activeEvaluation?.potentially_eligible_count ?? 0) / totalEvaluatedCount) * 100)
+      : 0
+  const infoPct =
+    totalEvaluatedCount > 0
+      ? Math.round(((activeEvaluation?.needs_more_info_count ?? 0) / totalEvaluatedCount) * 100)
+      : 0
+  const unmetPct = Math.max(0, 100 - eligPct - infoPct)
+
   const syncBadgeText =
     syncStatus === 'connected'
       ? 'Synced Live'
@@ -835,13 +860,153 @@ export function DashboardPage() {
         </div>
       )}
 
-      {/* Concept Board 02 Asymmetric 2x2 Bento Grid */}
+      {/* V2 Monolith Workspace Grid */}
       <motion.div
         initial={prefersReducedMotion ? false : { opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: prefersReducedMotion ? 0 : 0.3, ease: 'easeOut' }}
         className="mt-7 grid grid-cols-1 gap-6 lg:grid-cols-12"
       >
+        {/* TOP PRIORITY COMMAND BANNER: Asymmetric Midnight Navy Focus + Engraved Iris */}
+        <section
+          aria-label="Priority Preparation Summary"
+          className="relative overflow-hidden rounded-2xl border border-[#0B1528] bg-[#0B1528] p-6 text-[#F8FAFC] shadow-[0_14px_38px_rgba(11,21,40,0.14)] sm:p-7 lg:col-span-12"
+        >
+          <EngravedIrisSpecimen
+            surface="navy"
+            accentOpacity={0.14}
+            className="absolute -bottom-24 right-[-20px] h-72 w-72 sm:right-6"
+          />
+
+          <div className="relative z-10 grid gap-6 lg:grid-cols-12 lg:items-center">
+            <div className="space-y-4 lg:col-span-8">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-[#34D399]/30 bg-[#047857]/25 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.14em] text-[#6EE7B7]">
+                  <Sparkles className="h-3 w-3" aria-hidden="true" />
+                  <span>Priority Workspace Focus</span>
+                </span>
+                {prioritySchemeSlug && (
+                  <Link
+                    to={`/schemes/${prioritySchemeSlug}`}
+                    className="text-xs font-medium text-[#F8FAFC]/75 underline-offset-4 hover:text-[#6EE7B7] hover:underline"
+                  >
+                    Active Focus: {prioritySchemeTitle}
+                  </Link>
+                )}
+              </div>
+
+              <div>
+                <h2 className="font-display text-2xl font-bold tracking-tight text-[#F8FAFC] sm:text-[28px]">
+                  {nextStepBanner.label}
+                </h2>
+                <p className="mt-1.5 max-w-2xl text-xs leading-relaxed text-[#F8FAFC]/75 sm:text-sm">
+                  {activeEvaluation
+                    ? `Across ${activeEvaluation.total_evaluated} verified rulesets: ${activeEvaluation.potentially_eligible_count} potentially eligible, ${activeEvaluation.needs_more_info_count} awaiting profile details, and ${activeEvaluation.not_eligible_count} unmet.`
+                    : 'Run deterministic eligibility checks or bookmark a scholarship to generate personalized readiness percentages.'}
+                </p>
+              </div>
+
+              {/* Proportional Eligibility Distribution Bar (Strictly Derived From Real Counts) */}
+              {activeEvaluation && activeEvaluation.total_evaluated > 0 && (
+                <div className="max-w-xl space-y-2 pt-1">
+                  <div
+                    className="flex h-2 w-full overflow-hidden rounded-full bg-[#F8FAFC]/12"
+                    role="img"
+                    aria-label={`Eligibility distribution: ${activeEvaluation.potentially_eligible_count} potentially eligible, ${activeEvaluation.needs_more_info_count} need info, ${activeEvaluation.not_eligible_count} unmet`}
+                  >
+                    {eligPct > 0 && (
+                      <div
+                        style={{ width: `${eligPct}%` }}
+                        className="h-full bg-[#34D399] transition-all duration-300"
+                      />
+                    )}
+                    {infoPct > 0 && (
+                      <div
+                        style={{ width: `${infoPct}%` }}
+                        className="h-full bg-[#F8FAFC]/65 transition-all duration-300"
+                      />
+                    )}
+                    {unmetPct > 0 && (
+                      <div
+                        style={{ width: `${unmetPct}%` }}
+                        className="h-full bg-[#F8FAFC]/20 transition-all duration-300"
+                      />
+                    )}
+                  </div>
+                  <div className="flex flex-wrap items-center gap-4 text-[11px] font-medium text-[#F8FAFC]/80">
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="h-2 w-2 rounded-full bg-[#34D399]" aria-hidden="true" />
+                      Potentially Eligible: {activeEvaluation.potentially_eligible_count}
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="h-2 w-2 rounded-full bg-[#F8FAFC]/65" aria-hidden="true" />
+                      Info Needed: {activeEvaluation.needs_more_info_count}
+                    </span>
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="h-2 w-2 rounded-full bg-[#F8FAFC]/25" aria-hidden="true" />
+                      Not Eligible: {activeEvaluation.not_eligible_count}
+                    </span>
+                  </div>
+                </div>
+              )}
+
+              <div className="flex flex-wrap items-center gap-3 pt-1">
+                {nextStepBanner.isProfileToggle ? (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setProfileExpanded(true)
+                      document.getElementById('matching-profile')?.scrollIntoView({
+                        behavior: prefersReducedMotion ? 'auto' : 'smooth',
+                        block: 'start',
+                      })
+                    }}
+                    className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#047857] px-4 text-xs font-semibold text-[#F8FAFC] transition-colors hover:bg-[#059669] cursor-pointer"
+                  >
+                    <span>Complete Profile Fields</span>
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </button>
+                ) : (
+                  <Link
+                    to={nextStepBanner.to}
+                    className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#047857] px-4 text-xs font-semibold text-[#F8FAFC] transition-colors hover:bg-[#059669]"
+                  >
+                    <span>Continue Next Step</span>
+                    <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  </Link>
+                )}
+
+                <Link
+                  to={prioritySchemeSlug ? `/journey?scheme=${encodeURIComponent(prioritySchemeSlug)}` : '/journey'}
+                  className="inline-flex h-10 items-center gap-2 rounded-xl border border-[#F8FAFC]/25 bg-[#F8FAFC]/[0.06] px-4 text-xs font-semibold text-[#F8FAFC] transition-colors hover:border-[#34D399]/60 hover:bg-[#F8FAFC]/10"
+                >
+                  <span>Open Preparation Journey</span>
+                </Link>
+              </div>
+            </div>
+
+            <div className="flex flex-row items-center justify-between gap-4 rounded-xl border border-[#F8FAFC]/14 bg-[#F8FAFC]/[0.05] p-4 backdrop-blur-sm lg:col-span-4 lg:justify-end">
+              <div className="space-y-1.5 text-left lg:text-right">
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-[#6EE7B7]">
+                  Checklist Readiness
+                </p>
+                <p className="text-sm font-bold text-[#F8FAFC]">
+                  {docStats.completedDocs}/{docStats.totalDocs} Verified Docs
+                </p>
+                <p className="text-xs text-[#F8FAFC]/65">
+                  {savedSchemeSlugs.length} saved · {prepSteps.filter((s) => s.done).length}/4 stages
+                </p>
+              </div>
+              <ReadinessRing
+                percentage={readinessPct}
+                surface="navy"
+                size="md"
+                label="Docs"
+              />
+            </div>
+          </div>
+        </section>
+
         {/* TOP-LEFT: Application Preparation Stepper */}
         <section
           aria-label="Application Preparation"
@@ -1078,9 +1243,38 @@ export function DashboardPage() {
           </div>
         </section>
 
-        {/* BOTTOM-RIGHT: Embedded Ask JANASATHI AI Copilot */}
+        {/* BOTTOM-RIGHT: Collapsible Ask JANASATHI AI Copilot */}
         <div className="min-w-0 lg:col-span-5">
-          <DashboardCopilotPanel embedded />
+          <div className="rounded-2xl border border-[#0B1528]/12 bg-[#F8FAFC] shadow-[0_1px_2px_rgba(11,21,40,0.04)] overflow-hidden">
+            <div className="flex items-center justify-between border-b border-[#0B1528]/10 bg-[#0B1528]/[0.02] px-5 py-3">
+              <span className="text-xs font-bold uppercase tracking-[0.1em] text-[#0B1528]">
+                Contextual AI Assistant
+              </span>
+              <button
+                type="button"
+                onClick={() => setCopilotExpanded((prev) => !prev)}
+                aria-expanded={copilotExpanded}
+                className="inline-flex items-center gap-1 rounded-lg border border-[#0B1528]/15 bg-[#F8FAFC] px-2.5 py-1 text-[11px] font-semibold text-[#0B1528] transition-colors hover:border-[#047857] hover:text-[#047857] cursor-pointer"
+              >
+                <span>{copilotExpanded ? 'Collapse' : 'Expand'}</span>
+                {copilotExpanded ? (
+                  <ChevronUp className="h-3.5 w-3.5" aria-hidden="true" />
+                ) : (
+                  <ChevronDown className="h-3.5 w-3.5" aria-hidden="true" />
+                )}
+              </button>
+            </div>
+            {copilotExpanded ? (
+              <DashboardCopilotPanel embedded />
+            ) : (
+              <div className="flex items-center justify-between gap-3 px-5 py-4 text-xs text-[#0B1528]/70">
+                <span>Ask grounded scheme or certificate questions anytime.</span>
+                <Link to="/assistant" className="shrink-0 font-semibold text-[#047857] hover:underline">
+                  Full Assistant →
+                </Link>
+              </div>
+            )}
+          </div>
         </div>
       </motion.div>
 
@@ -1172,23 +1366,21 @@ export function DashboardPage() {
         </div>
 
         {savedSchemeSlugs.length === 0 ? (
-          <EditorialCard surface="porcelain" className="py-10 text-center">
-            <Bookmark className="mx-auto h-8 w-8 text-[#047857]" aria-hidden="true" />
-            <h3 className="mt-3 font-display text-lg font-bold text-[#0B1528]">
-              No scholarships bookmarked yet
-            </h3>
-            <p className="mx-auto mt-1.5 max-w-md text-xs leading-relaxed text-[#0B1528]/70">
-              Save verified schemes to manage document readiness checklists and preparation stages here.
-            </p>
-            <div className="mt-5 flex flex-wrap justify-center gap-3">
-              <MagneticButton to="/schemes" variant="primary" className="text-xs">
-                Browse Schemes
-              </MagneticButton>
-              <MagneticButton to="/eligibility" variant="secondary" className="text-xs">
-                Check Eligibility
-              </MagneticButton>
-            </div>
-          </EditorialCard>
+          <EmptyStatePanel
+            title="No scholarships bookmarked yet"
+            description="Save verified schemes from Explorer or Eligibility results to manage personalized document checklists and portal tracking here."
+            icon={<Bookmark className="h-5 w-5" aria-hidden="true" />}
+            action={
+              <>
+                <MagneticButton to="/schemes" variant="primary" className="text-xs">
+                  Browse Schemes
+                </MagneticButton>
+                <MagneticButton to="/eligibility" variant="secondary" className="text-xs">
+                  Check Eligibility
+                </MagneticButton>
+              </>
+            }
+          />
         ) : detailsLoading && Object.keys(savedSchemeDetails).length === 0 ? (
           <div className="grid gap-4 md:grid-cols-2">
             {[0, 1].map((idx) => (

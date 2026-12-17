@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import {
   ArrowRight,
   ArrowUpDown,
@@ -7,6 +7,7 @@ import {
   Calendar,
   CheckCircle2,
   Columns3,
+  Compass,
   ExternalLink,
   HelpCircle,
   Search,
@@ -21,6 +22,7 @@ import {
   formatStudentDeadline,
 } from '../components/schemes/schemeDisplay'
 import { EditorialCard } from '../components/ui/EditorialCard'
+import { EmptyStatePanel } from '../components/ui/EmptyStatePanel'
 import { MagneticButton } from '../components/ui/MagneticButton'
 import { PhaseNotice } from '../components/ui/PhaseNotice'
 import { StatusBadge } from '../components/ui/StatusBadge'
@@ -35,8 +37,19 @@ import { translateWithCache } from '../services/translationCache'
 import type { SchemeListApiResponse } from '../types'
 
 type RegionFilter = 'all' | 'ap' | 'central'
+type SupportFilter = 'all' | 'grant' | 'reimbursement' | 'loan'
 type SortOption = 'default' | 'title_asc' | 'title_desc' | 'ap_first' | 'central_first'
 type ApplicationStatusFilter = 'all' | 'open' | 'closed' | 'unconfirmed'
+
+function parseRegionParam(raw: string | null): RegionFilter {
+  if (raw === 'ap' || raw === 'central') return raw
+  return 'all'
+}
+
+function parseSupportParam(raw: string | null): SupportFilter {
+  if (raw === 'grant' || raw === 'reimbursement' || raw === 'loan') return raw
+  return 'all'
+}
 
 function getAidTypeTag(slug: string, scholarshipType?: string | null, benefits?: string | null): string {
   const combined = `${slug} ${scholarshipType || ''} ${benefits || ''}`.toLowerCase()
@@ -99,15 +112,32 @@ export function SchemesPage() {
     latestEvaluation,
     personalizedMatches,
   } = useSession()
+  const [searchParams, setSearchParams] = useSearchParams()
   const [compareNotice, setCompareNotice] = useState('')
   const [query, setQuery] = useState('')
   const [selectedCategory, setSelectedCategory] = useState<string>('All')
-  const [regionFilter, setRegionFilter] = useState<RegionFilter>('all')
+  const [regionFilter, setRegionFilter] = useState<RegionFilter>(() =>
+    parseRegionParam(searchParams.get('region')),
+  )
+  const [supportFilter, setSupportFilter] = useState<SupportFilter>(() =>
+    parseSupportParam(searchParams.get('support')),
+  )
   const [educationStage, setEducationStage] = useState<string>('all')
   const [scholarshipType, setScholarshipType] = useState<string>('All')
   const [studentCategory, setStudentCategory] = useState<string>('all')
   const [applicationStatus, setApplicationStatus] = useState<ApplicationStatusFilter>('all')
   const [sortOption, setSortOption] = useState<SortOption>('default')
+
+  useEffect(() => {
+    const urlRegion = searchParams.get('region')
+    const urlSupport = searchParams.get('support')
+    if (urlRegion !== null) {
+      setRegionFilter(parseRegionParam(urlRegion))
+    }
+    if (urlSupport !== null) {
+      setSupportFilter(parseSupportParam(urlSupport))
+    }
+  }, [searchParams])
   const [apiLoading, setApiLoading] = useState(true)
   const [apiMode, setApiMode] = useState<'connected' | 'offline'>('offline')
   const [apiResult, setApiResult] = useState<SchemeListApiResponse | null>(null)
@@ -171,7 +201,15 @@ export function SchemesPage() {
   }, [query, selectedCategory, regionFilter, educationStage, scholarshipType, studentCategory, applicationStatus])
 
   const sortedSchemes = useMemo(() => {
-    const items = [...(apiResult?.items ?? [])]
+    let items = [...(apiResult?.items ?? [])]
+    if (supportFilter !== 'all') {
+      items = items.filter((item) => {
+        const tag = getAidTypeTag(item.slug, item.scholarship_type, item.benefits_summary)
+        if (supportFilter === 'loan') return tag === 'Education Loan & Interest Subvention'
+        if (supportFilter === 'reimbursement') return tag === 'Fee Reimbursement'
+        return tag === 'Direct Grant / Stipend'
+      })
+    }
     switch (sortOption) {
       case 'title_asc':
         return items.sort((a, b) => a.title.localeCompare(b.title))
@@ -184,7 +222,7 @@ export function SchemesPage() {
       default:
         return items
     }
-  }, [apiResult, sortOption])
+  }, [apiResult, sortOption, supportFilter])
 
   useEffect(() => {
     if (language === 'en' || sortedSchemes.length === 0) {
@@ -211,6 +249,7 @@ export function SchemesPage() {
     Boolean(query.trim()) ||
     selectedCategory !== 'All' ||
     regionFilter !== 'all' ||
+    supportFilter !== 'all' ||
     educationStage !== 'all' ||
     scholarshipType !== 'All' ||
     studentCategory !== 'all' ||
@@ -221,11 +260,15 @@ export function SchemesPage() {
     setQuery('')
     setSelectedCategory('All')
     setRegionFilter('all')
+    setSupportFilter('all')
     setEducationStage('all')
     setScholarshipType('All')
     setStudentCategory('all')
     setApplicationStatus('all')
     setSortOption('default')
+    if (searchParams.toString()) {
+      setSearchParams({})
+    }
   }
 
   return (
@@ -374,6 +417,33 @@ export function SchemesPage() {
                 </button>
               ))}
             </div>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 border-t border-[#0B1528]/10 pt-4">
+            <span className="text-xs font-semibold text-[#0B1528]/70">Support Type:</span>
+            {(
+              [
+                { id: 'all', label: 'All Aid Types' },
+                { id: 'grant', label: 'Direct Grants' },
+                { id: 'reimbursement', label: 'Fee Reimbursements' },
+                { id: 'loan', label: 'Education Loan Support' },
+              ] as const
+            ).map((sup) => (
+              <button
+                key={sup.id}
+                type="button"
+                onClick={() => setSupportFilter(sup.id)}
+                className={`min-h-[32px] rounded-full border px-3 py-1 text-xs font-semibold transition-colors cursor-pointer ${
+                  supportFilter === sup.id
+                    ? sup.id === 'loan'
+                      ? 'border-[#0B1528] bg-[#0B1528] text-[#F8FAFC]'
+                      : 'border-[#047857] bg-[#047857] text-[#F8FAFC]'
+                    : 'border-[#0B1528]/18 bg-[#F8FAFC] text-[#0B1528] hover:border-[#047857]'
+                }`}
+              >
+                {sup.label}
+              </button>
+            ))}
           </div>
 
           <div className="grid gap-3 border-t border-[#0B1528]/10 pt-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -594,16 +664,30 @@ export function SchemesPage() {
                       {tx(formatDirectorySummary(scheme.summary))}
                     </p>
 
-                    <div className="rounded-xl border border-[#047857]/18 bg-[#047857]/[0.055] p-4">
+                    <div
+                      className={`rounded-xl border p-4 ${
+                        getAidTypeTag(scheme.slug, scheme.scholarship_type, scheme.benefits_summary) ===
+                        'Education Loan & Interest Subvention'
+                          ? 'border-[#0B1528]/20 bg-[#0B1528]/[0.04]'
+                          : 'border-[#047857]/18 bg-[#047857]/[0.055]'
+                      }`}
+                    >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <p className="text-xs font-semibold text-[#047857]">
                           {t.schemesPage.benefitsLabel}
                         </p>
-                        <span className="rounded-full border border-[#0B1528]/15 bg-[#F8FAFC] px-2 py-0.5 text-[10px] font-bold text-[#0B1528]">
+                        <span
+                          className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold ${
+                            getAidTypeTag(scheme.slug, scheme.scholarship_type, scheme.benefits_summary) ===
+                            'Education Loan & Interest Subvention'
+                              ? 'bg-[#0B1528] text-[#F8FAFC]'
+                              : 'border border-[#0B1528]/15 bg-[#F8FAFC] text-[#0B1528]'
+                          }`}
+                        >
                           {getAidTypeTag(scheme.slug, scheme.scholarship_type, scheme.benefits_summary)}
                         </span>
                       </div>
-                      <p className="mt-1.5 text-sm font-bold leading-relaxed text-[#0B1528] break-words">
+                      <p className="mt-2 font-display text-base font-bold leading-snug text-[#0B1528] break-words">
                         {benefitInfo.text}
                       </p>
                     </div>
@@ -653,21 +737,20 @@ export function SchemesPage() {
             })}
           </div>
         ) : (
-          <EditorialCard surface="porcelain" className="py-14 text-center">
-            <h2 className="font-display text-xl font-bold text-[#0B1528]">
-              No matching verified schemes found
-            </h2>
-            <p className="mx-auto mt-2 max-w-md text-sm text-[#0B1528]/70">
-              Try clearing your search terms or switching region and category filters.
-            </p>
-            <button
-              type="button"
-              onClick={resetAllFilters}
-              className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[#047857] px-5 py-2.5 text-xs font-semibold text-[#F8FAFC] hover:bg-[#047857]/90 cursor-pointer"
-            >
-              {t.schemesPage.resetFilters}
-            </button>
-          </EditorialCard>
+          <EmptyStatePanel
+            title="No matching verified schemes found"
+            description="Try clearing your search terms or adjusting the region, aid type, and category filters."
+            icon={<Compass className="h-5 w-5" aria-hidden="true" />}
+            action={
+              <button
+                type="button"
+                onClick={resetAllFilters}
+                className="inline-flex min-h-[42px] items-center gap-2 rounded-xl bg-[#047857] px-5 py-2.5 text-xs font-semibold text-[#F8FAFC] transition-colors hover:bg-[#059669] cursor-pointer"
+              >
+                {t.schemesPage.resetFilters}
+              </button>
+            }
+          />
         )}
 
         {/* Compact Official Portals Reference */}

@@ -18,6 +18,7 @@ import {
 } from 'lucide-react'
 import { PageShell } from '../components/layout/PageShell'
 import { EditorialCard } from '../components/ui/EditorialCard'
+import { EmptyStatePanel } from '../components/ui/EmptyStatePanel'
 import { MagneticButton } from '../components/ui/MagneticButton'
 import { PhaseNotice } from '../components/ui/PhaseNotice'
 import { StatusBadge } from '../components/ui/StatusBadge'
@@ -201,8 +202,34 @@ export function ComparePage() {
     setSearchParams({}, { replace: true })
   }
 
+  const handleReplaceSlug = (oldSlug: string, newSlug: string) => {
+    if (!newSlug || oldSlug === newSlug || activeSlugs.includes(newSlug)) return
+    const next = activeSlugs.map((s) => (s === oldSlug ? newSlug : s))
+    if (comparedSchemeSlugs.includes(oldSlug)) {
+      toggleCompareScheme(oldSlug)
+    }
+    if (!comparedSchemeSlugs.includes(newSlug)) {
+      toggleCompareScheme(newSlug)
+    }
+    setSearchParams({ schemes: next.join(',') }, { replace: true })
+  }
+
   const availableToAdd = catalogSchemes.filter((s) => !activeSlugs.includes(s.slug))
   const comparedSchemes: ComparedSchemeItem[] = compareData?.schemes ?? []
+
+  const sharedMandatoryDocNames = useMemo(() => {
+    if (comparedSchemes.length < 2) return [] as string[]
+    const docSets = comparedSchemes.map(
+      (sch) =>
+        new Set(
+          sch.mandatory_documents_list.map((d) => d.document_name.trim().toLowerCase()),
+        ),
+    )
+    const first = comparedSchemes[0].mandatory_documents_list
+    return first
+      .filter((doc) => docSets.every((set) => set.has(doc.document_name.trim().toLowerCase())))
+      .map((doc) => doc.document_name)
+  }, [comparedSchemes])
 
   return (
     <PageShell
@@ -317,23 +344,21 @@ export function ComparePage() {
         )}
 
         {activeSlugs.length === 0 ? (
-          <EditorialCard surface="porcelain" className="py-14 text-center">
-            <Columns3 className="mx-auto h-9 w-9 text-[#047857]" aria-hidden="true" />
-            <h2 className="mt-3 font-display text-xl font-bold text-[#0B1528]">
-              {ih.compareEmptyTitle}
-            </h2>
-            <p className="mx-auto mt-2 max-w-md text-sm text-[#0B1528]/70">
-              {ih.compareEmptyBody}
-            </p>
-            <div className="mt-6 flex flex-wrap justify-center gap-3">
-              <MagneticButton to="/schemes" variant="primary" className="text-xs">
-                Browse Schemes
-              </MagneticButton>
-              <MagneticButton to="/dashboard" variant="secondary" className="text-xs">
-                Back to Dashboard
-              </MagneticButton>
-            </div>
-          </EditorialCard>
+          <EmptyStatePanel
+            title={ih.compareEmptyTitle}
+            description={ih.compareEmptyBody}
+            icon={<Columns3 className="h-5 w-5" aria-hidden="true" />}
+            action={
+              <>
+                <MagneticButton to="/schemes" variant="primary" className="text-xs">
+                  Browse Schemes
+                </MagneticButton>
+                <MagneticButton to="/dashboard" variant="secondary" className="text-xs">
+                  Back to Dashboard
+                </MagneticButton>
+              </>
+            }
+          />
         ) : loading ? (
           <div className="flex items-center justify-center gap-3 rounded-2xl border border-[#0B1528]/12 bg-[#F8FAFC] py-16 text-sm font-medium text-[#0B1528]/75">
             <Loader2 className="h-5 w-5 animate-spin text-[#047857]" aria-hidden="true" />
@@ -420,6 +445,32 @@ export function ComparePage() {
                               <Bookmark className="h-3.5 w-3.5" aria-hidden="true" />
                             </button>
                           </div>
+                          {availableToAdd.length > 0 && (
+                            <div className="mt-3">
+                              <label htmlFor={`replace-${sch.slug}`} className="sr-only">
+                                Replace {sch.title}
+                              </label>
+                              <select
+                                id={`replace-${sch.slug}`}
+                                value=""
+                                onChange={(e) => handleReplaceSlug(sch.slug, e.target.value)}
+                                className="w-full rounded-lg border border-[#F8FAFC]/20 bg-[#F8FAFC]/[0.08] px-2 py-1 text-[11px] font-medium text-[#F8FAFC] focus:border-[#34D399] focus:outline-none cursor-pointer"
+                              >
+                                <option value="" className="bg-[#0B1528] text-[#F8FAFC]">
+                                  Swap scheme...
+                                </option>
+                                {availableToAdd.map((alt) => (
+                                  <option
+                                    key={alt.slug}
+                                    value={alt.slug}
+                                    className="bg-[#0B1528] text-[#F8FAFC]"
+                                  >
+                                    {alt.title}
+                                  </option>
+                                ))}
+                              </select>
+                            </div>
+                          )}
                         </th>
                       )
                     })}
@@ -535,23 +586,50 @@ export function ComparePage() {
                     ))}
                   </tr>
 
-                  {/* 6. Mandatory Documents */}
+                  {/* 6. Shared vs Unique Mandatory Documents */}
                   <tr>
                     <th scope="row" className="bg-[#0B1528]/[0.025] p-4 font-bold text-[#0B1528] align-top">
-                      {ih.dimDocuments}
+                      <span>{ih.dimDocuments}</span>
+                      {sharedMandatoryDocNames.length > 0 && (
+                        <p className="mt-1 text-[10px] font-semibold text-[#047857]">
+                          {sharedMandatoryDocNames.length} shared across all selected
+                        </p>
+                      )}
                     </th>
                     {comparedSchemes.map((sch) => (
                       <td key={sch.slug} className="border-l border-[#0B1528]/10 p-4 align-top">
                         {sch.mandatory_documents_list.length === 0 ? (
                           <span className="text-[#0B1528]/65">See official guidelines</span>
                         ) : (
-                          <ul className="space-y-1 text-[11px] text-[#0B1528]/80">
-                            {sch.mandatory_documents_list.map((doc) => (
-                              <li key={doc.id} className="flex items-start gap-1.5">
-                                <span className="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-[#047857]" />
-                                <span>{doc.document_name}</span>
-                              </li>
-                            ))}
+                          <ul className="space-y-1.5 text-[11px] text-[#0B1528]/80">
+                            {sch.mandatory_documents_list.map((doc) => {
+                              const isShared = sharedMandatoryDocNames.some(
+                                (n) => n.toLowerCase() === doc.document_name.trim().toLowerCase(),
+                              )
+                              return (
+                                <li key={doc.id} className="flex items-start justify-between gap-2">
+                                  <span className="flex items-start gap-1.5">
+                                    <span
+                                      className={`mt-1 h-1.5 w-1.5 shrink-0 rounded-full ${
+                                        isShared ? 'bg-[#047857]' : 'bg-[#0B1528]/45'
+                                      }`}
+                                    />
+                                    <span>{doc.document_name}</span>
+                                  </span>
+                                  {comparedSchemes.length >= 2 && (
+                                    <span
+                                      className={`shrink-0 rounded px-1.5 py-0.5 text-[9px] font-bold uppercase ${
+                                        isShared
+                                          ? 'bg-[#047857]/12 text-[#047857]'
+                                          : 'bg-[#0B1528]/8 text-[#0B1528]/70'
+                                      }`}
+                                    >
+                                      {isShared ? 'Shared' : 'Unique'}
+                                    </span>
+                                  )}
+                                </li>
+                              )
+                            })}
                           </ul>
                         )}
                       </td>

@@ -1,8 +1,10 @@
 import { Link } from 'react-router-dom'
-import { ArrowRight, CheckCircle2, Compass, ShieldCheck, Sparkles } from 'lucide-react'
+import { ArrowRight, CheckCircle2, Compass, ExternalLink, ShieldCheck, Sparkles } from 'lucide-react'
+import { EngravedIrisSpecimen } from '../components/brand/EngravedIrisArtwork'
 import { PageShell } from '../components/layout/PageShell'
 import { EditorialCard } from '../components/ui/EditorialCard'
 import { MagneticButton } from '../components/ui/MagneticButton'
+import { OFFICIAL_GOVERNMENT_PORTALS } from '../data/officialSources'
 
 export function AboutPage() {
   return (
@@ -61,27 +63,61 @@ export function AboutPage() {
         </div>
 
         <aside className="space-y-6 lg:col-span-5">
-          <EditorialCard surface="navy" className="space-y-4">
-            <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-[#F8FAFC]/70">
-              <ShieldCheck className="h-4 w-4 text-[#047857]" aria-hidden="true" />
-              <span>Important Disclosure</span>
+          <EditorialCard surface="navy" className="relative overflow-hidden space-y-4">
+            <EngravedIrisSpecimen
+              surface="navy"
+              accentOpacity={0.14}
+              className="pointer-events-none absolute -bottom-24 right-[-24px] h-64 w-64"
+            />
+            <div className="relative z-10 space-y-4">
+              <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.14em] text-[#6EE7B7]">
+                <ShieldCheck className="h-4 w-4 text-[#34D399]" aria-hidden="true" />
+                <span>Important Disclosure</span>
+              </div>
+              <h2 className="font-display text-xl font-bold text-[#F8FAFC]">
+                Independent Platform Disclaimer
+              </h2>
+              <p className="text-sm leading-relaxed text-[#F8FAFC]/80">
+                JANASATHI AI (Team Abbc · Rack It Up 2026 Semifinal Edition) is an independent citizen-assistance software platform covering 25 verified Central and Andhra Pradesh scholarships. It is not affiliated with any ministry, does not accept official applications, and never guarantees government approval or disbursal.
+              </p>
+              <div className="border-t border-[#F8FAFC]/15 pt-4 text-xs text-[#F8FAFC]/75">
+                Always verify final cutoffs and submit applications only through the linked official{' '}
+                <code className="font-mono text-[#F8FAFC]">.gov.in</code> /{' '}
+                <code className="font-mono text-[#F8FAFC]">.nic.in</code> portals.
+              </div>
+              <Link
+                to="/privacy"
+                className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#6EE7B7] underline decoration-[#34D399] underline-offset-4 hover:text-[#F8FAFC]"
+              >
+                <span>Read Privacy &amp; AI Data Handling</span>
+                <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+              </Link>
             </div>
-            <h2 className="font-display text-xl font-bold text-[#F8FAFC]">
-              Independent Platform Disclaimer
+          </EditorialCard>
+
+          <EditorialCard surface="porcelain" className="space-y-3">
+            <h2 className="font-display text-base font-bold text-[#0B1528]">
+              Verified Official Government Sources
             </h2>
-            <p className="text-sm leading-relaxed text-[#F8FAFC]/80">
-              JANASATHI AI is an independent citizen-assistance software platform (Rack It Up 2026 project). It is not affiliated with any Central or State Government ministry, does not accept official applications, and cannot guarantee scheme selection or fund disbursal.
-            </p>
-            <div className="border-t border-[#F8FAFC]/15 pt-4 text-xs text-[#F8FAFC]/75">
-              Always verify final cutoffs and submit applications only through the linked official <code className="font-mono text-[#F8FAFC]">.gov.in</code> / <code className="font-mono text-[#F8FAFC]">.nic.in</code> portals.
-            </div>
-            <Link
-              to="/privacy"
-              className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#F8FAFC] underline decoration-[#047857] underline-offset-4 hover:text-[#F8FAFC]/85"
-            >
-              <span>Read Privacy & AI Data Handling</span>
-              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-            </Link>
+            <ul className="divide-y divide-[#0B1528]/10 text-xs">
+              {OFFICIAL_GOVERNMENT_PORTALS.map((portal) => (
+                <li key={portal.id} className="flex items-center justify-between gap-2 py-2.5">
+                  <div>
+                    <p className="font-semibold text-[#0B1528]">{portal.name}</p>
+                    <p className="text-[11px] text-[#0B1528]/60">{portal.description}</p>
+                  </div>
+                  <a
+                    href={portal.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex shrink-0 items-center gap-1 font-semibold text-[#047857] hover:underline"
+                  >
+                    <span>Portal</span>
+                    <ExternalLink className="h-3 w-3" aria-hidden="true" />
+                  </a>
+                </li>
+              ))}
+            </ul>
           </EditorialCard>
         </aside>
       </div>

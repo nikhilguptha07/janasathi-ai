@@ -51,6 +51,14 @@ const WIZARD_STEPS = [
   { id: 3, code: '04', label: 'Regional Declarations' },
 ] as const
 
+const GROUP_TO_WIZARD_STEP: Record<CriterionGroup, number> = {
+  age: 0,
+  state: 0,
+  education: 1,
+  family_income: 2,
+  other: 3,
+}
+
 const RULE_STATUS_META: Record<
   RuleEvaluationStatus,
   { badgeClass: string; Icon: typeof CheckCircle2 }
@@ -2266,6 +2274,11 @@ export function EligibilityPage() {
                       key={focusedGraphScheme.slug}
                       scheme={focusedGraphScheme}
                       translateText={tr}
+                      onInspectConditionEdit={(groupKey) => {
+                        setWizardCollapsed(false)
+                        goToStep(GROUP_TO_WIZARD_STEP[groupKey] ?? 0)
+                        requestAnimationFrame(() => wizardCardRef.current?.focus())
+                      }}
                     />
                   </div>
                 )}

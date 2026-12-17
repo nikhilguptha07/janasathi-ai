@@ -17,6 +17,7 @@ import type {
   RuleEvaluationStatus,
   SchemeEvaluationResult,
 } from '../../types'
+import { EngravedCornerFlourish } from '../brand/EngravedIrisArtwork'
 import { StatusBadge } from '../ui/StatusBadge'
 
 interface GroupMeta {
@@ -79,9 +80,11 @@ function statusBadgeTone(
 export function ExplainableEligibilityGraph({
   scheme,
   translateText = (raw) => raw,
+  onInspectConditionEdit,
 }: {
   scheme: SchemeEvaluationResult
   translateText?: (raw: string) => string
+  onInspectConditionEdit?: (groupKey: CriterionGroup) => void
 }) {
   const { prefersReducedMotion } = useMotionPreference()
   const activeGroups = GROUP_ORDER.map((meta) => {
@@ -196,8 +199,12 @@ export function ExplainableEligibilityGraph({
         {/* Desktop Hub-and-Spoke Visual Node Graph; Mobile Responsive Pathway */}
         <div className="grid gap-4 lg:grid-cols-12 lg:items-center">
           {/* Central Subject Node */}
-          <div className="rounded-xl border-2 border-[#0B1528] bg-[#0B1528] p-4 text-[#F8FAFC] shadow-xs lg:col-span-4">
-            <span className="text-[10px] font-bold uppercase tracking-[0.14em] text-[#34D399]">
+          <div className="relative overflow-hidden rounded-xl border-2 border-[#0B1528] bg-[#0B1528] p-4 text-[#F8FAFC] shadow-xs lg:col-span-4">
+            <EngravedCornerFlourish
+              surface="navy"
+              className="pointer-events-none absolute -right-4 -top-4 h-20 w-20 opacity-20"
+            />
+            <span className="relative z-10 text-[10px] font-bold uppercase tracking-[0.14em] text-[#34D399]">
               Evaluated Subject
             </span>
             <p className="mt-1 font-display text-base font-bold leading-snug text-[#F8FAFC]">
@@ -379,7 +386,7 @@ export function ExplainableEligibilityGraph({
                   {translateText(rule.explanation)}
                 </p>
 
-                <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px]">
+                <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-[11px]">
                   <a
                     href={rule.official_source_url}
                     target="_blank"
@@ -389,12 +396,23 @@ export function ExplainableEligibilityGraph({
                     <span>Official Source: {rule.official_source_name}</span>
                     <ExternalLink className="h-3 w-3" aria-hidden="true" />
                   </a>
-                  {rule.status !== 'satisfied' && (
-                    <span className="font-medium text-[#92400E]">
-                      {rule.status === 'additional_information_required'
-                        ? 'Action: Supply this detail above and re-evaluate'
-                        : 'Boundary unmet based on current inputs'}
-                    </span>
+                  {rule.status !== 'satisfied' && onInspectConditionEdit ? (
+                    <button
+                      type="button"
+                      onClick={() => onInspectConditionEdit(rule.criterion_group)}
+                      className="inline-flex items-center gap-1 rounded-lg border border-[#047857]/35 bg-[#047857]/[0.08] px-2.5 py-1 text-[11px] font-semibold text-[#047857] transition-colors hover:bg-[#047857] hover:text-[#F8FAFC] cursor-pointer"
+                    >
+                      <span>Edit answers for this condition</span>
+                      <ArrowRight className="h-3 w-3" aria-hidden="true" />
+                    </button>
+                  ) : (
+                    rule.status !== 'satisfied' && (
+                      <span className="font-medium text-[#92400E]">
+                        {rule.status === 'additional_information_required'
+                          ? 'Action: Supply this detail above and re-evaluate'
+                          : 'Boundary unmet based on current inputs'}
+                      </span>
+                    )
                   )}
                 </div>
               </div>

@@ -17,6 +17,7 @@ import {
   SlidersHorizontal,
   Sparkles,
 } from 'lucide-react'
+import { EngravedCornerFlourish, EngravedIrisSpecimen } from '../components/brand/EngravedIrisArtwork'
 import { IrisLogo } from '../components/brand/IrisLogo'
 import { FormattedProse } from '../components/ui/FormattedProse'
 import { StatusBadge } from '../components/ui/StatusBadge'
@@ -173,6 +174,14 @@ export function AssistantPage() {
     () => (focusedSlug ? verifiedSchemes.find((s) => s.slug === focusedSlug) ?? null : null),
     [focusedSlug, verifiedSchemes],
   )
+
+  const focusedEvalSummary = useMemo(() => {
+    if (!latestEvaluation?.results.length) return null
+    if (focusedSlug) {
+      return latestEvaluation.results.find((r) => r.slug === focusedSlug) ?? null
+    }
+    return latestEvaluation.results[0] ?? null
+  }, [focusedSlug, latestEvaluation])
 
   const anonymizedEligibilitySummary: EligibilitySummarySchemeContext[] | undefined = useMemo(() => {
     if (!includeEligibilitySummary || !latestEvaluation?.results.length) {
@@ -625,9 +634,15 @@ export function AssistantPage() {
                       className={`rounded-2xl p-5 ${
                         isCitizen
                           ? 'max-w-[88%] rounded-br-sm border border-[#047857]/25 bg-[#047857]/[0.1] text-[#0B1528] sm:max-w-[78%]'
-                          : 'w-full border border-[#0B1528]/11 bg-[#F8FAFC] text-[#0B1528] shadow-[0_1px_2px_rgba(11,21,40,0.03)]'
+                          : `relative overflow-hidden w-full border border-[#0B1528]/11 bg-[#F8FAFC] text-[#0B1528] shadow-[0_1px_2px_rgba(11,21,40,0.03)]`
                       }`}
                     >
+                      {isWelcome && (
+                        <EngravedCornerFlourish
+                          surface="porcelain"
+                          className="pointer-events-none absolute -right-4 -top-4 h-24 w-24 opacity-20"
+                        />
+                      )}
                       {!isCitizen && (
                         <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-[#0B1528]/10 pb-2.5">
                           <div className="flex items-center gap-2.5">
@@ -959,7 +974,7 @@ export function AssistantPage() {
                   onChange={(e) => setInput(e.target.value)}
                   onKeyDown={handleComposerKeyDown}
                   placeholder={t.assistantPage.inputPlaceholder}
-                  className="w-full resize-none rounded-xl bg-transparent px-4 py-3 text-sm sm:text-base text-[#0B1528] placeholder:text-[#0B1528]/45 focus:outline-none"
+                  className="min-h-[68px] w-full resize-none rounded-xl bg-transparent px-3.5 py-2.5 text-sm leading-snug sm:px-4 sm:py-3 sm:text-base text-[#0B1528] placeholder:text-[#0B1528]/45 focus:outline-none"
                 />
               </div>
               <button
@@ -978,9 +993,48 @@ export function AssistantPage() {
         {/* Right Contextual Companion Panel (Matches Concept Board 01 "My Journey" Sidebar Rail) */}
         <aside
           aria-label="My Journey Preparation Summary"
-          className="hidden w-[300px] shrink-0 flex-col justify-between overflow-y-auto border-l border-[#0B1528]/10 bg-[#F8FAFC] p-6 xl:flex"
+          className="relative hidden w-[308px] shrink-0 flex-col justify-between overflow-y-auto overflow-x-hidden border-l border-[#0B1528]/10 bg-[#F8FAFC] p-6 xl:flex"
         >
-          <div className="space-y-5">
+          <EngravedIrisSpecimen
+            surface="porcelain"
+            accentOpacity={0.07}
+            className="pointer-events-none absolute -bottom-24 -right-12 h-56 w-56"
+          />
+          <div className="relative z-10 space-y-5">
+            {(verifiedFocusedScheme || focusedEvalSummary) && (
+              <div className="rounded-xl border border-[#047857]/25 bg-[#047857]/[0.05] p-3.5 text-xs space-y-2">
+                <p className="text-[10px] font-bold uppercase tracking-[0.12em] text-[#047857]">
+                  Active Scheme Context
+                </p>
+                <p className="font-display text-sm font-bold text-[#0B1528] leading-snug">
+                  {verifiedFocusedScheme?.title ?? focusedEvalSummary?.title}
+                </p>
+                {focusedEvalSummary && (
+                  <p className="text-[11px] font-medium text-[#0B1528]/75">
+                    {focusedEvalSummary.satisfied_count} satisfied · {focusedEvalSummary.missing_info_count} info needed
+                  </p>
+                )}
+                <div className="flex flex-wrap gap-2 pt-1">
+                  <Link
+                    to={`/documents?scheme=${encodeURIComponent(
+                      verifiedFocusedScheme?.slug ?? focusedEvalSummary?.slug ?? '',
+                    )}`}
+                    className="font-semibold text-[#047857] hover:underline"
+                  >
+                    Docs →
+                  </Link>
+                  <Link
+                    to={`/eligibility?scheme=${encodeURIComponent(
+                      verifiedFocusedScheme?.slug ?? focusedEvalSummary?.slug ?? '',
+                    )}`}
+                    className="font-semibold text-[#0B1528] hover:text-[#047857] hover:underline"
+                  >
+                    Rules →
+                  </Link>
+                </div>
+              </div>
+            )}
+
             <div>
               <h2 className="font-display text-base font-bold text-[#0B1528]">My Journey</h2>
               <p className="mt-1 text-xs leading-relaxed text-[#0B1528]/65">

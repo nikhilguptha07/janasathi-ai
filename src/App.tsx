@@ -9,6 +9,7 @@ import { IrisTransitionProvider } from './components/layout/IrisPageTransition'
 import { NavigationMorphProvider } from './components/layout/NavigationMorphProvider'
 import { MainLayout } from './components/layout/MainLayout'
 import { WorkspaceLayout } from './components/layout/WorkspaceLayout'
+import { ErrorBoundary } from './components/ui/ErrorBoundary'
 import { HomePage } from './pages/HomePage'
 
 const IrisGenesisRouteLayout = lazy(() =>
@@ -141,6 +142,7 @@ function AuthCallbackCoordinator() {
 
 export function App() {
   return (
+    <ErrorBoundary>
     <LanguageProvider>
       <MotionProvider>
         <SessionProvider>
@@ -193,6 +195,7 @@ export function App() {
         </SessionProvider>
       </MotionProvider>
     </LanguageProvider>
+    </ErrorBoundary>
   )
 }
 

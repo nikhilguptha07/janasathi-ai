@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { ChevronRight } from 'lucide-react'
+import { EngravedCornerFlourish } from '../brand/EngravedIrisArtwork'
 import { StatusBadge } from '../ui/StatusBadge'
 
 interface PageShellProps {
@@ -35,13 +36,18 @@ export function PageShell({
       }
     >
       <section
-        className={`relative border-b pt-6 pb-5 sm:pt-7 sm:pb-6 ${
+        className={`relative overflow-hidden border-b pt-6 pb-5 sm:pt-7 sm:pb-6 ${
           isLight
             ? 'border-[#0B1528]/10 bg-[#F8FAFC]'
             : 'border-[#F8FAFC]/12 bg-[#0B1528]'
         }`}
       >
-        <div className="mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10">
+        <EngravedCornerFlourish
+          surface={isLight ? 'porcelain' : 'navy'}
+          className="absolute right-0 top-0 h-24 w-24 opacity-60 sm:h-28 sm:w-28"
+        />
+
+        <div className="relative z-10 mx-auto max-w-[1440px] px-4 sm:px-6 lg:px-10">
           <div className="flex flex-wrap items-center gap-2 text-xs">
             {breadcrumbSection ? (
               <span
@@ -72,7 +78,7 @@ export function PageShell({
           <div className="mt-2.5 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
             <div className="max-w-3xl">
               <h1
-                className={`font-display text-3xl font-bold tracking-tight sm:text-4xl lg:text-[38px] lg:leading-[1.1] ${
+                className={`type-page-heading font-display font-bold tracking-tight ${
                   isLight ? 'text-[#0B1528]' : 'text-[#F8FAFC]'
                 }`}
               >
@@ -82,7 +88,7 @@ export function PageShell({
               {subtitle && (
                 <p
                   className={`mt-1.5 text-sm leading-relaxed sm:text-[15px] ${
-                    isLight ? 'text-[#0B1528]/70' : 'text-[#F8FAFC]/78'
+                    isLight ? 'text-[#0B1528]/72' : 'text-[#F8FAFC]/78'
                   }`}
                 >
                   {subtitle}

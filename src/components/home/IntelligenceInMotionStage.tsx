@@ -35,7 +35,7 @@ const MOTION_STAGES: readonly MotionStageMeta[] = [
   {
     num: '02',
     short: 'Structured Rules',
-    title: 'Circulars normalize into deterministic criteria.',
+    title: 'Circulars normalize into verifiable criteria.',
     description:
       'Each statutory rule becomes a verifiable test condition—state domicile, study stage, family income ceiling, and category declarations.',
   },
@@ -58,7 +58,7 @@ const MOTION_STAGES: readonly MotionStageMeta[] = [
     short: 'Prep Roadmap',
     title: 'Matched schemes turn into an action pathway.',
     description:
-      'Unconfirmed certificates map deterministically to issuing authorities and dependency-ordered preparation milestones.',
+      'Unconfirmed certificates map cleanly to issuing authorities and dependency-ordered preparation milestones.',
   },
   {
     num: '06',

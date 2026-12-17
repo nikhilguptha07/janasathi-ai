@@ -1,16 +1,17 @@
-import { useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom'
 import { AnimatePresence, motion } from 'motion/react'
 import { ArrowRight, ChevronDown, Globe, LogOut, Menu, Settings, User, X } from 'lucide-react'
 import { IrisLogo } from '../brand/IrisLogo'
 import { useLanguage, useSession } from '../../context/contextStore'
+import { useDrawerAccessibility } from '../../hooks/useDrawerAccessibility'
 import { prefetchAllWorkspaceChunksOnce, prefetchRouteChunk } from '../../utils/routePrefetch'
 import type { SupportedLanguage } from '../../types'
 
 const LANGUAGE_OPTIONS: readonly { code: SupportedLanguage; label: string; native: string; short: string }[] = [
   { code: 'en', label: 'English', native: 'English', short: 'EN' },
-  { code: 'te', label: 'Telugu', native: 'తెలుగు', short: 'తెలుగు' },
-  { code: 'hi', label: 'Hindi', native: 'हिन्दी', short: 'हिन्दी' },
+  { code: 'te', label: 'Telugu', native: 'తెలుగు', short: 'తె' },
+  { code: 'hi', label: 'Hindi', native: 'हिन्दी', short: 'हि' },
 ]
 
 export function Navbar() {
@@ -24,13 +25,15 @@ export function Navbar() {
   const [scrolled, setScrolled] = useState(false)
   const langDropdownRef = useRef<HTMLDivElement | null>(null)
   const accountDropdownRef = useRef<HTMLDivElement | null>(null)
+  const mobileDrawerRef = useRef<HTMLDivElement | null>(null)
+  const mobileTriggerRef = useRef<HTMLButtonElement | null>(null)
 
   const navLinks = [
-    { to: '/schemes', label: t.nav.schemes, morphId: 'nav-item-schemes' },
-    { to: '/eligibility', label: t.nav.eligibility, morphId: 'nav-item-eligibility' },
-    { to: '/documents', label: t.nav.documents, morphId: 'nav-item-documents' },
-    { to: '/assistant', label: t.nav.assistant, morphId: 'nav-item-assistant' },
-    { to: '/journey', label: t.nav.journey, morphId: 'nav-item-journey' },
+    { to: '/', label: t.nav.home, morphId: 'nav-item-home', end: true },
+    { to: '/schemes', label: t.nav.schemes, morphId: 'nav-item-schemes', end: false },
+    { to: '/eligibility', label: t.nav.eligibility, morphId: 'nav-item-eligibility', end: false },
+    { to: '/documents', label: t.nav.documents, morphId: 'nav-item-documents', end: false },
+    { to: '/assistant', label: t.nav.assistant, morphId: 'nav-item-assistant', end: false },
   ]
 
   useEffect(() => {
@@ -42,6 +45,14 @@ export function Navbar() {
     setLangMenuOpen(false)
     setAccountMenuOpen(false)
   }, [location.pathname])
+
+  const closeMobile = useCallback(() => setMobileOpen(false), [])
+  useDrawerAccessibility({
+    isOpen: mobileOpen,
+    containerRef: mobileDrawerRef,
+    triggerRef: mobileTriggerRef,
+    onClose: closeMobile,
+  })
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 10)
@@ -64,7 +75,6 @@ export function Navbar() {
       if (event.key === 'Escape') {
         setLangMenuOpen(false)
         setAccountMenuOpen(false)
-        setMobileOpen(false)
       }
     }
     document.addEventListener('mousedown', handleClickOutside)
@@ -93,22 +103,22 @@ export function Navbar() {
       data-nav-morph-id="nav-surface"
       className={`sticky top-0 z-40 w-full transition-all duration-200 ${
         scrolled
-          ? 'border-b border-[#0B1528]/12 bg-[#F8FAFC]/96 shadow-[0_2px_16px_-6px_rgba(11,21,40,0.08)] backdrop-blur-md'
+          ? 'border-b border-[#0B1528]/12 bg-[#F8FAFC]/96 shadow-[0_2px_16px_-8px_rgba(11,21,40,0.08)] backdrop-blur-md'
           : 'border-b border-[#0B1528]/8 bg-[#F8FAFC]/95 backdrop-blur-xs'
       }`}
     >
       <nav
         aria-label="Primary Navigation"
-        className="mx-auto flex h-[68px] max-w-[1400px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-10"
+        className="mx-auto flex h-16 max-w-[1400px] items-center justify-between gap-4 px-4 sm:px-6 lg:px-10"
       >
-        {/* Left: Original JANASATHI AI Emblem + Wordmark (also targets reverse morph return-home) */}
+        {/* Left: Original JANASATHI AI Iris Emblem & Wordmark */}
         <Link
           to="/"
           data-nav-morph-id="nav-brand"
           className="group flex shrink-0 items-center gap-2.5 rounded-lg py-1 text-[#0B1528]"
         >
           <IrisLogo
-            size={32}
+            size={30}
             variant="porcelain"
             className="shrink-0 transition-transform duration-150 group-hover:scale-105"
           />
@@ -117,16 +127,21 @@ export function Navbar() {
           </span>
         </Link>
 
-        {/* Center: Editorial Product Navigation */}
-        <ul className="hidden items-center gap-1 lg:flex xl:gap-2">
+        {/* Center: Clean Public Navigation */}
+        <ul className="hidden items-center gap-1 lg:flex xl:gap-1.5">
           {navLinks.map((item) => (
             <li key={item.to}>
               <NavLink
                 to={item.to}
+                end={item.end}
                 data-nav-morph-id={item.morphId}
                 data-nav-morph-label={item.label}
-                onMouseEnter={() => prefetchRouteChunk(item.to)}
-                onFocus={() => prefetchRouteChunk(item.to)}
+                onMouseEnter={() => {
+                  if (item.to !== '/') prefetchRouteChunk(item.to)
+                }}
+                onFocus={() => {
+                  if (item.to !== '/') prefetchRouteChunk(item.to)
+                }}
                 className={({ isActive }) =>
                   `relative inline-flex items-center whitespace-nowrap rounded-lg px-3 py-2 text-[14px] font-medium transition-colors duration-150 ${
                     isActive
@@ -152,8 +167,8 @@ export function Navbar() {
           ))}
         </ul>
 
-        {/* Right: Language Selector + Authentication Actions */}
-        <div className="hidden shrink-0 items-center gap-3 lg:flex">
+        {/* Right: Language Switcher & Auth / Workspace Actions */}
+        <div className="hidden shrink-0 items-center gap-2.5 lg:flex">
           <div ref={langDropdownRef} className="relative">
             <button
               type="button"
@@ -316,9 +331,10 @@ export function Navbar() {
           )}
         </div>
 
-        {/* Mobile Menu Button */}
+        {/* Mobile Controls */}
         <div className="flex items-center gap-2 lg:hidden">
           <button
+            ref={mobileTriggerRef}
             type="button"
             onClick={() => setMobileOpen((prev) => !prev)}
             aria-expanded={mobileOpen}
@@ -330,22 +346,69 @@ export function Navbar() {
         </div>
       </nav>
 
-      {/* Mobile Navigation Drawer */}
+      {/* Accessible Focus-Contained Mobile Navigation Drawer */}
       <AnimatePresence>
         {mobileOpen && (
-          <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.18 }}
-            className="overflow-hidden border-t border-[#0B1528]/10 bg-[#F8FAFC] lg:hidden"
-          >
-            <div className="space-y-4 px-4 py-5">
-              <ul className="space-y-1">
-                {navLinks.map((item) => (
-                  <li key={item.to}>
+          <div className="fixed inset-0 top-16 z-50 lg:hidden">
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={closeMobile}
+              className="fixed inset-0 top-16 bg-[#0B1528]/45 backdrop-blur-xs"
+            />
+            <motion.div
+              ref={mobileDrawerRef}
+              role="dialog"
+              aria-modal="true"
+              aria-label="Mobile Navigation"
+              initial={{ opacity: 0, y: -8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.18, ease: 'easeOut' }}
+              className="relative z-10 max-h-[calc(100dvh-4rem)] overflow-y-auto border-b border-[#0B1528]/12 bg-[#F8FAFC] shadow-xl"
+            >
+              <div className="space-y-4 px-4 py-5">
+                <div className="flex items-center justify-between border-b border-[#0B1528]/10 pb-2.5">
+                  <span className="text-xs font-bold uppercase tracking-wider text-[#047857]">
+                    Navigation
+                  </span>
+                  <button
+                    type="button"
+                    onClick={closeMobile}
+                    aria-label="Close navigation menu"
+                    className="inline-flex h-8 w-8 items-center justify-center rounded-lg border border-[#0B1528]/15 text-[#0B1528]"
+                  >
+                    <X className="h-4 w-4" aria-hidden="true" />
+                  </button>
+                </div>
+
+                <ul className="space-y-1">
+                  {navLinks.map((item) => (
+                    <li key={item.to}>
+                      <NavLink
+                        to={item.to}
+                        end={item.end}
+                        className={({ isActive }) =>
+                          `flex min-h-[44px] items-center justify-between rounded-lg px-4 py-2.5 text-sm font-medium transition-colors ${
+                            isActive
+                              ? 'border-l-4 border-[#047857] bg-[#047857]/[0.08] font-semibold text-[#047857]'
+                              : 'text-[#0B1528]/85 hover:bg-[#0B1528]/[0.04]'
+                          }`
+                        }
+                      >
+                        {({ isActive }) => (
+                          <>
+                            <span>{item.label}</span>
+                            {isActive && <span className="h-2 w-2 rounded-full bg-[#047857]" />}
+                          </>
+                        )}
+                      </NavLink>
+                    </li>
+                  ))}
+                  <li>
                     <NavLink
-                      to={item.to}
+                      to="/journey"
                       className={({ isActive }) =>
                         `flex min-h-[44px] items-center justify-between rounded-lg px-4 py-2.5 text-sm font-medium transition-colors ${
                           isActive
@@ -354,79 +417,74 @@ export function Navbar() {
                         }`
                       }
                     >
-                      {({ isActive }) => (
-                        <>
-                          <span>{item.label}</span>
-                          {isActive && <span className="h-2 w-2 rounded-full bg-[#047857]" />}
-                        </>
-                      )}
+                      <span>{t.nav.journey}</span>
                     </NavLink>
                   </li>
-                ))}
-              </ul>
+                </ul>
 
-              <div className="border-t border-[#0B1528]/10 pt-4">
-                <p className="mb-2.5 text-xs font-semibold text-[#0B1528]/65">Language</p>
-                <div className="grid grid-cols-3 gap-2">
-                  {LANGUAGE_OPTIONS.map((option) => (
-                    <button
-                      key={option.code}
-                      type="button"
-                      onClick={() => setLanguage(option.code)}
-                      className={`min-h-[40px] rounded-lg border px-2 py-2 text-xs font-semibold transition-colors cursor-pointer ${
-                        option.code === language
-                          ? 'border-[#047857] bg-[#047857] text-[#F8FAFC]'
-                          : 'border-[#0B1528]/15 text-[#0B1528] hover:border-[#047857]'
-                      }`}
-                    >
-                      {option.native}
-                    </button>
-                  ))}
+                <div className="border-t border-[#0B1528]/10 pt-4">
+                  <p className="mb-2.5 text-xs font-semibold text-[#0B1528]/65">Language</p>
+                  <div className="grid grid-cols-3 gap-2">
+                    {LANGUAGE_OPTIONS.map((option) => (
+                      <button
+                        key={option.code}
+                        type="button"
+                        onClick={() => setLanguage(option.code)}
+                        className={`min-h-[40px] rounded-lg border px-2 py-2 text-xs font-semibold transition-colors cursor-pointer ${
+                          option.code === language
+                            ? 'border-[#047857] bg-[#047857] text-[#F8FAFC]'
+                            : 'border-[#0B1528]/15 text-[#0B1528] hover:border-[#047857]'
+                        }`}
+                      >
+                        {option.native}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-3 border-t border-[#0B1528]/10 pt-4">
+                  {isAuthenticated ? (
+                    <>
+                      <Link
+                        to="/dashboard"
+                        className="flex min-h-[44px] flex-1 items-center justify-center rounded-lg bg-[#047857] px-4 text-xs font-semibold text-[#F8FAFC]"
+                      >
+                        {t.nav.dashboard}
+                      </Link>
+                      <Link
+                        to="/settings"
+                        className="flex min-h-[44px] items-center justify-center rounded-lg border border-[#0B1528]/20 px-4 text-xs font-semibold text-[#0B1528]"
+                      >
+                        {t.nav.settings}
+                      </Link>
+                      <button
+                        type="button"
+                        onClick={() => void handleLogout()}
+                        className="flex min-h-[44px] flex-1 items-center justify-center rounded-lg border border-[#0B1528]/20 px-4 text-xs font-semibold text-[#0B1528] cursor-pointer"
+                      >
+                        Sign Out
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <Link
+                        to="/login"
+                        className="flex min-h-[44px] flex-1 items-center justify-center rounded-lg border border-[#0B1528]/20 px-5 text-xs font-semibold text-[#0B1528]"
+                      >
+                        {t.nav.login}
+                      </Link>
+                      <Link
+                        to="/register"
+                        className="flex min-h-[44px] flex-1 items-center justify-center rounded-lg bg-[#047857] px-5 text-xs font-semibold text-[#F8FAFC]"
+                      >
+                        Get Started
+                      </Link>
+                    </>
+                  )}
                 </div>
               </div>
-
-              <div className="flex flex-wrap items-center gap-3 border-t border-[#0B1528]/10 pt-4">
-                {isAuthenticated ? (
-                  <>
-                    <Link
-                      to="/dashboard"
-                      className="flex min-h-[44px] flex-1 items-center justify-center rounded-lg bg-[#047857] px-4 text-xs font-semibold text-[#F8FAFC]"
-                    >
-                      {t.nav.dashboard}
-                    </Link>
-                    <Link
-                      to="/settings"
-                      className="flex min-h-[44px] items-center justify-center rounded-lg border border-[#0B1528]/20 px-4 text-xs font-semibold text-[#0B1528]"
-                    >
-                      {t.nav.settings}
-                    </Link>
-                    <button
-                      type="button"
-                      onClick={() => void handleLogout()}
-                      className="flex min-h-[44px] flex-1 items-center justify-center rounded-lg border border-[#0B1528]/20 px-4 text-xs font-semibold text-[#0B1528] cursor-pointer"
-                    >
-                      Sign Out
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    <Link
-                      to="/login"
-                      className="flex min-h-[44px] flex-1 items-center justify-center rounded-lg border border-[#0B1528]/20 px-5 text-xs font-semibold text-[#0B1528]"
-                    >
-                      {t.nav.login}
-                    </Link>
-                    <Link
-                      to="/register"
-                      className="flex min-h-[44px] flex-1 items-center justify-center rounded-lg bg-[#047857] px-5 text-xs font-semibold text-[#F8FAFC]"
-                    >
-                      Get Started
-                    </Link>
-                  </>
-                )}
-              </div>
-            </div>
-          </motion.div>
+            </motion.div>
+          </div>
         )}
       </AnimatePresence>
     </header>

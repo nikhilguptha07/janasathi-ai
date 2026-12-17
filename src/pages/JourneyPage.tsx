@@ -11,6 +11,7 @@ import {
   Scale,
   ShieldCheck,
 } from 'lucide-react'
+import { EngravedCornerFlourish } from '../components/brand/EngravedIrisArtwork'
 import { PageShell } from '../components/layout/PageShell'
 import { EditorialCard } from '../components/ui/EditorialCard'
 import { PhaseNotice } from '../components/ui/PhaseNotice'
@@ -191,7 +192,7 @@ export function JourneyPage() {
                 Preparation Pathway · {completedCount} of {totalCount} Confirmed ({pct}%)
               </p>
               <h2 className="mt-1 font-display text-xl font-bold text-[#0B1528] sm:text-2xl">
-                Discover → Evaluate → Prepare → Proceed
+                Discover → Evaluate → Prepare → Review → Official Portal
               </h2>
             </div>
 
@@ -306,8 +307,12 @@ export function JourneyPage() {
 
         {/* Interactive Stage Inspector Card */}
         {selectedStage && stageDetail && (
-          <EditorialCard surface="porcelain" className="space-y-6">
-            <div className="flex flex-col justify-between gap-4 border-b border-[#0B1528]/10 pb-5 lg:flex-row lg:items-center">
+          <EditorialCard surface="porcelain" className="relative overflow-hidden space-y-6">
+            <EngravedCornerFlourish
+              surface="porcelain"
+              className="pointer-events-none absolute -right-6 -top-6 h-24 w-24 opacity-20"
+            />
+            <div className="relative z-10 flex flex-col justify-between gap-4 border-b border-[#0B1528]/10 pb-5 lg:flex-row lg:items-center">
               <div className="space-y-1.5">
                 <div className="flex flex-wrap items-center gap-2.5">
                   <span className="text-xs font-bold uppercase tracking-wider text-[#047857]">

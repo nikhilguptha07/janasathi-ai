@@ -14,8 +14,10 @@ import {
   ShieldCheck,
   Sparkles,
 } from 'lucide-react'
+import { EngravedCornerFlourish } from '../components/brand/EngravedIrisArtwork'
 import { PageShell } from '../components/layout/PageShell'
 import { EditorialCard } from '../components/ui/EditorialCard'
+import { EmptyStatePanel } from '../components/ui/EmptyStatePanel'
 import { MagneticButton } from '../components/ui/MagneticButton'
 import { PhaseNotice } from '../components/ui/PhaseNotice'
 import { StatusBadge } from '../components/ui/StatusBadge'
@@ -195,21 +197,27 @@ export function SchemeDetailsPage() {
             </EditorialCard>
 
             {/* 2. Benefits */}
-            <EditorialCard surface="navy">
-              <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#F8FAFC]/70">
-                02 · {t.schemeDetails.benefitsTitle}
-              </p>
-              <p className="mt-3 font-display text-lg font-semibold leading-relaxed text-[#F8FAFC] sm:text-xl">
-                {tx(dbScheme.benefits_summary)}
-              </p>
-              {dbScheme.application_deadline && (
-                <div className="mt-4 border-t border-[#F8FAFC]/15 pt-3 text-xs leading-relaxed text-[#F8FAFC]/80">
-                  <strong className="font-semibold text-[#F8FAFC]">
-                    {t.schemeDetails.deadlineTitle}:{' '}
-                  </strong>
-                  <span>{deadline.text}</span>
-                </div>
-              )}
+            <EditorialCard surface="navy" className="relative overflow-hidden">
+              <EngravedCornerFlourish
+                surface="navy"
+                className="pointer-events-none absolute -right-4 -top-4 h-28 w-28 opacity-20"
+              />
+              <div className="relative z-10">
+                <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#6EE7B7]">
+                  02 · {t.schemeDetails.benefitsTitle}
+                </p>
+                <p className="mt-3 font-display text-lg font-semibold leading-relaxed text-[#F8FAFC] sm:text-xl">
+                  {tx(dbScheme.benefits_summary)}
+                </p>
+                {dbScheme.application_deadline && (
+                  <div className="mt-4 border-t border-[#F8FAFC]/15 pt-3 text-xs leading-relaxed text-[#F8FAFC]/80">
+                    <strong className="font-semibold text-[#F8FAFC]">
+                      {t.schemeDetails.deadlineTitle}:{' '}
+                    </strong>
+                    <span>{deadline.text}</span>
+                  </div>
+                )}
+              </div>
             </EditorialCard>
 
             {/* 3. Eligibility Requirements */}
@@ -265,38 +273,83 @@ export function SchemeDetailsPage() {
                   Refer to the official source portal for the latest required documents list.
                 </p>
               ) : (
-                <ul className="mt-5 grid gap-3 sm:grid-cols-2">
-                  {dbScheme.required_documents.map((doc) => (
-                    <li
-                      key={doc.id}
-                      className="rounded-xl border border-[#0B1528]/12 bg-[#F8FAFC] p-4"
-                    >
-                      <div className="flex items-start justify-between gap-2">
-                        <div className="flex items-start gap-2.5">
-                          <FileText className="mt-0.5 h-4 w-4 shrink-0 text-[#047857]" aria-hidden="true" />
-                          <div>
-                            <p className="text-sm font-bold text-[#0B1528]">{doc.document_name}</p>
-                            {doc.issuing_authority && (
-                              <p className="mt-0.5 text-xs text-[#0B1528]/65">
-                                Issuing Authority: {doc.issuing_authority}
-                              </p>
-                            )}
-                          </div>
-                        </div>
-                        <StatusBadge tone={doc.is_mandatory ? 'emerald' : 'dashed'}>
-                          {doc.is_mandatory
-                            ? t.schemeDetails.mandatoryTag
-                            : t.schemeDetails.conditionalTag}
-                        </StatusBadge>
-                      </div>
-                      {doc.notes && (
-                        <p className="mt-2.5 text-xs leading-relaxed text-[#0B1528]/75">
-                          {tx(doc.notes)}
-                        </p>
-                      )}
-                    </li>
-                  ))}
-                </ul>
+                <div className="mt-5 space-y-6">
+                  {dbScheme.required_documents.some((d) => d.is_mandatory) && (
+                    <div>
+                      <p className="mb-3 text-xs font-bold uppercase tracking-[0.12em] text-[#047857]">
+                        Mandatory Certificates &amp; Proofs ({dbScheme.required_documents.filter((d) => d.is_mandatory).length})
+                      </p>
+                      <ul className="grid gap-3 sm:grid-cols-2">
+                        {dbScheme.required_documents
+                          .filter((doc) => doc.is_mandatory)
+                          .map((doc) => (
+                            <li
+                              key={doc.id}
+                              className="rounded-xl border border-[#0B1528]/14 bg-[#F8FAFC] p-4"
+                            >
+                              <div className="flex items-start justify-between gap-2">
+                                <div className="flex items-start gap-2.5">
+                                  <FileText className="mt-0.5 h-4 w-4 shrink-0 text-[#047857]" aria-hidden="true" />
+                                  <div>
+                                    <p className="text-sm font-bold text-[#0B1528]">{doc.document_name}</p>
+                                    {doc.issuing_authority && (
+                                      <p className="mt-0.5 text-xs text-[#0B1528]/65">
+                                        Issuing Authority: {doc.issuing_authority}
+                                      </p>
+                                    )}
+                                  </div>
+                                </div>
+                                <StatusBadge tone="emerald">{t.schemeDetails.mandatoryTag}</StatusBadge>
+                              </div>
+                              {doc.notes && (
+                                <p className="mt-2.5 text-xs leading-relaxed text-[#0B1528]/75">
+                                  {tx(doc.notes)}
+                                </p>
+                              )}
+                            </li>
+                          ))}
+                      </ul>
+                    </div>
+                  )}
+
+                  {dbScheme.required_documents.some((d) => !d.is_mandatory) && (
+                    <div>
+                      <p className="mb-3 text-xs font-bold uppercase tracking-[0.12em] text-[#0B1528]/65">
+                        Conditional &amp; Case-Specific Proofs ({dbScheme.required_documents.filter((d) => !d.is_mandatory).length})
+                      </p>
+                      <ul className="grid gap-3 sm:grid-cols-2">
+                        {dbScheme.required_documents
+                          .filter((doc) => !doc.is_mandatory)
+                          .map((doc) => (
+                            <li
+                              key={doc.id}
+                              className="rounded-xl border border-dashed border-[#0B1528]/18 bg-[#F8FAFC] p-4"
+                            >
+                              <div className="flex items-start justify-between gap-2">
+                                <div className="flex items-start gap-2.5">
+                                  <FileText className="mt-0.5 h-4 w-4 shrink-0 text-[#0B1528]/60" aria-hidden="true" />
+                                  <div>
+                                    <p className="text-sm font-bold text-[#0B1528]">{doc.document_name}</p>
+                                    {doc.issuing_authority && (
+                                      <p className="mt-0.5 text-xs text-[#0B1528]/65">
+                                        Issuing Authority: {doc.issuing_authority}
+                                      </p>
+                                    )}
+                                  </div>
+                                </div>
+                                <StatusBadge tone="dashed">{t.schemeDetails.conditionalTag}</StatusBadge>
+                              </div>
+                              {doc.notes && (
+                                <p className="mt-2.5 text-xs leading-relaxed text-[#0B1528]/75">
+                                  {tx(doc.notes)}
+                                </p>
+                              )}
+                            </li>
+                          ))}
+                      </ul>
+                    </div>
+                  )}
+                </div>
               )}
             </EditorialCard>
 
@@ -499,15 +552,17 @@ export function SchemeDetailsPage() {
         subtitle="The requested scholarship or public domain record could not be located."
         surface="porcelain"
       >
-        <EditorialCard surface="porcelain" className="max-w-xl">
-          <p className="text-sm text-[#0B1528]/75">
-            Return to the Scheme Explorer to search verified Central and Andhra Pradesh scholarships.
-          </p>
-          <MagneticButton to="/schemes" variant="primary" className="mt-5 gap-2 text-xs">
-            <span>{t.schemeDetails.backToExplorer}</span>
-            <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
-          </MagneticButton>
-        </EditorialCard>
+        <EmptyStatePanel
+          title="Scholarship record not found"
+          description="Return to the Verified Scheme Explorer to search Central and Andhra Pradesh scholarships."
+          icon={<Scale className="h-5 w-5" aria-hidden="true" />}
+          action={
+            <MagneticButton to="/schemes" variant="primary" className="gap-2 text-xs">
+              <span>{t.schemeDetails.backToExplorer}</span>
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </MagneticButton>
+          }
+        />
       </PageShell>
     )
   }

@@ -3,6 +3,7 @@ import { Link, Navigate, Outlet, useLocation } from 'react-router-dom'
 import { motion } from 'motion/react'
 import gsap from 'gsap'
 import { ArrowLeft, Globe } from 'lucide-react'
+import { EngravedIrisSpecimen } from '../brand/EngravedIrisArtwork'
 import { IrisLogo } from '../brand/IrisLogo'
 import { IrisGatewayArchitecturalRelief } from './IrisGatewayArtwork'
 import { resolveSafePostAuthTarget } from './authNavigation'
@@ -363,6 +364,11 @@ export function IrisGenesisRouteLayout() {
           className="relative flex shrink-0 flex-col justify-end overflow-hidden bg-[#0B1528] px-6 pb-9 pt-8 text-[#F8FAFC] sm:px-10 sm:pb-11 lg:w-[46%] lg:px-14 lg:pb-14 lg:pt-24"
         >
           <IrisGatewayArchitecturalRelief />
+          <EngravedIrisSpecimen
+            surface="navy"
+            accentOpacity={0.14}
+            className="pointer-events-none absolute -top-20 -right-12 h-80 w-80 sm:h-96 sm:w-96"
+          />
           <div
             aria-hidden="true"
             className="pointer-events-none absolute inset-x-0 bottom-0 h-[58%] bg-gradient-to-t from-[#0B1528]/90 via-[#0B1528]/45 to-transparent"
