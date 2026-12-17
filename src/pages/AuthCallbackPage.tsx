@@ -1,16 +1,17 @@
-import { useEffect, useState } from 'react'
-import { Link, Navigate, useNavigate } from 'react-router-dom'
-import { ArrowLeft, Loader2, RefreshCw, ShieldAlert } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { ArrowLeft, CheckCircle2, Loader2, RefreshCw, ShieldAlert } from 'lucide-react'
 import { IrisLogo } from '../components/brand/IrisLogo'
 import { AuthErrorAlert } from '../components/auth/AuthFieldControls'
 import { useSession } from '../context/contextStore'
-import { resendConfirmationEmail } from '../services/supabaseClient'
+import { notifyOriginalTabAndAwaitHandoff } from '../services/authHandoff'
+import { resendConfirmationEmail, supabase } from '../services/supabaseClient'
 
 /**
  * Dedicated authentication callback landing view (`/auth/callback`).
  * Awaits Supabase email verification link completion (`#access_token`, `?token_hash`,
- * or `?code=`), ensures email confirmation is complete, and redirects verified
- * citizens straight to `/dashboard` or Sign In with clear recovery actions.
+ * or `?code=`), hands off to an already-open JANASATHI AI tab when available so users
+ * stay in their same tab, or redirects directly to `/dashboard` in standalone flows.
  */
 export function AuthCallbackPage() {
   const {
@@ -27,17 +28,40 @@ export function AuthCallbackPage() {
   const [resendEmail, setResendEmail] = useState('')
   const [resending, setResending] = useState(false)
   const [resendNotice, setResendNotice] = useState('')
+  const [handedOffToOriginalTab, setHandedOffToOriginalTab] = useState(false)
+  const handoffDoneRef = useRef(false)
+  const tabIdRef = useRef(`cb-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`)
 
   useEffect(() => {
-    if (authLoading) return
-    if (isAuthenticated) {
+    if (authLoading || !isAuthenticated || handoffDoneRef.current) return
+    let active = true
+
+    void (async () => {
+      const currentSession = (await supabase?.auth.getSession())?.data.session ?? null
+      const ackedByOriginalTab = await notifyOriginalTabAndAwaitHandoff(
+        tabIdRef.current,
+        currentSession,
+      )
+      if (!active) return
+      handoffDoneRef.current = true
+
+      if (ackedByOriginalTab) {
+        try {
+          window.close()
+        } catch {
+          // Browsers may keep tabs not opened via window.open open
+        }
+        setHandedOffToOriginalTab(true)
+        return
+      }
+
       navigate('/dashboard', { replace: true })
+    })()
+
+    return () => {
+      active = false
     }
   }, [authLoading, isAuthenticated, navigate])
-
-  if (!authLoading && isAuthenticated) {
-    return <Navigate to="/dashboard" replace />
-  }
 
   const stillResolving = authLoading || authCallbackStatus === 'processing'
 
@@ -66,7 +90,26 @@ export function AuthCallbackPage() {
           </span>
         </div>
 
-        {stillResolving ? (
+        {handedOffToOriginalTab ? (
+          <div role="status" aria-live="polite" className="mt-6 space-y-4">
+            <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#047857]/12 text-[#047857]">
+              <CheckCircle2 className="h-5 w-5" aria-hidden="true" />
+            </div>
+            <h1 className="font-editorial text-2xl font-bold text-[#0B1528]">
+              Email confirmed.
+            </h1>
+            <p className="text-sm leading-relaxed text-[#0B1528]/72">
+              Your original JANASATHI AI tab has signed in and opened your Dashboard. You can close this tab cleanly or continue here.
+            </p>
+            <Link
+              to="/dashboard"
+              replace
+              className="inline-flex min-h-[44px] w-full items-center justify-center rounded-xl bg-[#047857] px-4 py-2.5 text-sm font-semibold text-[#F8FAFC] transition-colors hover:bg-[#065F46]"
+            >
+              Open Dashboard Here
+            </Link>
+          </div>
+        ) : stillResolving || isAuthenticated ? (
           <div role="status" aria-live="polite" className="mt-6 space-y-3">
             <div className="inline-flex h-10 w-10 items-center justify-center rounded-xl bg-[#047857]/10 text-[#047857]">
               <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />

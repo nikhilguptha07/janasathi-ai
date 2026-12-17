@@ -108,8 +108,7 @@ function AuthCallbackCoordinator() {
         if (
           location.pathname === '/' ||
           location.pathname === '/login' ||
-          location.pathname === '/register' ||
-          location.pathname === '/auth/callback'
+          location.pathname === '/register'
         ) {
           navigate('/dashboard', { replace: true })
         }

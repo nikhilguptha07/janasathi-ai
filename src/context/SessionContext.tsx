@@ -12,6 +12,11 @@ import {
   upsertApplicationProgress,
 } from '../services/apiClient'
 import {
+  AUTH_HANDOFF_STORAGE_KEY,
+  createHandoffChannel,
+  type AuthHandoffMessage,
+} from '../services/authHandoff'
+import {
   inspectAuthUrl,
   isUserEmailVerified,
   resolveInitialAuthSession,
@@ -117,6 +122,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   const authSessionRef = useRef<Session | null>(null)
   const mountedRef = useRef(true)
+  const tabIdRef = useRef<string>(
+    `tab-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
+  )
 
   useEffect(() => {
     mountedRef.current = true
@@ -286,9 +294,80 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       void evaluateSessionAndWorkspace(nextSession, { waitForLoading: true })
     })
 
+    const channel = createHandoffChannel()
+    if (channel) {
+      channel.onmessage = async (event: MessageEvent<AuthHandoffMessage>) => {
+        if (!active) return
+        const msg = event.data
+        if (
+          msg?.type !== 'EMAIL_CONFIRMED_PING' ||
+          msg.senderTabId === tabIdRef.current ||
+          window.location.pathname === '/auth/callback'
+        ) {
+          return
+        }
+
+        const candidateSession =
+          msg.session ?? (await supabase?.auth.getSession())?.data.session ?? null
+        if (!candidateSession) return
+
+        const outcome = await evaluateSessionAndWorkspace(candidateSession, {
+          waitForLoading: true,
+        })
+        if (outcome.emailConfirmed && active) {
+          setAuthError(null)
+          try {
+            channel.postMessage({
+              type: 'ORIGINAL_TAB_ACK',
+              requestId: msg.requestId,
+              responderTabId: tabIdRef.current,
+            } satisfies AuthHandoffMessage)
+          } catch {
+            // Ignore channel post errors
+          }
+          try {
+            window.focus()
+          } catch {
+            // Browser focus is best-effort
+          }
+        }
+      }
+    }
+
+    const syncFromStorageOrFocus = () => {
+      if (!active || window.location.pathname === '/auth/callback') return
+      if (document.visibilityState === 'hidden') return
+      if (authSessionRef.current?.access_token) return
+      void supabase?.auth.getSession().then(({ data }) => {
+        if (!active || !data.session) return
+        void evaluateSessionAndWorkspace(data.session, { waitForLoading: true })
+      })
+    }
+
+    const handleStorage = (event: StorageEvent) => {
+      if (
+        event.key === AUTH_HANDOFF_STORAGE_KEY ||
+        (event.key && event.key.includes('auth-token'))
+      ) {
+        syncFromStorageOrFocus()
+      }
+    }
+
+    window.addEventListener('storage', handleStorage)
+    window.addEventListener('focus', syncFromStorageOrFocus)
+    document.addEventListener('visibilitychange', syncFromStorageOrFocus)
+
     return () => {
       active = false
       listener.subscription.unsubscribe()
+      window.removeEventListener('storage', handleStorage)
+      window.removeEventListener('focus', syncFromStorageOrFocus)
+      document.removeEventListener('visibilitychange', syncFromStorageOrFocus)
+      try {
+        channel?.close()
+      } catch {
+        // Ignore close errors
+      }
     }
   }, [evaluateSessionAndWorkspace])
 
