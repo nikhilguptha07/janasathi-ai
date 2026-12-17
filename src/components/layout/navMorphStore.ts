@@ -44,7 +44,6 @@ export function isPublicNavbarRoute(pathname: string): boolean {
   if (
     pathname === '/login' ||
     pathname === '/register' ||
-    pathname === '/verify-otp' ||
     pathname === '/auth/callback'
   ) {
     return false

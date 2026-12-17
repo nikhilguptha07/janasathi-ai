@@ -58,6 +58,14 @@ const VALID_OTP_TYPES: ReadonlySet<string> = new Set([
   'email',
 ])
 
+/** Check whether a Supabase user record has completed standard email confirmation. */
+export function isUserEmailVerified(
+  user?: { email_confirmed_at?: string | null; confirmed_at?: string | null } | null,
+): boolean {
+  if (!user) return false
+  return Boolean(user.email_confirmed_at || user.confirmed_at)
+}
+
 function isLocalHostname(hostname: string): boolean {
   return hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '0.0.0.0'
 }
@@ -179,9 +187,9 @@ function clearAuthUrlArtifacts(): void {
 }
 
 /**
- * Complete initialization & callback restoration cleanly across all Supabase email flows:
+ * Complete initialization & callback restoration cleanly across all Supabase email confirmation links:
  * - Implicit grant hash (`#access_token=...&refresh_token=...&type=signup`)
- * - OTP token hash (`?token_hash=...&type=signup`)
+ * - Link token hash (`?token_hash=...&type=signup` verified via `verifyOtp` email link endpoint)
  * - PKCE exchange (`?code=...`) or callback error fragments
  */
 export async function resolveInitialAuthSession(): Promise<AuthCallbackOutcome> {
@@ -222,7 +230,9 @@ export async function resolveInitialAuthSession(): Promise<AuthCallbackOutcome> 
       wasCallback: true,
       session: data.session,
       error: data.session
-        ? null
+        ? isUserEmailVerified(data.session.user)
+          ? null
+          : 'Your account still requires email confirmation. Click the verification link sent to your inbox.'
         : 'Email confirmed! Sign in below with your email and password to open your dashboard.',
     }
   }
@@ -266,8 +276,12 @@ export async function resolveInitialAuthSession(): Promise<AuthCallbackOutcome> 
   return {
     wasCallback: urlInfo.isCallback,
     session: data.session,
-    error: urlInfo.isCallback && !data.session
-      ? 'Your email confirmation could not establish an automatic session. Sign in below to continue.'
+    error: urlInfo.isCallback
+      ? !data.session
+        ? 'Your email confirmation could not establish an automatic session. Sign in below to continue.'
+        : !isUserEmailVerified(data.session.user)
+          ? 'Your email address is not yet confirmed. Click the verification link in your inbox before signing in.'
+          : null
       : null,
   }
 }

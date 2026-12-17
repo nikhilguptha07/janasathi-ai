@@ -24,9 +24,6 @@ const LoginPage = lazy(() =>
 const RegisterPage = lazy(() =>
   import('./pages/RegisterPage').then((m) => ({ default: m.RegisterPage })),
 )
-const VerifyOtpPage = lazy(() =>
-  import('./pages/VerifyOtpPage').then((m) => ({ default: m.VerifyOtpPage })),
-)
 const AuthCallbackPage = lazy(() =>
   import('./pages/AuthCallbackPage').then((m) => ({ default: m.AuthCallbackPage })),
 )
@@ -86,7 +83,7 @@ function AuthCallbackCoordinator() {
   const {
     authLoading,
     isAuthenticated,
-    hasPendingOtp,
+    hasUnverifiedEmail,
     authCallbackStatus,
     consumeAuthCallbackRedirect,
   } = useSession()
@@ -99,10 +96,10 @@ function AuthCallbackCoordinator() {
     }
 
     if (authCallbackStatus === 'authenticated') {
-      if (hasPendingOtp) {
+      if (hasUnverifiedEmail) {
         consumeAuthCallbackRedirect()
-        if (location.pathname !== '/verify-otp') {
-          navigate('/verify-otp', { replace: true, state: { skipIrisGenesis: true } })
+        if (location.pathname !== '/login') {
+          navigate('/login', { replace: true })
         }
         return
       }
@@ -112,7 +109,6 @@ function AuthCallbackCoordinator() {
           location.pathname === '/' ||
           location.pathname === '/login' ||
           location.pathname === '/register' ||
-          location.pathname === '/verify-otp' ||
           location.pathname === '/auth/callback'
         ) {
           navigate('/dashboard', { replace: true })
@@ -131,7 +127,7 @@ function AuthCallbackCoordinator() {
     authLoading,
     authCallbackStatus,
     consumeAuthCallbackRedirect,
-    hasPendingOtp,
+    hasUnverifiedEmail,
     isAuthenticated,
     location.pathname,
     navigate,
@@ -157,7 +153,6 @@ export function App() {
                   <Route element={<IrisGenesisRouteLayout />}>
                     <Route path="/login" element={<LoginPage />} />
                     <Route path="/register" element={<RegisterPage />} />
-                    <Route path="/verify-otp" element={<VerifyOtpPage />} />
                   </Route>
 
                   {/* Public Editorial Pages (Horizontal Navbar) */}

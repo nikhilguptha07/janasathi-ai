@@ -27,6 +27,7 @@ def _mint_jwt(sub: str, email: str, session_id: str = 'sess-rep-1') -> str:
             'aal': 'aal1',
             'aud': 'authenticated',
             'role': 'authenticated',
+            'email_confirmed_at': '2026-12-01T00:00:00Z',
         },
         TEST_JWT_SECRET,
         algorithm='HS256',
@@ -299,11 +300,10 @@ def report_env(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
             supabase_url='https://example.supabase.co',
             supabase_publishable_key='sb_publishable_test_key',
             supabase_jwt_secret=TEST_JWT_SECRET,
-            otp_hmac_secret=TEST_HMAC_SECRET,
+            attestation_hmac_secret=TEST_HMAC_SECRET,
             adaption_api_key='test-adaption-secret-value',
             adaption_model='qwen3.5-397b',
             adaption_base_url='https://api.prod.adaptionlabs.ai/api/v1',
-            email_otp_mode='off',
         )
 
     app.dependency_overrides[get_settings] = override_settings

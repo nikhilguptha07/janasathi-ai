@@ -4,17 +4,16 @@ import { DEFAULT_JOURNEY_MILESTONES } from '../data/officialSources'
 import {
   fetchApplicationProgress,
   fetchCitizenProfile,
-  fetchEmailOtpStatus,
   fetchPersonalizedMatches,
   fetchSavedSchemes,
   removeSchemeBookmark,
-  revokeVerifiedOtpSession,
   saveSchemeBookmark,
   updateCitizenProfile,
   upsertApplicationProgress,
 } from '../services/apiClient'
 import {
   inspectAuthUrl,
+  isUserEmailVerified,
   resolveInitialAuthSession,
   signOutCitizen,
   supabase,
@@ -29,7 +28,6 @@ import type {
   EligibilityEvaluatePayload,
   EligibilityEvaluateResponse,
   EligibilityProfileDraft,
-  EmailOtpStatusResponse,
   JourneyMilestone,
   PersonalizedMatchResponse,
   SavedSchemeRecord,
@@ -41,8 +39,6 @@ import {
 } from './contextStore'
 
 const SESSION_STORAGE_KEY = 'janasathi_phase1_session_v1'
-const OTP_SYNC_CHANNEL_NAME = 'janasathi_otp_sync_v1'
-const OTP_SYNC_STORAGE_KEY = 'janasathi_otp_sync_ping'
 
 interface GuestLocalDraft {
   citizenName: string
@@ -106,8 +102,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     supabase !== null && inspectAuthUrl().isCallback ? 'processing' : 'idle',
   )
   const [authError, setAuthError] = useState<string | null>(null)
-  const [otpStatus, setOtpStatus] = useState<EmailOtpStatusResponse | null>(null)
-  const [otpCheckFailedClosed, setOtpCheckFailedClosed] = useState(false)
+  const [backendEmailBlocked, setBackendEmailBlocked] = useState(false)
   const [profile, setProfile] = useState<CitizenProfile | null>(null)
   const [savedSchemesRemote, setSavedSchemesRemote] = useState<SavedSchemeRecord[]>([])
   const [progressRemote, setProgressRemote] = useState<ApplicationProgressRecord[]>([])
@@ -152,83 +147,40 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setSyncStatus(supabaseBoundary.isConfigured() ? 'phase1-preview' : 'unconfigured')
   }, [])
 
-  const notifyOtpTabsChanged = useCallback(() => {
-    try {
-      if (typeof BroadcastChannel !== 'undefined') {
-        const ch = new BroadcastChannel(OTP_SYNC_CHANNEL_NAME)
-        ch.postMessage({ type: 'OTP_STATE_CHANGED', ts: Date.now() })
-        ch.close()
-      }
-      window.localStorage.setItem(OTP_SYNC_STORAGE_KEY, String(Date.now()))
-    } catch {
-      // Ignore cross-tab notification storage restriction
-    }
-  }, [])
-
   const evaluateSessionAndWorkspace = useCallback(
     async (
       session: Session | null,
       options: { waitForLoading?: boolean } = {},
-    ): Promise<{ authenticated: boolean; otpRequired: boolean; sessionVerified: boolean }> => {
+    ): Promise<{ authenticated: boolean; emailConfirmed: boolean }> => {
       const token = session?.access_token
       if (!session?.user || !token) {
         if (mountedRef.current) {
           setAuthSession(null)
-          setOtpStatus(null)
-          setOtpCheckFailedClosed(false)
+          setBackendEmailBlocked(false)
           clearPrivateWorkspaceState()
           if (options.waitForLoading) setAuthLoading(false)
         }
-        return { authenticated: false, otpRequired: false, sessionVerified: false }
+        return { authenticated: false, emailConfirmed: false }
       }
 
       if (mountedRef.current) {
         setAuthSession(session)
-        if (options.waitForLoading) {
-          setAuthLoading(true)
-        }
+        setBackendEmailBlocked(false)
       }
 
-      const otpRes = await fetchEmailOtpStatus(token)
-      if (!mountedRef.current) {
-        return { authenticated: false, otpRequired: false, sessionVerified: false }
-      }
-
-      if (otpRes.status === 401) {
-        setAuthSession(null)
-        setOtpStatus(null)
-        setOtpCheckFailedClosed(false)
-        clearPrivateWorkspaceState()
-        setAuthLoading(false)
-        return { authenticated: false, otpRequired: false, sessionVerified: false }
-      }
-
-      if (otpRes.status === 503) {
-        // Production security ledger or HMAC config missing while active: fail closed safely
-        setOtpStatus(null)
-        setOtpCheckFailedClosed(true)
-        setAuthError(otpRes.error ?? 'Security verification service is unavailable.')
-        clearPrivateWorkspaceState()
-        setAuthLoading(false)
-        return { authenticated: false, otpRequired: true, sessionVerified: false }
-      }
-
-      if (otpRes.ok && otpRes.data) {
-        setOtpCheckFailedClosed(false)
-        setOtpStatus(otpRes.data)
-        if (otpRes.data.email_otp_required && !otpRes.data.session_verified) {
+      const verified = isUserEmailVerified(session.user)
+      if (!verified) {
+        if (mountedRef.current) {
           clearPrivateWorkspaceState()
           setAuthLoading(false)
-          return { authenticated: false, otpRequired: true, sessionVerified: false }
         }
-      } else {
-        // Offline/degraded fallback (only when server itself could not respond): keep workspace sync check honest
-        setOtpCheckFailedClosed(false)
-        setOtpStatus(null)
+        return { authenticated: false, emailConfirmed: false }
       }
 
-      setAuthLoading(false)
-      setSyncStatus('checking')
+      if (mountedRef.current) {
+        setAuthLoading(false)
+        setSyncStatus('checking')
+      }
 
       const [profileRes, savedRes, progressRes] = await Promise.all([
         fetchCitizenProfile(token),
@@ -236,24 +188,27 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         fetchApplicationProgress(token),
       ])
       if (!mountedRef.current) {
-        return { authenticated: true, otpRequired: false, sessionVerified: true }
+        return { authenticated: true, emailConfirmed: true }
       }
 
-      const blockedByOtp = [profileRes, savedRes, progressRes].some(
-        (r) => r.status === 403 && (r.error || '').includes('EMAIL_OTP_REQUIRED'),
+      const blockedUnverified = [profileRes, savedRes, progressRes].some(
+        (r) => r.status === 403 && (r.error || '').includes('EMAIL_NOT_CONFIRMED'),
       )
-      if (blockedByOtp) {
-        const retryStatus = await fetchEmailOtpStatus(token)
-        if (!mountedRef.current) {
-          return { authenticated: false, otpRequired: true, sessionVerified: false }
-        }
-        if (retryStatus.ok && retryStatus.data) {
-          setOtpStatus(retryStatus.data)
-        } else {
-          setOtpCheckFailedClosed(true)
-        }
+      if (blockedUnverified) {
+        setBackendEmailBlocked(true)
+        setAuthError(
+          'Your email address has not been confirmed yet. Open the verification link sent to your inbox before accessing protected features.',
+        )
         clearPrivateWorkspaceState()
-        return { authenticated: false, otpRequired: true, sessionVerified: false }
+        return { authenticated: false, emailConfirmed: false }
+      }
+
+      const unauthorized = [profileRes, savedRes, progressRes].some((r) => r.status === 401)
+      if (unauthorized) {
+        setAuthSession(null)
+        setBackendEmailBlocked(false)
+        clearPrivateWorkspaceState()
+        return { authenticated: false, emailConfirmed: false }
       }
 
       if (profileRes.ok && profileRes.data) {
@@ -275,11 +230,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         setBackendError(firstFailure?.error ?? 'Unable to sync citizen workspace from FastAPI.')
       }
 
-      return {
-        authenticated: true,
-        otpRequired: Boolean(otpRes.data?.email_otp_required),
-        sessionVerified: Boolean(otpRes.data?.session_verified ?? true),
-      }
+      return { authenticated: true, emailConfirmed: true }
     },
     [clearPrivateWorkspaceState],
   )
@@ -293,13 +244,13 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     void resolveInitialAuthSession().then(async (outcome) => {
       if (!active) return
       if (outcome.wasCallback) {
-        if (outcome.session) {
+        if (outcome.session && isUserEmailVerified(outcome.session.user)) {
           setAuthError(null)
           setAuthCallbackStatus('authenticated')
         } else {
           setAuthError(
             outcome.error ??
-              'Email confirmation could not establish a session. Sign in below to continue.',
+              'Email confirmation could not establish a verified session. Sign in below to continue.',
           )
           setAuthCallbackStatus('error')
         }
@@ -309,48 +260,26 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
     const { data: listener } = supabase.auth.onAuthStateChange((event, nextSession) => {
       if (!active) return
-      if (nextSession && (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED')) {
+      if (nextSession && isUserEmailVerified(nextSession.user) && (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED')) {
         setAuthError(null)
       }
       void evaluateSessionAndWorkspace(nextSession, { waitForLoading: true })
     })
 
-    // Multi-tab OTP state sync listener: re-verifies authoritatively with backend on tab broadcast
-    const handleSyncPing = () => {
-      if (!supabase || !active) return
-      void supabase.auth.getSession().then(({ data }) => {
-        if (!active) return
-        void evaluateSessionAndWorkspace(data.session, { waitForLoading: false })
-      })
-    }
-
-    let channel: BroadcastChannel | null = null
-    if (typeof BroadcastChannel !== 'undefined') {
-      channel = new BroadcastChannel(OTP_SYNC_CHANNEL_NAME)
-      channel.onmessage = () => handleSyncPing()
-    }
-    const handleStorage = (e: StorageEvent) => {
-      if (e.key === OTP_SYNC_STORAGE_KEY) {
-        handleSyncPing()
-      }
-    }
-    window.addEventListener('storage', handleStorage)
-
     return () => {
       active = false
       listener.subscription.unsubscribe()
-      channel?.close()
-      window.removeEventListener('storage', handleStorage)
     }
   }, [evaluateSessionAndWorkspace])
 
-  const hasPendingOtp = Boolean(
-    authSession?.user &&
-      authSession?.access_token &&
-      (otpCheckFailedClosed || (otpStatus?.email_otp_required && !otpStatus.session_verified)),
+  const isEmailConfirmed = Boolean(
+    authSession?.user && isUserEmailVerified(authSession.user) && !backendEmailBlocked,
+  )
+  const hasUnverifiedEmail = Boolean(
+    authSession?.user && authSession?.access_token && !isEmailConfirmed,
   )
   const isAuthenticated = Boolean(
-    authSession?.user && authSession?.access_token && !authLoading && !hasPendingOtp,
+    authSession?.user && authSession?.access_token && !authLoading && isEmailConfirmed,
   )
   const isGuest = !isAuthenticated
 
@@ -546,17 +475,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     await evaluateSessionAndWorkspace(authSessionRef.current, { waitForLoading: false })
   }
 
-  const refreshCitizenOtpState = useCallback(
-    async (sessionOverride?: Session | null) => {
-      const target = sessionOverride !== undefined ? sessionOverride : authSessionRef.current
-      return evaluateSessionAndWorkspace(target, { waitForLoading: false })
-    },
-    [evaluateSessionAndWorkspace],
-  )
-
   const syncAuthSession = useCallback(
     async (session: Session | null) => {
-      if (session) {
+      if (session && isUserEmailVerified(session.user)) {
         setAuthError(null)
       }
       return evaluateSessionAndWorkspace(session, { waitForLoading: true })
@@ -573,18 +494,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   }, [])
 
   const signOut = async () => {
-    const token = authSessionRef.current?.access_token
-    if (token) {
-      await revokeVerifiedOtpSession(token)
-    }
     await signOutCitizen()
     setAuthSession(null)
-    setOtpStatus(null)
-    setOtpCheckFailedClosed(false)
+    setBackendEmailBlocked(false)
     setAuthError(null)
     setAuthCallbackStatus('idle')
     clearPrivateWorkspaceState()
-    notifyOtpTabsChanged()
   }
 
   const startLocalGuestSession = (displayName?: string) => {
@@ -614,13 +529,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         {
           isGuest,
           isAuthenticated,
-          hasPendingOtp,
+          isEmailConfirmed,
+          hasUnverifiedEmail,
+          unverifiedEmail: hasUnverifiedEmail ? authSession?.user?.email ?? '' : '',
           authLoading,
           authCallbackStatus,
           authError,
-          otpStatus,
-          otpPendingEmail: authSession?.user?.email ?? '',
-          pendingOtpAccessToken: hasPendingOtp ? authSession?.access_token ?? null : null,
           userId: isAuthenticated ? authSession?.user?.id ?? null : null,
           accessToken: exposedAccessToken,
           citizenName: resolvedCitizenName,
@@ -648,9 +562,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
           runPersonalizedMatching,
           saveProfile,
           refreshCitizenWorkspace,
-          refreshCitizenOtpState,
           syncAuthSession,
-          notifyOtpTabsChanged,
           clearAuthError,
           consumeAuthCallbackRedirect,
           signOut,

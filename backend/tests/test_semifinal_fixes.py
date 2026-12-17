@@ -144,7 +144,6 @@ def semifinal_client(monkeypatch: pytest.MonkeyPatch) -> TestClient:
         supabase_publishable_key='sb_publishable_test',
         gemini_api_key='fake-gemini-key',
         adaption_api_key='fake-adaption-key',
-        email_otp_mode='off',
     )
     return TestClient(app)
 

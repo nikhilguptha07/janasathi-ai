@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Link, Navigate, useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import {
   Activity,
   Globe,
@@ -21,8 +21,7 @@ import type { ApiHealthResponse, AssistantStatusResponse } from '../types'
 export function SettingsPage() {
   const { language, setLanguage, t } = useLanguage()
   const { userMotionOverride, setUserMotionOverride, replayIntro } = useMotionPreference()
-  const { isAuthenticated, hasPendingOtp, authLoading, citizenEmail, signOut, resetLocalSession } =
-    useSession()
+  const { isAuthenticated, citizenEmail, signOut, resetLocalSession } = useSession()
   const navigate = useNavigate()
   const [health, setHealth] = useState<ApiHealthResponse | null>(null)
   const [aiStatus, setAiStatus] = useState<AssistantStatusResponse | null>(null)
@@ -67,16 +66,6 @@ export function SettingsPage() {
   const handleSignOut = async () => {
     await signOut()
     navigate('/login')
-  }
-
-  if (!authLoading && hasPendingOtp) {
-    return (
-      <Navigate
-        to="/verify-otp"
-        replace
-        state={{ from: '/settings', skipIrisGenesis: true }}
-      />
-    )
   }
 
   return (

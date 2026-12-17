@@ -10,9 +10,17 @@ from app.main import create_app
 TEST_JWT_SECRET = 'test-hs256-secret-key-for-janasathi-phase2-only'
 
 
-def _mint_test_jwt(sub: str, email: str, audience: str = 'authenticated') -> str:
+def _mint_test_jwt(
+    sub: str,
+    email: str,
+    audience: str = 'authenticated',
+    email_confirmed_at: str | None = '2026-12-01T00:00:00Z',
+) -> str:
+    payload: dict[str, Any] = {'sub': sub, 'email': email, 'aud': audience, 'role': 'authenticated'}
+    if email_confirmed_at is not None:
+        payload['email_confirmed_at'] = email_confirmed_at
     return jwt.encode(
-        {'sub': sub, 'email': email, 'aud': audience, 'role': 'authenticated'},
+        payload,
         TEST_JWT_SECRET,
         algorithm='HS256',
     )

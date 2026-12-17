@@ -20,6 +20,7 @@ def _mint_jwt(sub: str, email: str, session_id: str = 'sess-int-1') -> str:
             'aal': 'aal1',
             'aud': 'authenticated',
             'role': 'authenticated',
+            'email_confirmed_at': '2026-12-01T00:00:00Z',
         },
         TEST_JWT_SECRET,
         algorithm='HS256',
@@ -279,7 +280,6 @@ def intelligence_env(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
         supabase_url='https://gnuxbeornkzxibozjdhz.supabase.co',
         supabase_publishable_key='sb_publishable_test_only',
         supabase_jwt_secret=TEST_JWT_SECRET,
-        email_otp_mode='off',
     )
     return {'client': TestClient(app), 'state': state}
 

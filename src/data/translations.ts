@@ -229,23 +229,10 @@ export interface TranslationBundle {
     securityEmailStatusLabel: string
     securityEmailConfirmed: string
     securityEmailPending: string
-    securityTwoStepLabel: string
     securitySessionLabel: string
-    securityProviderLabel: string
-    securityRolloutOffBadge: string
-    securityOptionalOffBadge: string
-    securityActiveBadge: string
     securitySessionVerifiedBadge: string
-    securitySessionPasswordOnly: string
-    securityProviderReady: string
-    securityProviderPending: string
-    securityRolloutNotice: string
-    securityMandatoryNotice: string
-    securityEnableBtn: string
-    securityDisableBtn: string
-    securityCancelBtn: string
-    securityEnterCodeHint: string
-    securityVerifyEnableBtn: string
+    securityVerifiedNotice: string
+    securityPendingNotice: string
   }
   documentsPage: {
     eyebrow: string
@@ -319,20 +306,6 @@ export interface TranslationBundle {
     supabaseMissingTitle: string
     supabaseMissingLogin: string
     supabaseMissingRegister: string
-    otpBadge: string
-    otpHeading: string
-    otpSubtitle: string
-    otpSentToPrefix: string
-    otpExpiresLabel: string
-    otpExpiredLabel: string
-    otpAttemptsPrefix: string
-    otpVerifyBtn: string
-    otpVerifyingBtn: string
-    otpResendReadyBtn: string
-    otpResendWaitPrefix: string
-    otpSendingCode: string
-    otpChangeAccountBtn: string
-    otpSecurityNote: string
   }
   intelligenceHub: {
     eyebrow: string
@@ -692,28 +665,15 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationBundle> = {
       notConfiguredTag: 'Not configured',
       securityFootnote: 'All API credentials stay strictly server-side inside FastAPI and never appear in browser bundles.',
       reviewPrivacyLink: 'Review Privacy Policy',
-      securityCenterTitle: 'Security Center',
-      securityCenterSubtitle: 'Email confirmation, two-step verification status, and current session authorization.',
+      securityCenterTitle: 'Account Verification',
+      securityCenterSubtitle: 'Registered email confirmation status and protected session access.',
       securityEmailStatusLabel: 'Registered Email Confirmation',
-      securityEmailConfirmed: 'Confirmed',
+      securityEmailConfirmed: 'Verified',
       securityEmailPending: 'Confirmation Pending',
-      securityTwoStepLabel: 'Email Two-Step Verification',
-      securitySessionLabel: 'Current Session Verification',
-      securityProviderLabel: 'Email Verification Delivery',
-      securityRolloutOffBadge: 'Staged (Controlled Rollout Paused)',
-      securityOptionalOffBadge: 'Optional (Not Enabled)',
-      securityActiveBadge: 'Enabled (Email OTP)',
-      securitySessionVerifiedBadge: 'Email Code Verified',
-      securitySessionPasswordOnly: 'Password Session Only',
-      securityProviderReady: 'Configured (Resend)',
-      securityProviderPending: 'Awaiting Provider Setup',
-      securityRolloutNotice: 'Email two-step verification is staged behind a controlled server rollout flag. Existing password sign-in remains active until verified transactional email delivery is enabled.',
-      securityMandatoryNotice: 'Email two-step verification is active under mandatory security policy for all workspace sign-ins.',
-      securityEnableBtn: 'Enable Email Two-Step Verification',
-      securityDisableBtn: 'Disable Email Two-Step Verification',
-      securityCancelBtn: 'Cancel Setup',
-      securityEnterCodeHint: 'Enter the six-digit security code sent to your email to confirm delivery and activate protection.',
-      securityVerifyEnableBtn: 'Confirm & Enable Two-Step Verification',
+      securitySessionLabel: 'Workspace Session Access',
+      securitySessionVerifiedBadge: 'Email Verified & Active',
+      securityVerifiedNotice: 'Your email address is verified through Supabase Authentication. Protected routes and private workspace APIs are active under Row-Level Security.',
+      securityPendingNotice: 'Verify your registered email using the link sent to your inbox before accessing protected dashboard and profile routes.',
     },
     documentsPage: {
       eyebrow: 'Document Check',
@@ -787,20 +747,6 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationBundle> = {
       supabaseMissingTitle: 'Authentication Configuration Missing',
       supabaseMissingLogin: 'Set VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY locally to enable account sign-in.',
       supabaseMissingRegister: 'Configure VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY locally to register accounts.',
-      otpBadge: 'Two-Step Verification',
-      otpHeading: 'Verify your identity.',
-      otpSubtitle: 'Enter the six-digit security code sent to your registered email.',
-      otpSentToPrefix: 'Sent to registered address:',
-      otpExpiresLabel: 'Code expires in',
-      otpExpiredLabel: 'Code expired — request a new security code.',
-      otpAttemptsPrefix: 'Remaining attempts:',
-      otpVerifyBtn: 'Verify and Continue',
-      otpVerifyingBtn: 'Verifying Code...',
-      otpResendReadyBtn: 'Resend Security Code',
-      otpResendWaitPrefix: 'Resend available in',
-      otpSendingCode: 'Sending security verification code...',
-      otpChangeAccountBtn: 'Change Account / Sign Out',
-      otpSecurityNote: 'Never share your six-digit verification code with anyone. Codes expire after 5 minutes and work only once for this session.',
     },
     intelligenceHub: {
       eyebrow: 'Personalized Scholarship Intelligence',
@@ -1160,28 +1106,15 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationBundle> = {
       notConfiguredTag: 'సెట్ చేయలేదు',
       securityFootnote: 'అన్ని API కీలు సర్వర్‌లోని FastAPI లో మాత్రమే ఉంటాయి—బ్రౌజర్ బండిల్‌లో ఎప్పటికీ రావు.',
       reviewPrivacyLink: 'గోప్యతా విధానం చూడండి',
-      securityCenterTitle: 'భద్రతా కేంద్రం (Security Center)',
-      securityCenterSubtitle: 'ఇమెయిల్ నిర్ధారణ, రెండు-దశల ధృవీకరణ స్థితి మరియు ప్రస్తుత సెషన్ భద్రత.',
+      securityCenterTitle: 'ఖాతా ధృవీకరణ (Account Verification)',
+      securityCenterSubtitle: 'నమోదిత ఇమెయిల్ నిర్ధారణ స్థితి మరియు రక్షిత వర్క్‌స్పేస్ యాక్సెస్.',
       securityEmailStatusLabel: 'నమోదిత ఇమెయిల్ నిర్ధారణ',
       securityEmailConfirmed: 'నిర్ధారించబడింది',
       securityEmailPending: 'నిర్ధారణ పెండింగ్‌లో ఉంది',
-      securityTwoStepLabel: 'ఇమెయిల్ రెండు-దశల ధృవీకరణ',
-      securitySessionLabel: 'ప్రస్తుత సెషన్ ధృవీకరణ',
-      securityProviderLabel: 'ఇమెయిల్ పంపిణీ సేవ',
-      securityRolloutOffBadge: 'నియంత్రిత రోల్‌అవుట్ (ప్రారంభించబడలేదు)',
-      securityOptionalOffBadge: 'ఐచ్ఛికం (ఆన్‌లో లేదు)',
-      securityActiveBadge: 'సక్రియం (ఇమెయిల్ OTP)',
-      securitySessionVerifiedBadge: 'ఇమెయిల్ కోడ్ ధృవీకరించబడింది',
-      securitySessionPasswordOnly: 'పాస్‌వర్డ్ సెషన్ మాత్రమే',
-      securityProviderReady: 'సిద్ధంగా ఉంది (Resend)',
-      securityProviderPending: 'ప్రొవైడర్ సెటప్ పెండింగ్',
-      securityRolloutNotice: 'ఇమెయిల్ రెండు-దశల ధృవీకరణ సర్వర్ నియంత్రిత రోల్‌అవుట్ ఫ్లాగ్ వెనుక ఉంది. ప్రొవైడర్ నిర్ధారణ పూర్తయ్యే వరకు సాధారణ సైన్-ఇన్ కొనసాగుతుంది.',
-      securityMandatoryNotice: 'ప్రస్తుత భద్రతా విధానం ప్రకారం ప్రతి కొత్త వర్క్‌స్పేస్ సైన్-ఇన్‌కు ఇమెయిల్ రెండు-దశల ధృవీకరణ తప్పనిసరి.',
-      securityEnableBtn: 'ఇమెయిల్ రెండు-దశల ధృవీకరణను ప్రారంభించండి',
-      securityDisableBtn: 'రెండు-దశల ధృవీకరణను నిలిపివేయండి',
-      securityCancelBtn: 'సెటప్ రద్దు చేయండి',
-      securityEnterCodeHint: 'ఇమెయిల్ డెలివరీని నిర్ధారించి రక్షణను ప్రారంభించడానికి మీ ఇమెయిల్‌కు వచ్చిన 6-అంకెల కోడ్‌ను నమోదు చేయండి.',
-      securityVerifyEnableBtn: 'నిర్ధారించి ప్రారంభించండి',
+      securitySessionLabel: 'వర్క్‌స్పేస్ సెషన్ స్థితి',
+      securitySessionVerifiedBadge: 'ఇమెయిల్ ధృవీకరించబడింది',
+      securityVerifiedNotice: 'మీ ఇమెయిల్ చిరునామా Supabase Authentication ద్వారా ధృవీకరించబడింది. RLS భద్రతతో ప్రైవేట్ డాష్‌బోర్డ్ మరియు సేవ్ చేసిన పథకాలు అందుబాటులో ఉన్నాయి.',
+      securityPendingNotice: 'రక్షిత డాష్‌బోర్డ్ మరియు ప్రొఫైల్ ఫీచర్లను ఉపయోగించే ముందు మీ ఇన్‌బాక్స్‌కు పంపిన ధృవీకరణ లింక్‌ను క్లిక్ చేయండి.',
     },
     documentsPage: {
       eyebrow: 'పత్రాల తనిఖీ',
@@ -1255,20 +1188,6 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationBundle> = {
       supabaseMissingTitle: 'సైన్-ఇన్ సెటప్ లేదు',
       supabaseMissingLogin: 'ఖాతా సైన్ ఇన్ కోసం VITE_SUPABASE_URL మరియు VITE_SUPABASE_PUBLISHABLE_KEY సెట్ చేయండి.',
       supabaseMissingRegister: 'ఖాతా నమోదు కోసం VITE_SUPABASE_URL మరియు VITE_SUPABASE_PUBLISHABLE_KEY సెట్ చేయండి.',
-      otpBadge: 'రెండు-దశల ధృవీకరణ',
-      otpHeading: 'మీ గుర్తింపును ధృవీకరించండి.',
-      otpSubtitle: 'మీ నమోదిత ఇమెయిల్‌కు పంపిన ఆరు అంకెల భద్రతా కోడ్‌ను నమోదు చేయండి.',
-      otpSentToPrefix: 'పంపిన చిరునామా:',
-      otpExpiresLabel: 'కోడ్ గడువు:',
-      otpExpiredLabel: 'కోడ్ గడువు ముగిసింది — కొత్త భద్రతా కోడ్ అభ్యర్థించండి.',
-      otpAttemptsPrefix: 'మిగిలిన ప్రయత్నాలు:',
-      otpVerifyBtn: 'ధృవీకరించి కొనసాగండి',
-      otpVerifyingBtn: 'కోడ్ పరిశీలిస్తోంది...',
-      otpResendReadyBtn: 'కొత్త భద్రతా కోడ్ పంపండి',
-      otpResendWaitPrefix: 'మళ్ళీ పంపడానికి సమయం:',
-      otpSendingCode: 'ఇమెయిల్ భద్రతా కోడ్ పంపుతోంది...',
-      otpChangeAccountBtn: 'ఖాతా మార్చండి / సైన్ అవుట్',
-      otpSecurityNote: 'మీ 6-అంకెల భద్రతా కోడ్‌ను ఎవరితోనూ పంచుకోవద్దు. కోడ్ 5 నిమిషాల్లో గడువు ముగుస్తుంది మరియు ఒక్కసారి మాత్రమే పనిచేస్తుంది.',
     },
     intelligenceHub: {
       eyebrow: 'వ్యక్తిగతీకరించిన స్కాలర్‌షిప్ మేధస్సు',
@@ -1628,28 +1547,15 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationBundle> = {
       notConfiguredTag: 'कॉन्फ़िगर नहीं',
       securityFootnote: 'सभी API कुंजियाँ केवल सर्वर के FastAPI परिवेश में रहती हैं और ब्राउज़र बंडल में कभी नहीं आतीं।',
       reviewPrivacyLink: 'गोपनीयता नीति पढ़ें',
-      securityCenterTitle: 'सुरक्षा केंद्र (Security Center)',
-      securityCenterSubtitle: 'ईमेल पुष्टि, दो-चरणीय सत्यापन स्थिति और वर्तमान सत्र प्रमाणीकरण।',
+      securityCenterTitle: 'खाता सत्यापन (Account Verification)',
+      securityCenterSubtitle: 'पंजीकृत ईमेल पुष्टि स्थिति और सुरक्षित कार्यक्षेत्र पहुँच।',
       securityEmailStatusLabel: 'पंजीकृत ईमेल पुष्टि',
-      securityEmailConfirmed: 'पुष्टिकृत',
+      securityEmailConfirmed: 'सत्यापित',
       securityEmailPending: 'पुष्टि लंबित',
-      securityTwoStepLabel: 'ईमेल दो-चरणीय सत्यापन',
-      securitySessionLabel: 'वर्तमान सत्र सत्यापन',
-      securityProviderLabel: 'ईमेल वितरण सेवा',
-      securityRolloutOffBadge: 'नियंत्रित रोलआउट (निष्क्रिय)',
-      securityOptionalOffBadge: 'वैकल्पिक (सक्रिय नहीं)',
-      securityActiveBadge: 'सक्रिय (ईमेल OTP)',
-      securitySessionVerifiedBadge: 'ईमेल कोड द्वारा सत्यापित',
-      securitySessionPasswordOnly: 'केवल पासवर्ड सत्र',
-      securityProviderReady: 'कॉन्फ़िगर (Resend)',
-      securityProviderPending: 'प्रदाता सेटअप लंबित',
-      securityRolloutNotice: 'ईमेल दो-चरणीय सत्यापन नियंत्रित रोलआउट फ़्लैग के अधीन है। वास्तविक ईमेल वितरण सत्यापित होने तक सामान्य साइन-इन जारी रहता है।',
-      securityMandatoryNotice: 'वर्तमान सुरक्षा नीति के अंतर्गत सभी नए साइन-इन के लिए ईमेल दो-चरणीय सत्यापन अनिवार्य है।',
-      securityEnableBtn: 'ईमेल दो-चरणीय सत्यापन सक्षम करें',
-      securityDisableBtn: 'दो-चरणीय सत्यापन अक्षम करें',
-      securityCancelBtn: 'सेटअप रद्द करें',
-      securityEnterCodeHint: 'वितरण की पुष्टि करने और सुरक्षा चालू करने के लिए अपने ईमेल पर प्राप्त छह अंकों का कोड दर्ज करें।',
-      securityVerifyEnableBtn: 'पुष्टि करें और सक्षम करें',
+      securitySessionLabel: 'कार्यक्षेत्र सत्र स्थिति',
+      securitySessionVerifiedBadge: 'ईमेल सत्यापित एवं सक्रिय',
+      securityVerifiedNotice: 'आपका ईमेल पता Supabase Authentication द्वारा सत्यापित है। सुरक्षित डैशबोर्ड और सहेजी गई योजनाएँ RLS के साथ सक्रिय हैं।',
+      securityPendingNotice: 'सुरक्षित डैशबोर्ड और प्रोफ़ाइल सुविधाएँ उपयोग करने से पहले अपने इनबॉक्स में भेजे गए सत्यापन लिंक पर क्लिक करें।',
     },
     documentsPage: {
       eyebrow: 'दस्तावेज़ जाँच',
@@ -1723,20 +1629,6 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationBundle> = {
       supabaseMissingTitle: 'प्रमाणीकरण सेटअप अनुपस्थित',
       supabaseMissingLogin: 'साइन इन सक्षम करने के लिए VITE_SUPABASE_URL और VITE_SUPABASE_PUBLISHABLE_KEY सेट करें।',
       supabaseMissingRegister: 'खाता पंजीकरण के लिए VITE_SUPABASE_URL और VITE_SUPABASE_PUBLISHABLE_KEY कॉन्फ़िगर करें।',
-      otpBadge: 'दो-चरणीय सत्यापन',
-      otpHeading: 'अपनी पहचान सत्यापित करें।',
-      otpSubtitle: 'अपने पंजीकृत ईमेल पर भेजा गया छह अंकों का सुरक्षा कोड दर्ज करें।',
-      otpSentToPrefix: 'पंजीकृत पते पर भेजा गया:',
-      otpExpiresLabel: 'कोड समाप्ति:',
-      otpExpiredLabel: 'कोड समाप्त हो गया — नया सुरक्षा कोड मँगवाएँ।',
-      otpAttemptsPrefix: 'शेष प्रयास:',
-      otpVerifyBtn: 'सत्यापित करें और आगे बढ़ें',
-      otpVerifyingBtn: 'कोड सत्यापित हो रहा है...',
-      otpResendReadyBtn: 'नया सुरक्षा कोड भेजें',
-      otpResendWaitPrefix: 'पुनः भेजने में समय:',
-      otpSendingCode: 'ईमेल सुरक्षा कोड भेजा जा रहा है...',
-      otpChangeAccountBtn: 'खाता बदलें / साइन आउट',
-      otpSecurityNote: 'अपना छह अंकों का सुरक्षा कोड कभी किसी के साथ साझा न करें। कोड 5 मिनट में समाप्त हो जाता है और इस सत्र में केवल एक बार मान्य है।',
     },
     intelligenceHub: {
       eyebrow: 'व्यक्तिगत छात्रवृत्ति बुद्धिमत्ता',

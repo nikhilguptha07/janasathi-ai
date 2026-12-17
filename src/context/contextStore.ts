@@ -10,7 +10,6 @@ import type {
   EligibilityEvaluatePayload,
   EligibilityEvaluateResponse,
   EligibilityProfileDraft,
-  EmailOtpStatusResponse,
   JourneyMilestone,
   PersonalizedMatchResponse,
   SavedSchemeRecord,
@@ -38,13 +37,12 @@ export type AuthCallbackStatus = 'idle' | 'processing' | 'authenticated' | 'erro
 export interface SessionState {
   isGuest: boolean
   isAuthenticated: boolean
-  hasPendingOtp: boolean
+  isEmailConfirmed: boolean
+  hasUnverifiedEmail: boolean
+  unverifiedEmail: string
   authLoading: boolean
   authCallbackStatus: AuthCallbackStatus
   authError: string | null
-  otpStatus: EmailOtpStatusResponse | null
-  otpPendingEmail: string
-  pendingOtpAccessToken: string | null
   userId: string | null
   accessToken: string | null
   citizenName: string
@@ -90,11 +88,7 @@ export interface SessionContextValue extends SessionState {
   refreshCitizenWorkspace: () => Promise<void>
   syncAuthSession: (
     session: Session | null,
-  ) => Promise<{ authenticated: boolean; otpRequired: boolean; sessionVerified: boolean }>
-  refreshCitizenOtpState: (
-    sessionOverride?: Session | null,
-  ) => Promise<{ authenticated: boolean; otpRequired: boolean; sessionVerified: boolean }>
-  notifyOtpTabsChanged: () => void
+  ) => Promise<{ authenticated: boolean; emailConfirmed: boolean }>
   clearAuthError: () => void
   consumeAuthCallbackRedirect: () => void
   signOut: () => Promise<void>

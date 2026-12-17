@@ -17,7 +17,13 @@ TEST_JWT_SECRET = 'phase5-test-secret-key-for-rls-checklist-only'
 
 def _mint_jwt(sub: str, email: str) -> str:
     return jwt.encode(
-        {'sub': sub, 'email': email, 'aud': 'authenticated', 'role': 'authenticated'},
+        {
+            'sub': sub,
+            'email': email,
+            'aud': 'authenticated',
+            'role': 'authenticated',
+            'email_confirmed_at': '2026-12-01T00:00:00Z',
+        },
         TEST_JWT_SECRET,
         algorithm='HS256',
     )

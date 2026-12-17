@@ -23,6 +23,7 @@ def _mint_jwt(sub: str, email: str, session_id: str = 'sess-prep-1') -> str:
             'aal': 'aal1',
             'aud': 'authenticated',
             'role': 'authenticated',
+            'email_confirmed_at': '2026-12-01T00:00:00Z',
         },
         TEST_JWT_SECRET,
         algorithm='HS256',
@@ -308,7 +309,6 @@ def prep_env(monkeypatch: pytest.MonkeyPatch) -> dict[str, Any]:
             adaption_api_key='test-adaption-secret-value' if state['adaption_configured'] else '',
             adaption_model='qwen3.5-397b',
             adaption_base_url='https://api.prod.adaptionlabs.ai/api/v1',
-            email_otp_mode='off',
         )
 
     app.dependency_overrides[get_settings] = override_settings

@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { Loader2, UserCheck } from 'lucide-react'
+import { Loader2, MailCheck, RefreshCw, UserCheck } from 'lucide-react'
 import {
   AuthErrorAlert,
   AuthFormFooter,
@@ -11,10 +11,11 @@ import { resolveSafePostAuthTarget } from '../components/auth/authNavigation'
 import { MagneticButton } from '../components/ui/MagneticButton'
 import { PhaseNotice } from '../components/ui/PhaseNotice'
 import { useLanguage, useSession } from '../context/contextStore'
-import { signInCitizen, supabaseBoundary } from '../services/supabaseClient'
+import { resendConfirmationEmail, signInCitizen, supabaseBoundary } from '../services/supabaseClient'
 
 interface LoginLocationState {
   from?: string
+  unverifiedEmail?: string
 }
 
 function formatAuthMessage(raw: string): string {
@@ -38,17 +39,36 @@ export function LoginPage() {
   const location = useLocation()
   const navigate = useNavigate()
   const { language, t } = useLanguage()
-  const { startLocalGuestSession, syncAuthSession, authError, clearAuthError } = useSession()
-  const [email, setEmail] = useState('')
+  const {
+    startLocalGuestSession,
+    syncAuthSession,
+    signOut,
+    hasUnverifiedEmail,
+    unverifiedEmail,
+    authError,
+    clearAuthError,
+  } = useSession()
+  const state = location.state as LoginLocationState | null
+  const [email, setEmail] = useState(state?.unverifiedEmail || unverifiedEmail || '')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [errorMsg, setErrorMsg] = useState('')
+  const [pendingConfirmEmail, setPendingConfirmEmail] = useState(
+    () => state?.unverifiedEmail || unverifiedEmail || '',
+  )
+  const [resendingLink, setResendingLink] = useState(false)
+  const [resendFeedback, setResendFeedback] = useState('')
 
-  const state = location.state as LoginLocationState | null
   const redirectTarget = resolveSafePostAuthTarget(state?.from)
   const isIndic = language === 'te' || language === 'hi'
-  const displayedError = errorMsg || authError || ''
+  const effectivePendingEmail = pendingConfirmEmail || unverifiedEmail || ''
+  const displayedError =
+    errorMsg ||
+    authError ||
+    (hasUnverifiedEmail && effectivePendingEmail
+      ? `Email confirmation is required for ${effectivePendingEmail}. Click the verification link sent to your inbox before accessing the workspace.`
+      : '')
 
   useEffect(() => {
     const id = window.setTimeout(() => {
@@ -68,21 +88,26 @@ export function LoginPage() {
     }
 
     setSubmitting(true)
+    setResendFeedback('')
     const result = await signInCitizen(email, password)
     if (!result.ok) {
       setSubmitting(false)
-      setErrorMsg(formatAuthMessage(result.error ?? 'Unable to sign in.'))
+      const rawErr = result.error ?? 'Unable to sign in.'
+      if (rawErr.toLowerCase().includes('email not confirmed')) {
+        setPendingConfirmEmail(email.trim())
+      }
+      setErrorMsg(formatAuthMessage(rawErr))
       return
     }
 
     if (result.session) {
       const outcome = await syncAuthSession(result.session)
       setSubmitting(false)
-      if (outcome.otpRequired && !outcome.sessionVerified) {
-        navigate('/verify-otp', {
-          replace: true,
-          state: { from: redirectTarget, skipIrisGenesis: true },
-        })
+      if (!outcome.emailConfirmed) {
+        setPendingConfirmEmail(result.session.user?.email || email.trim())
+        setErrorMsg(
+          'Email confirmation required. Check your inbox and click the verification link before signing in.',
+        )
         return
       }
       if (!outcome.authenticated) {
@@ -90,9 +115,24 @@ export function LoginPage() {
       }
     } else {
       setSubmitting(false)
+      return
     }
 
     navigate(redirectTarget, { replace: true })
+  }
+
+  const handleResendVerification = async () => {
+    const targetEmail = (effectivePendingEmail || email).trim()
+    if (!targetEmail) return
+    setResendingLink(true)
+    setResendFeedback('')
+    const res = await resendConfirmationEmail(targetEmail)
+    setResendingLink(false)
+    setResendFeedback(
+      res.ok
+        ? `Confirmation link sent to ${targetEmail}.`
+        : formatAuthMessage(res.error ?? 'Could not resend verification email.'),
+    )
   }
 
   const handleGuestExplore = () => {
@@ -158,6 +198,40 @@ export function LoginPage() {
         />
 
         <AuthErrorAlert message={displayedError} />
+
+        {(effectivePendingEmail || displayedError.toLowerCase().includes('confirmation')) && (
+          <div className="space-y-2.5 rounded-xl border border-[#047857]/25 bg-[#047857]/[0.05] p-3.5 text-xs">
+            <p className="flex items-center gap-1.5 font-semibold text-[#0B1528]">
+              <MailCheck className="h-4 w-4 text-[#047857]" aria-hidden="true" />
+              <span>Need a fresh verification email?</span>
+            </p>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                disabled={resendingLink || !(effectivePendingEmail || email).trim()}
+                onClick={() => void handleResendVerification()}
+                className="inline-flex min-h-[36px] items-center gap-1.5 rounded-lg border border-[#047857] bg-[#F8FAFC] px-3 py-1.5 font-semibold text-[#047857] transition-colors hover:bg-[#047857] hover:text-[#F8FAFC] disabled:opacity-50 cursor-pointer"
+              >
+                <RefreshCw className={`h-3.5 w-3.5 ${resendingLink ? 'animate-spin' : ''}`} aria-hidden="true" />
+                <span>{resendingLink ? 'Sending...' : 'Resend Confirmation Email'}</span>
+              </button>
+              {hasUnverifiedEmail && (
+                <button
+                  type="button"
+                  onClick={() => void signOut()}
+                  className="inline-flex min-h-[36px] items-center rounded-lg border border-[#0B1528]/18 bg-[#F8FAFC] px-3 py-1.5 font-semibold text-[#0B1528] hover:border-[#0B1528] cursor-pointer"
+                >
+                  Sign Out
+                </button>
+              )}
+            </div>
+            {resendFeedback && (
+              <p role="status" className="font-medium text-[#047857]">
+                {resendFeedback}
+              </p>
+            )}
+          </div>
+        )}
 
         <div className="pt-1">
           <MagneticButton

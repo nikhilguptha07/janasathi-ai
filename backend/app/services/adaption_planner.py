@@ -182,7 +182,11 @@ _PROCESS_FALLBACK_HMAC_KEY = secrets.token_hex(32)
 
 
 def _attestation_secret(settings: Settings) -> bytes:
-    raw = (settings.otp_hmac_secret or settings.supabase_jwt_secret or _PROCESS_FALLBACK_HMAC_KEY).strip()
+    raw = (
+        settings.attestation_hmac_secret
+        or settings.supabase_jwt_secret
+        or _PROCESS_FALLBACK_HMAC_KEY
+    ).strip()
     return raw.encode('utf-8')
 
 

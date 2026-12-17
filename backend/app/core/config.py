@@ -1,6 +1,5 @@
 from functools import lru_cache
 from pathlib import Path
-from typing import Literal
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_DIR = Path(__file__).resolve().parents[2]
@@ -17,29 +16,14 @@ class Settings(BaseSettings):
     supabase_url: str = ''
     supabase_publishable_key: str = ''
     supabase_anon_key: str = ''
-    supabase_secret_key: str = ''
-    supabase_service_role_key: str = ''
     supabase_jwt_secret: str = ''
     allowed_origins: str = (
         'http://localhost:5173,http://localhost:5174,http://localhost:5179,http://localhost:4173'
     )
     environment: str = 'development'
 
-    # Project Monolith 2.0 — Controlled Rollout Email Two-Step Verification
-    email_otp_mode: Literal['off', 'optional', 'required'] = 'off'
-    email_otp_ttl_seconds: int = 300
-    email_otp_resend_cooldown_seconds: int = 60
-    email_otp_max_attempts: int = 5
-    email_otp_session_ttl_seconds: int = 43200
-    otp_hmac_secret: str = ''
-    otp_sqlite_path: str = str(BACKEND_DIR / '.otp_store.sqlite3')
-
-    # Resend Transactional Email Provider (server-side only; never exposed to client)
-    resend_api_key: str = ''
-    resend_from_email: str = ''
-    resend_reply_to: str = ''
-    resend_base_url: str = 'https://api.resend.com'
-    resend_timeout_seconds: float = 12.0
+    # Signed report roadmap integrity key (server-side only; never exposed to client)
+    attestation_hmac_secret: str = ''
 
     # Phase 4-6 AI Providers (server-side only; never exposed to client)
     gemini_api_key: str = ''
@@ -69,34 +53,12 @@ class Settings(BaseSettings):
         """
         Prefer the modern Supabase Publishable Key (sb_publishable_...) while
         retaining fallback support for legacy anon keys if provided.
-        Never used for privileged ledger writes.
         """
         return (self.supabase_publishable_key or self.supabase_anon_key).strip()
 
     @property
-    def effective_supabase_secret_key(self) -> str:
-        """
-        Server-only secret key reserved strictly for the isolated Email OTP ledger
-        and session verification RPC (`email_otp_challenges` / `citizen_verified_sessions`).
-        Never exposed to browser bundles and never used to bypass citizen RLS reads/writes.
-        """
-        return (self.supabase_secret_key or self.supabase_service_role_key).strip()
-
-    @property
     def is_supabase_configured(self) -> bool:
         return bool(self.supabase_url.strip() and self.effective_supabase_key)
-
-    @property
-    def is_resend_configured(self) -> bool:
-        return bool(self.resend_api_key.strip() and self.resend_from_email.strip())
-
-    @property
-    def is_otp_durable_postgres_configured(self) -> bool:
-        return bool(self.is_supabase_configured and self.effective_supabase_secret_key)
-
-    @property
-    def is_otp_hmac_configured(self) -> bool:
-        return len(self.otp_hmac_secret.strip()) >= 16
 
     @property
     def normalized_supabase_url(self) -> str:

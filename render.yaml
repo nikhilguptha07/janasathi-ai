@@ -43,13 +43,5 @@ services:
         value: "20"
       - key: AI_RATE_LIMIT_WINDOW_SECONDS
         value: "60"
-      - key: EMAIL_OTP_MODE
-        value: off
-      - key: OTP_HMAC_SECRET
-        sync: false
-      - key: SUPABASE_SECRET_KEY
-        sync: false
-      - key: RESEND_API_KEY
-        sync: false
-      - key: RESEND_FROM_EMAIL
+      - key: ATTESTATION_HMAC_SECRET
         sync: false

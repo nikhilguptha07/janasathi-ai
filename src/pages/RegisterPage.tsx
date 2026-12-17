@@ -10,7 +10,7 @@ import {
 import { MagneticButton } from '../components/ui/MagneticButton'
 import { PhaseNotice } from '../components/ui/PhaseNotice'
 import { useLanguage, useSession } from '../context/contextStore'
-import { resendConfirmationEmail, signUpCitizen, supabaseBoundary } from '../services/supabaseClient'
+import { isUserEmailVerified, resendConfirmationEmail, signUpCitizen, supabaseBoundary } from '../services/supabaseClient'
 import { updateCitizenProfile } from '../services/apiClient'
 
 function formatRegistrationError(raw: string): string {
@@ -80,9 +80,9 @@ export function RegisterPage() {
       return
     }
 
-    if (result.session?.access_token) {
-      syncAuthSession(result.session)
-      // Sync initial profile metadata without blocking dashboard navigation on backend cold start.
+    if (result.session?.access_token && isUserEmailVerified(result.session.user)) {
+      await syncAuthSession(result.session)
+      // Sync initial profile metadata cleanly after confirmed session without blocking navigation.
       void updateCitizenProfile(result.session.access_token, {
         full_name: fullName.trim() || 'Citizen',
         preferred_language: language,
@@ -96,6 +96,10 @@ export function RegisterPage() {
       return
     }
 
+    if (result.session) {
+      await syncAuthSession(result.session)
+    }
+
     setSubmitting(false)
     if (result.possibleExistingAccount) {
       setPossibleExisting(true)
@@ -105,9 +109,9 @@ export function RegisterPage() {
       return
     }
 
-    if (result.needsEmailConfirmation) {
+    if (result.needsEmailConfirmation || (result.session && !isUserEmailVerified(result.session.user))) {
       setConfirmationNotice(
-        `Account created! Check ${email.trim()} for the confirmation link — clicking it opens your JANASATHI AI dashboard.`,
+        `Account created! Check ${email.trim()} for the verification link — click the link in your inbox before accessing your dashboard.`,
       )
       return
     }

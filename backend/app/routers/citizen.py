@@ -1,7 +1,7 @@
 from typing import Any
 from fastapi import APIRouter, Depends, HTTPException, status
 from app.core.config import Settings, get_settings
-from app.core.security import AuthenticatedCitizen, require_otp_verified_citizen
+from app.core.security import AuthenticatedCitizen, require_verified_citizen
 from app.db.supabase_rest import SupabaseRestClient
 from app.schemas.models import (
     ApplicationProgressOut,
@@ -59,7 +59,7 @@ async def _fetch_profile_row_resilient(
 
 @router.get('/profile', response_model=CitizenProfileOut)
 async def get_my_profile(
-    citizen: AuthenticatedCitizen = Depends(require_otp_verified_citizen),
+    citizen: AuthenticatedCitizen = Depends(require_verified_citizen),
     settings: Settings = Depends(get_settings),
 ) -> CitizenProfileOut:
     client = SupabaseRestClient(settings)
@@ -74,7 +74,7 @@ async def get_my_profile(
 @router.put('/profile', response_model=CitizenProfileOut)
 async def upsert_my_profile(
     payload: CitizenProfileUpdate,
-    citizen: AuthenticatedCitizen = Depends(require_otp_verified_citizen),
+    citizen: AuthenticatedCitizen = Depends(require_verified_citizen),
     settings: Settings = Depends(get_settings),
 ) -> CitizenProfileOut:
     client = SupabaseRestClient(settings)
@@ -124,7 +124,7 @@ async def upsert_my_profile(
 
 @router.get('/saved-schemes', response_model=list[SavedSchemeOut])
 async def list_saved_schemes(
-    citizen: AuthenticatedCitizen = Depends(require_otp_verified_citizen),
+    citizen: AuthenticatedCitizen = Depends(require_verified_citizen),
     settings: Settings = Depends(get_settings),
 ) -> list[SavedSchemeOut]:
     client = SupabaseRestClient(settings)
@@ -143,7 +143,7 @@ async def list_saved_schemes(
 @router.post('/saved-schemes', response_model=SavedSchemeOut, status_code=status.HTTP_201_CREATED)
 async def save_scheme(
     payload: SavedSchemeCreate,
-    citizen: AuthenticatedCitizen = Depends(require_otp_verified_citizen),
+    citizen: AuthenticatedCitizen = Depends(require_verified_citizen),
     settings: Settings = Depends(get_settings),
 ) -> SavedSchemeOut:
     client = SupabaseRestClient(settings)
@@ -164,7 +164,7 @@ async def save_scheme(
 @router.delete('/saved-schemes/{scheme_slug}', status_code=status.HTTP_204_NO_CONTENT)
 async def delete_saved_scheme(
     scheme_slug: str,
-    citizen: AuthenticatedCitizen = Depends(require_otp_verified_citizen),
+    citizen: AuthenticatedCitizen = Depends(require_verified_citizen),
     settings: Settings = Depends(get_settings),
 ) -> None:
     client = SupabaseRestClient(settings)
@@ -185,7 +185,7 @@ async def delete_saved_scheme(
 
 @router.get('/progress', response_model=list[ApplicationProgressOut])
 async def list_application_progress(
-    citizen: AuthenticatedCitizen = Depends(require_otp_verified_citizen),
+    citizen: AuthenticatedCitizen = Depends(require_verified_citizen),
     settings: Settings = Depends(get_settings),
 ) -> list[ApplicationProgressOut]:
     client = SupabaseRestClient(settings)
@@ -205,7 +205,7 @@ async def list_application_progress(
 async def upsert_application_progress(
     scheme_slug: str,
     payload: ApplicationProgressUpsert,
-    citizen: AuthenticatedCitizen = Depends(require_otp_verified_citizen),
+    citizen: AuthenticatedCitizen = Depends(require_verified_citizen),
     settings: Settings = Depends(get_settings),
 ) -> ApplicationProgressOut:
     client = SupabaseRestClient(settings)

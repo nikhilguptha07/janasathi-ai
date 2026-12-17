@@ -1,4 +1,4 @@
-const AUTH_ROUTE_PATHS = new Set(['/login', '/register', '/verify-otp', '/auth/callback'])
+const AUTH_ROUTE_PATHS = new Set(['/login', '/register', '/auth/callback'])
 
 /**
  * Resolve a safe internal post-authentication redirect destination.

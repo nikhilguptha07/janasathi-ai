@@ -3,7 +3,8 @@ import { Navigate, useLocation } from 'react-router-dom'
 import { useSession } from '../../context/contextStore'
 
 export function ProtectedRoute({ children }: { children: ReactNode }) {
-  const { isAuthenticated, hasPendingOtp, authLoading, authCallbackStatus } = useSession()
+  const { isAuthenticated, hasUnverifiedEmail, unverifiedEmail, authLoading, authCallbackStatus } =
+    useSession()
   const location = useLocation()
 
   if (authLoading || authCallbackStatus === 'processing') {
@@ -14,12 +15,12 @@ export function ProtectedRoute({ children }: { children: ReactNode }) {
     )
   }
 
-  if (hasPendingOtp) {
+  if (hasUnverifiedEmail) {
     return (
       <Navigate
-        to="/verify-otp"
+        to="/login"
         replace
-        state={{ from: location.pathname, skipIrisGenesis: true }}
+        state={{ from: location.pathname, unverifiedEmail, skipIrisGenesis: true }}
       />
     )
   }

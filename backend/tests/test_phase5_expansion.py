@@ -212,6 +212,7 @@ def _mint_jwt(sub: str, email: str) -> str:
             'aal': 'aal1',
             'aud': 'authenticated',
             'role': 'authenticated',
+            'email_confirmed_at': '2026-12-01T00:00:00Z',
         },
         TEST_JWT_SECRET,
         algorithm='HS256',
@@ -394,7 +395,6 @@ def test_expanded_catalogue_filters_and_details(expanded_env: dict[str, Any]) ->
         supabase_url='https://example.supabase.co',
         supabase_publishable_key='sb_publishable_test',
         supabase_jwt_secret=TEST_JWT_SECRET,
-        email_otp_mode='off',
     )
     client = TestClient(app)
 
@@ -448,7 +448,6 @@ def test_new_schemes_eligibility_boundaries_comparison_readiness_and_pdf(expande
         supabase_url='https://example.supabase.co',
         supabase_publishable_key='sb_publishable_test',
         supabase_jwt_secret=TEST_JWT_SECRET,
-        email_otp_mode='off',
     )
     client = TestClient(app)
 
@@ -609,7 +608,6 @@ def test_rag_assistant_retrieval_and_dynamic_count_across_languages(expanded_env
         supabase_url='https://example.supabase.co',
         supabase_publishable_key='sb_publishable_test',
         supabase_jwt_secret=TEST_JWT_SECRET,
-        email_otp_mode='off',
         gemini_api_key='',
         adaption_api_key='',
     )

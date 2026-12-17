@@ -1,7 +1,7 @@
 # JANASATHI AI v2
 
 **From Complexity to Clarity.**  
-*Team Abbc · Built for Rack It Up 2026 (Semifinal Edition) — AI for Everyday India*
+*Team Abbc · Built for Rack It Up 2026 (Semifinal Edition — v2 Release) — AI for Everyday India*
 
 JANASATHI AI v2 is a civic scholarship intelligence platform helping Indian students discover verified government scholarships and education-support schemes, evaluate eligibility deterministically rule-by-rule, verify document readiness privately, build evidence-grounded preparation roadmaps, export multilingual PDF readiness reports, and receive assistance in **English**, **Telugu (`తెలుగు`)**, and **Hindi (`हिन्दी`)**.
 
@@ -9,14 +9,19 @@ JANASATHI AI v2 is a civic scholarship intelligence platform helping Indian stud
 
 ---
 
-## What's New in v2 (Semifinal Release)
+## v2 Release Changelog (Dec 16–17, 2026)
 
-- **Project Monolith 2.0 & Botanical Engraved Iris Design System:** Website-wide reconstruction under the strict **60:30:10 palette** (Porcelain White `#F8FAFC`, Royal Midnight Navy `#0B1528`, Rich Emerald `#047857`), pairing `Cormorant Garamond` display serif typography (English) with `Plus Jakarta Sans`, `Inter`, `Noto Sans Telugu`, and `Noto Sans Devanagari` regional typography, anchored by original fine-line botanical **Iris** SVG linework derived directly from the brand mark.
-- **Expanded 25-Scheme Verified Catalog (`/schemes`, `/schemes/:slug`):** Expanded via reviewed SQL migration `007_phase5_verified_scholarship_expansion.sql` from 9 initial schemes to **25 verified Andhra Pradesh & Central Government scholarships and education support schemes**, separating direct grants, fee reimbursements, and education-loan interest subvention clearly with financial support filters, search, and official `.gov.in` / `.nic.in` sources.
-- **Focused Selected-Scheme Flow & Explainable Rule Graph (`/eligibility`):** Preserves the chosen scheme slug (`?scheme=...`) across Details, Eligibility Wizard, Interactive Decision Graph (with node-level *"Edit answers for this condition"* jumping straight to the relevant wizard step), Document Intelligence, Preparation Workspace, and Assistant—without fabricating unmet answers.
-- **Side-by-Side Scholarship Comparison Matrix (`/compare`):** Compare up to 3 schemes with shared vs. unique mandatory document analysis, inline scheme swapping, rule-coverage differences, and comparison PDF export.
-- **Personalized Matching & Adaption AI Preparation Agent (`/dashboard`, `/journey`):** Automatic profile-merged classification (`Potentially Eligible`, `Additional Information Required`, `Mandatory Conditions Not Met`) paired with structured evidence-grounded action roadmaps from **Adaption AI (`qwen3.5-397b`)** alongside a deterministic checklist refresh mode.
-- **Multilingual Scholarship Readiness PDF Reports (`/journey`, `/compare`):** Downloadable WeasyPrint / Report PDF briefings combining official benefits, deterministic eligibility outcomes, checklist readiness percentages, and preparation plans in English, Telugu, and Hindi without leaking raw uploaded files or PII.
+### Dec 17, 2026 — v2 UI Reconstruction, Semifinal Fixes & Email Link Verification
+- **JANASATHI AI v2 Website-Wide UI Reconstruction:** Completed a cohesive visual reconstruction under the strict **60:30:10 palette** (Porcelain White `#F8FAFC`, Royal Midnight Navy `#0B1528`, Rich Emerald `#047857`), pairing `Cormorant Garamond` display typography with `Plus Jakarta Sans`, `Inter`, `Noto Sans Telugu`, and `Noto Sans Devanagari`, original botanical brand artwork (`EngravedIrisArtwork`), rebuilt editorial homepage chapters, unified workspace sidebar/header navigation, accessible drawer focus/scroll locking (`useDrawerAccessibility`), `EmptyStatePanel`, and `ErrorBoundary`.
+- **Selected-Scheme Continuity & Assistant Clarity:** Preserved selected `?scheme=<slug>` context seamlessly across Scheme Details, Eligibility Wizard, Interactive Decision Graph (including node-level *"Edit answers for this condition"* jumps), Documents, Preparation Workspace, and Assistant; upgraded structured response formatting (`FormattedProse`) and ambiguous-query handling in EN/TE/HI.
+- **Standard Supabase Email Link Confirmation Security:** Replaced the removed 6-digit email OTP workflow with native Supabase confirmation-link verification across both frontend (`ProtectedRoute`, `SessionContext`, `AuthCallbackPage`, `LoginPage`, `RegisterPage`, `EmailSecurityCard`) and FastAPI (`require_verified_citizen`, `get_optional_citizen`), blocking unverified citizen sessions (`403 EMAIL_NOT_CONFIRMED`) while keeping public guest discovery open and preserving existing database migrations (`001`–`007`). Removed `/verify-otp`, `/api/v1/auth/otp/*`, and dormant OTP/Resend services and env vars.
+
+### Dec 16, 2026 — Project Monolith 2.0 Intelligence Engine, 25-Scheme Catalog & Multilingual PDFs
+- **Verified 25-Scheme Catalog Expansion (`007_phase5_verified_scholarship_expansion.sql`):** Expanded the verified catalog from 9 to **25 Andhra Pradesh & Central Government scholarships and education-support schemes** with scheme-level verification notes ([phase5_source_verification_manifest.md](docs/phase5_source_verification_manifest.md)), derived filters (education stage, student category, application window, direct grant vs. fee reimbursement vs. education-loan interest subvention), and updated RAG retrieval.
+- **Personalized Matching & Side-by-Side Comparison (`006_personalized_scholarship_profile.sql`, `/compare`):** Added profile-merged deterministic scholarship matching (`/api/v1/intelligence/match`) classifying schemes into *Potentially Eligible*, *Additional Information Required*, and *Mandatory Conditions Not Met*, plus up to 3-scheme matrix comparison (`/api/v1/intelligence/compare`) with shared vs. unique document analysis and inline scheme swapping.
+- **Adaption AI Preparation Agent (`/journey`, `/api/v1/intelligence/preparation-plan`):** Integrated **Adaption AI (`qwen3.5-397b`)** for evidence-grounded scholarship preparation roadmaps paired with deterministic checklist refresh, hallucination/PII guards, and stale-plan detection.
+- **Multilingual Scholarship & Comparison PDF Reports (`/api/v1/reports/*`):** Built downloadable PDF readiness briefings using `fpdf2` + `uharfbuzz` with bundled `NotoSans`, `NotoSansTelugu`, and `NotoSansDevanagari` fonts, optional HMAC roadmap attestation (`ATTESTATION_HMAC_SECRET`), and interactive preview (`ReportPreviewModal`).
+- **Signature Interactive Storytelling & Observatory Visuals:** Added `IntelligenceInMotionStage`, `PersonalIntelligenceObservatory`, interactive `ExplainableEligibilityGraph`, and tightened PDF layout pagination.
 
 ---
 
@@ -29,12 +34,12 @@ React 19 + TypeScript SPA (Vite / Vercel)
    │                                                • official_sources       • verified_schemes (25 active)
    │                                                • eligibility_rules      • required_documents
    │                                                • citizen_profiles       • saved_schemes
-   │                                                • application_progress   • email_otp_challenges (mode=off)
+   │                                                • application_progress   • Supabase Email Confirmation
    │
    └── HTTPS JSON / Multipart (API_BASE_URL) ──► Python FastAPI Gateway (Render / Uvicorn)
                                                     • Deterministic Eligibility, Matching & Comparison Engines
-                                                    • PDF Readiness Report Generator (report_pdf.py)
-                                                    • Supabase PostgREST proxy (publishable key + user JWT)
+                                                    • Multilingual PDF Report Generator (fpdf2 + uharfbuzz)
+                                                    • Supabase PostgREST proxy + Verified Email Guard (403)
                                                     • PII Redaction, Prompt-Injection & Magic-Byte File Guards
                                                     ├──► Google Gemini API (gemini-4-hydrogen)
                                                     └──► Adaption Labs Responses API (qwen3.5-397b)
@@ -42,14 +47,14 @@ React 19 + TypeScript SPA (Vite / Vercel)
 
 All privileged logic, database policy enforcement, rate limiting, PII stripping, Gemini calls, Adaption calls, and PDF rendering reside strictly behind Python FastAPI (`backend/app/`) and Supabase Row Level Security (`supabase/migrations/002_row_level_security.sql`).
 
-> **Email Two-Step Verification Note:** The optional server-side Email OTP infrastructure (`005_email_otp_verification.sql`) is preserved in code and kept intentionally inactive (`EMAIL_OTP_MODE=off`) during the semifinal build.
+> **Email Verification Policy:** Protected citizen routes (`/dashboard`) and authenticated APIs enforce verified Supabase email confirmation via confirmation links (`/auth/callback`). Unverified accounts are blocked with `403 EMAIL_NOT_CONFIRMED` until confirmed. (Historical database migration `005_email_otp_verification.sql` remains safely in migration history with its schema-level default inactive.)
 
 ---
 
 ## Technology Stack
 
 - **Frontend (`src/`):** React 19, TypeScript, Vite, Tailwind CSS v4, React Router, Lucide React, GSAP + ScrollTrigger, Motion, Three.js + React Three Fiber, Lenis, `@supabase/supabase-js`
-- **Backend (`backend/`):** Python, FastAPI, Uvicorn, Pydantic Settings, HTTPX, PyJWT (`pyjwt[crypto]`), `python-multipart`, Pytest, PDF report generation
+- **Backend (`backend/`):** Python, FastAPI, Uvicorn, Pydantic Settings, HTTPX, PyJWT (`pyjwt[crypto]`), `python-multipart`, `fpdf2`, `uharfbuzz`, Pytest
 - **Database & Authentication (`supabase/`):** Supabase PostgreSQL with Row Level Security across citizen & catalog tables + Supabase Auth
 - **AI Providers (Server-Side Only):** Google Gemini (`gemini-4-hydrogen`) and Adaption AI (`qwen3.5-397b`)
 
@@ -58,7 +63,7 @@ All privileged logic, database policy enforcement, rate limiting, PII stripping,
 ## AI Provider Responsibilities
 
 - **Google Gemini (`gemini-4-hydrogen`):** Pinned server-side for grounded scheme Q&A (`/api/v1/assistant/chat`), URL-preserving EN/TE/HI UI & rule translations (`/api/v1/assistant/translate` with cache), and in-memory multimodal document metadata extraction (`/api/v1/documents/analyze`).
-- **Adaption AI (`qwen3.5-397b`):** Powers structured evidence-grounded preparation roadmaps (`/api/v1/preparation/plan`), readiness action plans on non-PII metadata, and automatic Assistant failover whenever Gemini is unavailable—falling back cleanly to deterministic checklists whenever unconfigured.
+- **Adaption AI (`qwen3.5-397b`):** Powers structured evidence-grounded preparation roadmaps (`/api/v1/intelligence/preparation-plan`), readiness action plans on non-PII metadata (`/api/v1/documents/readiness`), and automatic Assistant failover whenever Gemini is unavailable—falling back cleanly to deterministic checklists whenever unconfigured.
 
 ---
 
@@ -82,7 +87,7 @@ cp backend/.env.example backend/.env
 
 Recommended local development values:
 - `.env`: `VITE_API_BASE_URL=http://127.0.0.1:8012/api/v1`, `VITE_SUPABASE_URL`, `VITE_SUPABASE_PUBLISHABLE_KEY`
-- `backend/.env`: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `ALLOWED_ORIGINS=http://localhost:5173,http://localhost:5174`, `GEMINI_API_KEY`, `GEMINI_MODEL=gemini-4-hydrogen`, `ADAPTION_API_KEY`, `ADAPTION_MODEL=qwen3.5-397b`, `EMAIL_OTP_MODE=off`
+- `backend/.env`: `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `ALLOWED_ORIGINS=http://localhost:5173,http://localhost:5174`, `GEMINI_API_KEY`, `GEMINI_MODEL=gemini-4-hydrogen`, `ADAPTION_API_KEY`, `ADAPTION_MODEL=qwen3.5-397b`
 
 ### 2. Apply Supabase SQL Migrations
 Run in sequence in Supabase SQL Editor:
@@ -124,5 +129,5 @@ cd backend
 
 ## Deployment Architecture (Vercel & Render)
 
-- **Frontend (`vercel.json`):** Vite SPA with `/(.*) -> /index.html` client-side routing rewrite (`npm run build` -> `dist/`).
-- **Backend (`render.yaml`):** `janasathi-ai-api` Python web service (`rootDir: backend`, `healthCheckPath: /api/v1/health`). Configure secrets directly in Render (`SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `ALLOWED_ORIGINS`, `GEMINI_API_KEY`, `ADAPTION_API_KEY`, `EMAIL_OTP_MODE=off`).
+- **Frontend (`vercel.json`):** Vite SPA wired to `master` with `/(.*) -> /index.html` client-side routing rewrite (`npm run build` -> `dist/`).
+- **Backend (`render.yaml`):** `janasathi-ai-api` Python web service (`rootDir: backend`, `healthCheckPath: /api/v1/health`). Configure secrets directly in Render (`SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_JWT_SECRET`, `ALLOWED_ORIGINS`, `GEMINI_API_KEY`, `ADAPTION_API_KEY`, `ATTESTATION_HMAC_SECRET`).
