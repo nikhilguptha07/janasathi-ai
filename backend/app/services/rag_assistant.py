@@ -132,16 +132,21 @@ _LOCALIZED_MESSAGES: dict[SupportedLanguage, dict[str, str]] = {
         ),
         'insufficient_data': (
             'I do not have verified records matching that specific topic in the current JANASATHI AI '
-            'knowledge base (which holds {count} verified Andhra Pradesh and Central scholarship schemes). '
+            'scholarship guide ({count} verified Andhra Pradesh and Central schemes). '
             'To avoid guessing, please check official Government of India portals such as '
             'https://www.myscheme.gov.in/, https://scholarships.gov.in/, or https://jnanabhumi.ap.gov.in/.'
         ),
+        'ambiguous_docs': (
+            'Which scholarship are you asking about?\n\n'
+            'Please choose or mention the specific scholarship name so I can list its exact mandatory '
+            'and conditional documents from official guidelines without guessing:\n{options}'
+        ),
         'fallback_intro': (
-            'Here is a verified summary directly from JANASATHI AI Supabase scheme records '
+            'Here is a verified summary directly from official JANASATHI AI scholarship guidelines '
             '(live external AI synthesis is currently unavailable):'
         ),
         'next_step_verify': 'Confirm exact active dates and submit forms only through the official portal link cited above.',
-        'next_step_elig': 'Run the Deterministic Eligibility Engine on /eligibility before applying.',
+        'next_step_elig': 'Run the rule-by-rule Eligibility Check on /eligibility before applying.',
         'next_step_docs': 'Prepare all mandatory income, identity, and institution documents listed in the scheme details.',
     },
     'te': {
@@ -150,12 +155,16 @@ _LOCALIZED_MESSAGES: dict[SupportedLanguage, dict[str, str]] = {
             'ఆమోదానికి హామీ ఇవ్వలేను. దయచేసి పథకాల అర్హత, అవసరమైన పత్రాలు లేదా అధికారిక గడువుల గురించి అడగండి.'
         ),
         'insufficient_data': (
-            'ప్రస్తుత JANASATHI AI డేటాబేస్‌లో ({count} ధృవీకరించబడిన ఆంధ్రప్రదేశ్ మరియు కేంద్ర విద్యార్థి పథకాలు) '
+            'ప్రస్తుత JANASATHI AI ధృవీకరించబడిన పథకాల జాబితాలో ({count} ధృవీకరించబడిన ఆంధ్రప్రదేశ్ మరియు కేంద్ర విద్యార్థి పథకాలు) '
             'ఈ అంశానికి సరిపోయే ధృవీకరించబడిన సమాచారం లేదు. ఊహాగానాలకు బదులుగా దయచేసి అధికారిక పోర్టల్స్ '
             'https://www.myscheme.gov.in/, https://scholarships.gov.in/, లేదా https://jnanabhumi.ap.gov.in/ లో చూడండి.'
         ),
+        'ambiguous_docs': (
+            'మీరు ఏ స్కాలర్‌షిప్ గురించి అడుగుతున్నారు?\n\n'
+            'అవసరమైన తప్పనిసరి మరియు షరతులతో కూడిన పత్రాలను ఖచ్చితంగా చూపడానికి, దయచేసి కింది ధృవీకరించబడిన పథకాలలో ఒకదాని పేరును పేర్కొనండి:\n{options}'
+        ),
         'fallback_intro': (
-            'JANASATHI AI Supabase డేటాబేస్ నుండి నేరుగా తీసుకున్న ధృవీకరించబడిన సమాచారం '
+            'JANASATHI AI ధృవీకరించబడిన పథక నియమాల నుండి నేరుగా తీసుకున్న సమాచారం '
             '(బాహ్య AI సేవ ప్రస్తుతం అందుబాటులో లేదు):'
         ),
         'next_step_verify': 'పైన ఇచ్చిన అధికారిక పోర్టల్ లింక్ ద్వారా మాత్రమే చివరి తేదీని నిర్ధారించి దరఖాస్తు చేయండి.',
@@ -168,12 +177,16 @@ _LOCALIZED_MESSAGES: dict[SupportedLanguage, dict[str, str]] = {
             'स्वीकृति की गारंटी दे सकता हूँ। कृपया योजनाओं की पात्रता, आवश्यक दस्तावेज़ या समय-सीमा के बारे में पूछें।'
         ),
         'insufficient_data': (
-            'वर्तमान JANASATHI AI सत्यापित डेटाबेस (जिसमें {count} आंध्र प्रदेश और केंद्रीय छात्रवृत्ति योजनाएँ शामिल हैं) '
+            'वर्तमान JANASATHI AI सत्यापित योजना सूची (जिसमें {count} आंध्र प्रदेश और केंद्रीय छात्रवृत्ति योजनाएँ शामिल हैं) '
             'में इस विषय पर पर्याप्त सत्यापित जानकारी उपलब्ध नहीं है। गलत अनुमान से बचने के लिए कृपया आधिकारिक पोर्टल '
             'https://www.myscheme.gov.in/, https://scholarships.gov.in/, या https://jnanabhumi.ap.gov.in/ देखें।'
         ),
+        'ambiguous_docs': (
+            'आप किस छात्रवृत्ति के बारे में पूछ रहे हैं?\n\n'
+            'आधिकारिक दिशानिर्देशों के अनुसार सही अनिवार्य और शर्ती दस्तावेज़ दिखाने के लिए कृपया नीचे दी गई योजनाओं में से किसी एक का नाम बताएँ:\n{options}'
+        ),
         'fallback_intro': (
-            'यहाँ JANASATHI AI Supabase डेटाबेस से सीधे प्राप्त सत्यापित योजना विवरण प्रस्तुत है '
+            'यहाँ JANASATHI AI सत्यापित योजना नियमों से सीधे प्राप्त विवरण प्रस्तुत है '
             '(बाहरी AI सेवा अभी उपलब्ध नहीं है):'
         ),
         'next_step_verify': 'ऊपर दिए गए आधिकारिक पोर्टल लिंक पर अंतिम तिथि की पुष्टि करके ही आवेदन करें।',
@@ -190,9 +203,49 @@ _STOPWORDS: frozenset[str] = frozenset({
     'of', 'in', 'on', 'for', 'to', 'from', 'by', 'at', 'with',
     'and', 'or', 'my', 'your', 'me', 'us', 'it', 'this', 'that',
     'tell', 'explain', 'give', 'show', 'about', 'scheme', 'schemes',
+    'scholarship', 'scholarships', 'yojana', 'need', 'needed', 'required',
     'government', 'pm', 'deadline', 'rules', 'eligible', 'eligibility',
-    'requirements', 'documents', 'apply', 'application',
+    'requirements', 'documents', 'document', 'apply', 'application',
 })
+
+
+_DOC_QUERY_RE = re.compile(
+    r'(\bdocument[s]?\b|\bdoc[s]?\b|\bcertificate[s]?\b|\bchecklist\b|\bpapers\b|'
+    r'పత్రాలు|సర్టిఫికెట్|డాక్యుమెంట్|दस्तावेज़|दस्तावेज|कागजात|प्रमाणपत्र)',
+    re.IGNORECASE,
+)
+_COMPARE_QUERY_RE = re.compile(r'(\bcompare\b|\bdifference\b|\bversus\b|\bvs\.?\b|\ball schemes\b)', re.IGNORECASE)
+
+
+def _is_ambiguous_document_request(
+    query: str,
+    explicit_slugs: list[str],
+    all_schemes: list[dict[str, Any]],
+) -> bool:
+    """Return True when the user asks vaguely about documents for an unspecified scholarship."""
+    if explicit_slugs or not _DOC_QUERY_RE.search(query) or _COMPARE_QUERY_RE.search(query):
+        return False
+    lowered = query.lower()
+    distinctive_tokens = set(re.findall(r'[a-z0-9]{3,}', lowered)) - _STOPWORDS - {
+        'central', 'andhra', 'pradesh', 'india', 'student', 'students',
+        'details', 'portal', 'check', 'list', 'what', 'which', 'required',
+    }
+    if not distinctive_tokens:
+        return True
+    matched_slugs = 0
+    for sch in all_schemes:
+        slug = str(sch.get('slug') or '').lower()
+        title = str(sch.get('title') or '').lower()
+        if slug and slug in lowered:
+            matched_slugs += 1
+            continue
+        title_tokens = {
+            tok for tok in re.findall(r'[a-z0-9]{3,}', title)
+            if tok not in _STOPWORDS and tok not in {'central', 'andhra', 'pradesh', 'students', 'student', 'india', 'national', 'post', 'matric'}
+        }
+        if distinctive_tokens & title_tokens:
+            matched_slugs += 1
+    return matched_slugs == 0
 
 
 def _score_scheme_relevance(
@@ -534,6 +587,26 @@ async def generate_grounded_assistant_response(
         explicit_slugs=request.scheme_slugs,
         eligibility_slugs=elig_slugs,
     )
+
+    if _is_ambiguous_document_request(clean_query, request.scheme_slugs, all_schemes):
+        options_lines = '\n'.join(
+            f'{idx + 1}. {s.get("title", "")}'
+            for idx, s in enumerate(all_schemes[:12])
+            if s.get('title')
+        ) or '- Use /schemes to choose a verified scholarship'
+        return AssistantChatResponse(
+            reply=pack['ambiguous_docs'].format(options=options_lines),
+            language=request.language,
+            engine='verified-rag-fallback',
+            model_used=None,
+            adaption_brief=None,
+            adaption_status='not_requested',
+            provider_notice='Clarification needed before querying AI: choose a specific scholarship.',
+            grounded_in_verified_data=True,
+            citations=[],
+            action_steps=[pack['next_step_docs'], pack['next_step_verify']],
+            disclaimer=ASSISTANT_DISCLAIMER,
+        )
 
     if not has_match or not schemes:
         total_verified = len(all_schemes) if all_schemes else 25

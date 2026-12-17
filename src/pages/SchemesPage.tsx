@@ -254,7 +254,7 @@ export function SchemesPage() {
       <div className="space-y-8">
         {apiError && apiMode === 'offline' && (
           <PhaseNotice tone="warning" title="Catalogue Connection Notice">
-            {apiError} Ensure the FastAPI backend is running to load verified records from Supabase.
+            {apiError} Ensure the local scholarship service is running to load verified records.
           </PhaseNotice>
         )}
 

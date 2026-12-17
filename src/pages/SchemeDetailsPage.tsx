@@ -12,6 +12,7 @@ import {
   FileText,
   Scale,
   ShieldCheck,
+  Sparkles,
 } from 'lucide-react'
 import { PageShell } from '../components/layout/PageShell'
 import { EditorialCard } from '../components/ui/EditorialCard'
@@ -310,7 +311,7 @@ export function SchemeDetailsPage() {
                     1
                   </span>
                   <span>
-                    Run deterministic rule evaluation to confirm whether any mandatory condition is unmet or missing.
+                    Check rule-by-rule eligibility to see if any mandatory condition is unmet or needs more details.
                   </span>
                 </li>
                 <li className="flex items-start gap-3">
@@ -396,7 +397,12 @@ export function SchemeDetailsPage() {
                 </div>
 
                 <div className="space-y-3">
-                  <MagneticButton to="/eligibility" variant="primary" className="w-full gap-2 text-xs">
+                  <MagneticButton
+                    to={`/eligibility?scheme=${encodeURIComponent(dbScheme.slug)}`}
+                    data-testid="scheme-evaluate-eligibility-cta"
+                    variant="primary"
+                    className="w-full gap-2 text-xs"
+                  >
                     <Scale className="h-4 w-4" aria-hidden="true" />
                     <span>{t.schemeDetails.evaluateEligibility}</span>
                   </MagneticButton>
@@ -417,6 +423,15 @@ export function SchemeDetailsPage() {
                   >
                     <ArrowRight className="h-4 w-4" aria-hidden="true" />
                     <span>{t.prepWorkspace.openPrepBtn}</span>
+                  </MagneticButton>
+
+                  <MagneticButton
+                    to={`/assistant?scheme=${encodeURIComponent(dbScheme.slug)}`}
+                    variant="ghost"
+                    className="w-full gap-2 text-xs"
+                  >
+                    <Sparkles className="h-4 w-4" aria-hidden="true" />
+                    <span>Ask AI Assistant</span>
                   </MagneticButton>
 
                   <button

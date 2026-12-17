@@ -941,7 +941,7 @@ export function DashboardPage() {
             <div className="mt-4 space-y-2.5">
               {matchingSchemes.length === 0 ? (
                 <div className="rounded-xl border border-[#0B1528]/10 bg-[#0B1528]/[0.02] p-4 text-xs text-[#0B1528]/70">
-                  Run deterministic eligibility rules or browse all verified schemes to identify matching opportunities.
+                  Check your eligibility across verified rules or browse schemes to identify matching opportunities.
                 </div>
               ) : (
                 matchingSchemes.slice(0, 3).map((item) => (
@@ -1034,7 +1034,7 @@ export function DashboardPage() {
                 <span className="truncate text-sm font-medium text-[#0B1528]">
                   {hasExplicitEvaluation
                     ? 'Review rule-by-rule eligibility results'
-                    : 'Run deterministic eligibility evaluation'}
+                    : 'Check official eligibility rules'}
                 </span>
               </div>
               <ArrowRight className="h-4 w-4 shrink-0 text-[#0B1528]/45" aria-hidden="true" />
@@ -1165,7 +1165,9 @@ export function DashboardPage() {
             Saved Opportunities &amp; Document Trackers
           </h2>
           <Link to="/schemes" className="text-xs font-semibold text-[#047857] hover:underline">
-            Explore All 9 Schemes →
+            {personalizedMatches?.total_evaluated
+              ? `Explore All ${personalizedMatches.total_evaluated} Verified Schemes →`
+              : 'Explore All Verified Schemes →'}
           </Link>
         </div>
 

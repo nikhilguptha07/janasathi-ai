@@ -171,7 +171,7 @@ export function ExplainableEligibilityGraph({
         </span>
         <ChevronRight className="h-3.5 w-3.5 text-[#047857]" aria-hidden="true" />
         <span className="rounded bg-[#047857]/12 px-2 py-0.5 text-[10px] font-bold text-[#047857]">
-          05 Deterministic Classification (Non-AI)
+          05 Rule-Based Outcome (Non-AI)
         </span>
       </div>
 

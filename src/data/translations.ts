@@ -135,6 +135,15 @@ export interface TranslationBundle {
     statusSatisfied: string
     statusNotSatisfied: string
     statusMissingInfo: string
+    editAnswersBtn: string
+    focusedCheckLabel: string
+    checkAllSchemesBtn: string
+    priorityInputsTitle: string
+    showAllStepsBtn: string
+    hideAllStepsBtn: string
+    otherSchemesTitle: string
+    invalidSchemeTitle: string
+    invalidSchemeBody: string
   }
   assistantPage: {
     eyebrow: string
@@ -153,6 +162,11 @@ export interface TranslationBundle {
     actionStepsHeading: string
     adaptionBriefHeading: string
     clearChat: string
+    whichScholarshipTitle: string
+    whichScholarshipHint: string
+    searchSchemesPlaceholder: string
+    docsZeroAiNote: string
+    explainWithAiBtn: string
     suggestedPrompts: readonly string[]
     welcomeMessage: string
   }
@@ -520,7 +534,7 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationBundle> = {
       categoryLabel: 'Category:',
       allRegions: 'All Regions',
       andhraPradesh: 'Andhra Pradesh',
-      centralIndia: 'Central India',
+      centralIndia: 'Central Government',
       verifiedHeading: 'Verified Government Schemes',
       centralIssuerFallback: 'Central Government',
       benefitsLabel: 'Benefits',
@@ -584,6 +598,15 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationBundle> = {
       statusSatisfied: 'Satisfied',
       statusNotSatisfied: 'Not satisfied',
       statusMissingInfo: 'Additional information required',
+      editAnswersBtn: 'Edit answers',
+      focusedCheckLabel: 'Focused Scholarship Check',
+      checkAllSchemesBtn: 'Check all schemes',
+      priorityInputsTitle: 'Priority Questions for Selected Scholarship',
+      showAllStepsBtn: 'Show full 4-step questionnaire',
+      hideAllStepsBtn: 'Hide extra steps',
+      otherSchemesTitle: 'Other Evaluated Scholarships',
+      invalidSchemeTitle: 'Selected scholarship not found',
+      invalidSchemeBody: 'We could not match that scholarship slug in our published registry. Showing the general eligibility check across all verified schemes instead.',
     },
     assistantPage: {
       eyebrow: 'AI Assistant',
@@ -602,6 +625,11 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationBundle> = {
       actionStepsHeading: 'Actionable Next Steps',
       adaptionBriefHeading: 'Adaption AI Plain-Language Brief',
       clearChat: 'New Conversation',
+      whichScholarshipTitle: 'Which scholarship?',
+      whichScholarshipHint: 'Choose a verified scholarship below to inspect its mandatory and conditional document checklist first—without calling an external AI model.',
+      searchSchemesPlaceholder: 'Search scholarships by name or department...',
+      docsZeroAiNote: 'Shown directly from official published guidelines (no AI call needed).',
+      explainWithAiBtn: 'Ask AI to explain document nuances',
       suggestedPrompts: [
         'What documents do I need for this scholarship?',
         'Compare PM-USP CSSS Fresh Class 12 Board percentile vs Renewal requirements.',
@@ -777,7 +805,7 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationBundle> = {
     intelligenceHub: {
       eyebrow: 'Personalized Scholarship Intelligence',
       title: 'Matched opportunities for your profile.',
-      subtitle: 'Deterministic evaluation across all documented official rules—organizing scholarships by eligibility, missing profile details, and verified next actions.',
+      subtitle: 'Rule-by-rule check across documented official conditions—organizing scholarships by eligibility, missing profile details, and clear next actions.',
       findMyScholarshipsBtn: 'Find My Scholarships',
       refreshMatchesBtn: 'Refresh Matches',
       matchingInProgress: 'Evaluating verified rules...',
@@ -1038,6 +1066,15 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationBundle> = {
       statusSatisfied: 'సరిపోయింది',
       statusNotSatisfied: 'సరిపోలేదు',
       statusMissingInfo: 'అదనపు సమాచారం అవసరం',
+      editAnswersBtn: 'సమాధానాలు సవరించండి',
+      focusedCheckLabel: 'ఎంచుకున్న పథకం అర్హత తనిఖీ',
+      checkAllSchemesBtn: 'అన్ని పథకాలు తనిఖీ చేయండి',
+      priorityInputsTitle: 'ఈ పథకానికి ముఖ్యమైన ప్రశ్నలు',
+      showAllStepsBtn: 'మొత్తం 4-దశల ప్రశ్నావళి చూడండి',
+      hideAllStepsBtn: 'అదనపు దశలను దాచండి',
+      otherSchemesTitle: 'ఇతర పరిశీలించిన పథకాలు',
+      invalidSchemeTitle: 'ఎంచుకున్న పథకం కనిపించలేదు',
+      invalidSchemeBody: 'ఆ లింక్ ప్రస్తుత ప్రచురించబడిన జాబితాలో లేదు. అందువల్ల అన్ని ధృవీకరించబడిన పథకాలకు సాధారణ తనిఖీ చూపిస్తున్నాము.',
     },
     assistantPage: {
       eyebrow: 'AI సహాయకుడు',
@@ -1056,6 +1093,11 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationBundle> = {
       actionStepsHeading: 'తదుపరి కార్యాచరణ దశలు',
       adaptionBriefHeading: 'Adaption AI సరళీకృత సారాంశం',
       clearChat: 'కొత్త సంభాషణ',
+      whichScholarshipTitle: 'ఏ స్కాలర్‌షిప్ గురించి తెలుసుకోవాలి?',
+      whichScholarshipHint: 'తప్పనిసరి మరియు షరతులతో కూడిన పత్రాల జాబితాను నేరుగా చూడడానికి కింది పథకాలలో ఒకదానిని ఎంచుకోండి (AI కాల్ లేకుండానే).',
+      searchSchemesPlaceholder: 'పథకం పేరుతో వెతకండి...',
+      docsZeroAiNote: 'అధికారిక పథక నిబంధనల నుండి నేరుగా చూపబడింది (AI వినియోగించలేదు).',
+      explainWithAiBtn: 'పత్రాల వివరాలపై AI వివరణ అడగండి',
       suggestedPrompts: [
         'ఈ స్కాలర్‌షిప్‌కు నాకు ఏ పత్రాలు అవసరం?',
         'PM-USP CSSS Fresh ఇంటర్ బోర్డ్ పర్సంటైల్ మరియు Renewal నిబంధనలు వివరించండి.',
@@ -1492,6 +1534,15 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationBundle> = {
       statusSatisfied: 'पूर्ण',
       statusNotSatisfied: 'अपूर्ण',
       statusMissingInfo: 'अतिरिक्त जानकारी आवश्यक',
+      editAnswersBtn: 'उत्तर संपादित करें',
+      focusedCheckLabel: 'चयनित छात्रवृत्ति पात्रता जाँच',
+      checkAllSchemesBtn: 'सभी योजनाएँ जाँचें',
+      priorityInputsTitle: 'इस छात्रवृत्ति के लिए प्रमुख प्रश्न',
+      showAllStepsBtn: 'पूरा 4-चरणीय फ़ॉर्म दिखाएँ',
+      hideAllStepsBtn: 'अतिरिक्त चरण छिपाएँ',
+      otherSchemesTitle: 'अन्य मूल्यांकित छात्रवृत्तियाँ',
+      invalidSchemeTitle: 'चयनित छात्रवृत्ति नहीं मिली',
+      invalidSchemeBody: 'चयनित लिंक हमारी वर्तमान प्रकाशित सूची में नहीं मिला। इसके बजाय सभी सत्यापित योजनाओं के लिए सामान्य पात्रता जाँच दिखाई जा रही है।',
     },
     assistantPage: {
       eyebrow: 'सत्यापित AI सहायक',
@@ -1510,6 +1561,11 @@ export const TRANSLATIONS: Record<SupportedLanguage, TranslationBundle> = {
       actionStepsHeading: 'अगले व्यावहारिक कदम',
       adaptionBriefHeading: 'Adaption AI सरल भाषा सारांश',
       clearChat: 'नयी बातचीत',
+      whichScholarshipTitle: 'किस छात्रवृत्ति के दस्तावेज़ चाहिए?',
+      whichScholarshipHint: 'अनिवार्य और शर्ताधीन दस्तावेज़ों की सूची तुरंत देखने के लिए नीचे से एक सत्यापित छात्रवृत्ति चुनें (बिना AI कॉल किए)।',
+      searchSchemesPlaceholder: 'नाम या विभाग से छात्रवृत्ति खोजें...',
+      docsZeroAiNote: 'आधिकारिक दिशानिर्देशों से सीधे प्रदर्शित (बाहरी AI कॉल शून्य)।',
+      explainWithAiBtn: 'दस्तावेज़ बारीकियों पर AI से स्पष्टीकरण पूछें',
       suggestedPrompts: [
         'इस छात्रवृत्ति के लिए मुझे कौन-से दस्तावेज़ चाहिए?',
         'PM-USP CSSS Fresh कक्षा 12 बोर्ड पर्सेन्टाइल बनाम Renewal शर्तें समझाएँ।',

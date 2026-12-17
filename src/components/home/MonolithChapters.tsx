@@ -268,7 +268,7 @@ export function MonolithChapters() {
                     [
                       { id: 'all', label: 'All Schemes' },
                       { id: 'ap', label: 'Andhra Pradesh' },
-                      { id: 'central', label: 'Central India' },
+                      { id: 'central', label: 'Central Government' },
                     ] as const
                   ).map((tab) => (
                     <button

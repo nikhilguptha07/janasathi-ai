@@ -111,7 +111,7 @@ export function JourneyPage() {
           remainingItems: [
             latestEvaluation
               ? `${latestEvaluation.needs_more_info_count} scheme(s) flagged with additional information fields`
-              : 'Complete 4-step deterministic evaluation wizard',
+              : 'Complete the 4-step eligibility check',
           ],
           actionLabel: 'Open Eligibility Checker',
         }
@@ -163,7 +163,7 @@ export function JourneyPage() {
           }
         >
           {isAuthenticated
-            ? 'Stages below reflect your own confirmed preparation checkpoints synced via Supabase. External portal submission and official sanction happen strictly on Government of India portals.'
+            ? 'Stages below reflect your confirmed preparation checkpoints saved to your account. External portal submission and official sanction happen strictly on Government of India portals.'
             : 'Guest milestones save in your browser without mandatory sign-in. Sign in anytime to synchronize preparation progress across devices.'}
         </PhaseNotice>
 

@@ -8,6 +8,7 @@ interface ActionButtonBaseProps {
   variant?: 'primary' | 'secondary' | 'navy' | 'dark' | 'ghost' | 'outline-dark'
   onClick?: () => void
   ariaLabel?: string
+  'data-testid'?: string
 }
 
 interface ActionLinkProps extends ActionButtonBaseProps {
@@ -49,13 +50,14 @@ export function MagneticButton(props: MagneticButtonProps) {
     variant = 'primary',
     onClick,
     ariaLabel,
+    'data-testid': dataTestId,
   } = props
 
   const classes = `group inline-flex items-center justify-center gap-2 rounded-xl px-5 py-3 text-sm font-semibold transition-all duration-150 ease-out active:scale-[0.985] cursor-pointer select-none disabled:opacity-50 disabled:cursor-not-allowed ${VARIANT_CLASSES[variant]} ${className}`
 
   if ('to' in props && props.to !== undefined) {
     return (
-      <Link to={props.to} onClick={onClick} aria-label={ariaLabel} className={classes}>
+      <Link to={props.to} onClick={onClick} aria-label={ariaLabel} data-testid={dataTestId} className={classes}>
         {children}
       </Link>
     )
@@ -67,6 +69,7 @@ export function MagneticButton(props: MagneticButtonProps) {
       disabled={props.disabled}
       onClick={onClick}
       aria-label={ariaLabel}
+      data-testid={dataTestId}
       className={classes}
     >
       {children}

@@ -454,7 +454,7 @@ export function PersonalIntelligenceObservatory({
               <tr className="border-b border-[#0B1528]/12 bg-[#0B1528] text-[#F8FAFC]">
                 <th className="p-3 font-bold">Scholarship</th>
                 <th className="p-3 font-bold">Aid Type</th>
-                <th className="p-3 font-bold">Deterministic Verdict</th>
+                <th className="p-3 font-bold">Eligibility Outcome</th>
                 <th className="p-3 font-bold">Rule Breakdown</th>
                 <th className="p-3 font-bold">Actions</th>
               </tr>

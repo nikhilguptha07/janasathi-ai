@@ -337,11 +337,11 @@ export function ComparePage() {
         ) : loading ? (
           <div className="flex items-center justify-center gap-3 rounded-2xl border border-[#0B1528]/12 bg-[#F8FAFC] py-16 text-sm font-medium text-[#0B1528]/75">
             <Loader2 className="h-5 w-5 animate-spin text-[#047857]" aria-hidden="true" />
-            <span>Building side-by-side deterministic comparison...</span>
+            <span>Building side-by-side rule comparison...</span>
           </div>
         ) : compareData && !compareData.supabase_configured ? (
-          <PhaseNotice tone="warning" title="Database Connection Required">
-            Configure Supabase credentials on the FastAPI server to compare verified scholarships.
+          <PhaseNotice tone="warning" title="Service Connection Required">
+            Connect the scholarship API service to compare verified scholarships.
           </PhaseNotice>
         ) : comparedSchemes.length > 0 ? (
           <>

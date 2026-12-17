@@ -1277,7 +1277,7 @@ export function DocumentsPage() {
                       Compute Scheme Readiness
                     </p>
                     <p className="text-xs leading-relaxed text-[#0B1528]/70">
-                      Compare staged/confirmed documents against <strong>{resolvedSelectedTitle}</strong> mandatory checklists deterministically.
+                      Compare staged/confirmed documents against the <strong>{resolvedSelectedTitle}</strong> official checklist.
                     </p>
                     <button
                       type="button"
