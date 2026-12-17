@@ -18,6 +18,7 @@ import {
   signOutCitizen,
   supabase,
   supabaseBoundary,
+  verifySessionEmailConfirmed,
 } from '../services/supabaseClient'
 import type {
   ApplicationProgressRecord,
@@ -147,48 +148,15 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setSyncStatus(supabaseBoundary.isConfigured() ? 'phase1-preview' : 'unconfigured')
   }, [])
 
-  const evaluateSessionAndWorkspace = useCallback(
-    async (
-      session: Session | null,
-      options: { waitForLoading?: boolean } = {},
-    ): Promise<{ authenticated: boolean; emailConfirmed: boolean }> => {
-      const token = session?.access_token
-      if (!session?.user || !token) {
-        if (mountedRef.current) {
-          setAuthSession(null)
-          setBackendEmailBlocked(false)
-          clearPrivateWorkspaceState()
-          if (options.waitForLoading) setAuthLoading(false)
-        }
-        return { authenticated: false, emailConfirmed: false }
-      }
-
-      if (mountedRef.current) {
-        setAuthSession(session)
-        setBackendEmailBlocked(false)
-      }
-
-      const verified = isUserEmailVerified(session.user)
-      if (!verified) {
-        if (mountedRef.current) {
-          clearPrivateWorkspaceState()
-          setAuthLoading(false)
-        }
-        return { authenticated: false, emailConfirmed: false }
-      }
-
-      if (mountedRef.current) {
-        setAuthLoading(false)
-        setSyncStatus('checking')
-      }
-
+  const syncWorkspaceFromBackend = useCallback(
+    async (token: string) => {
       const [profileRes, savedRes, progressRes] = await Promise.all([
         fetchCitizenProfile(token),
         fetchSavedSchemes(token),
         fetchApplicationProgress(token),
       ])
-      if (!mountedRef.current) {
-        return { authenticated: true, emailConfirmed: true }
+      if (!mountedRef.current || authSessionRef.current?.access_token !== token) {
+        return
       }
 
       const blockedUnverified = [profileRes, savedRes, progressRes].some(
@@ -200,15 +168,29 @@ export function SessionProvider({ children }: { children: ReactNode }) {
           'Your email address has not been confirmed yet. Open the verification link sent to your inbox before accessing protected features.',
         )
         clearPrivateWorkspaceState()
-        return { authenticated: false, emailConfirmed: false }
+        return
       }
 
       const unauthorized = [profileRes, savedRes, progressRes].some((r) => r.status === 401)
       if (unauthorized) {
-        setAuthSession(null)
-        setBackendEmailBlocked(false)
-        clearPrivateWorkspaceState()
-        return { authenticated: false, emailConfirmed: false }
+        // Only invalidate session if Supabase Auth itself rejects this token; otherwise keep
+        // the verified citizen session active and report backend sync offline.
+        if (supabase) {
+          const check = await supabase.auth.getUser(token)
+          if (check.error || !check.data?.user) {
+            if (!mountedRef.current) return
+            setAuthSession(null)
+            setBackendEmailBlocked(false)
+            clearPrivateWorkspaceState()
+            return
+          }
+        }
+        setSyncStatus('offline')
+        setBackendError(
+          [profileRes, savedRes, progressRes].find((r) => r.status === 401)?.error ??
+            'Backend rejected session token.',
+        )
+        return
       }
 
       if (profileRes.ok && profileRes.data) {
@@ -229,10 +211,48 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         setSyncStatus('offline')
         setBackendError(firstFailure?.error ?? 'Unable to sync citizen workspace from FastAPI.')
       }
-
-      return { authenticated: true, emailConfirmed: true }
     },
     [clearPrivateWorkspaceState],
+  )
+
+  const evaluateSessionAndWorkspace = useCallback(
+    async (
+      session: Session | null,
+      options: { waitForLoading?: boolean } = {},
+    ): Promise<{ authenticated: boolean; emailConfirmed: boolean }> => {
+      const token = session?.access_token
+      if (!session?.user || !token) {
+        if (mountedRef.current) {
+          setAuthSession(null)
+          setBackendEmailBlocked(false)
+          clearPrivateWorkspaceState()
+          if (options.waitForLoading) setAuthLoading(false)
+        }
+        return { authenticated: false, emailConfirmed: false }
+      }
+
+      const confirmation = await verifySessionEmailConfirmed(session)
+      if (!mountedRef.current) {
+        return { authenticated: confirmation.verified, emailConfirmed: confirmation.verified }
+      }
+
+      const resolvedSession = confirmation.session ?? session
+      setAuthSession(resolvedSession)
+      authSessionRef.current = resolvedSession
+      setBackendEmailBlocked(false)
+
+      if (!confirmation.verified) {
+        clearPrivateWorkspaceState()
+        setAuthLoading(false)
+        return { authenticated: false, emailConfirmed: false }
+      }
+
+      setAuthLoading(false)
+      setSyncStatus('checking')
+      void syncWorkspaceFromBackend(token)
+      return { authenticated: true, emailConfirmed: true }
+    },
+    [clearPrivateWorkspaceState, syncWorkspaceFromBackend],
   )
 
   useEffect(() => {

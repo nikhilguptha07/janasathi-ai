@@ -21,7 +21,7 @@ interface LoginLocationState {
 function formatAuthMessage(raw: string): string {
   const lower = raw.toLowerCase()
   if (lower.includes('email not confirmed')) {
-    return 'Email confirmation required. Check your inbox and click the confirmation link before signing in.'
+    return 'This email is not yet confirmed on the server. Click the newest verification link in your inbox (earlier links expire when resent), or click Resend Confirmation Email below.'
   }
   if (lower.includes('invalid login credentials')) {
     return 'Invalid email or password. Verify your credentials or confirm your email if you registered recently.'
@@ -40,6 +40,8 @@ export function LoginPage() {
   const navigate = useNavigate()
   const { language, t } = useLanguage()
   const {
+    isAuthenticated,
+    authLoading,
     startLocalGuestSession,
     syncAuthSession,
     signOut,
@@ -69,6 +71,12 @@ export function LoginPage() {
     (hasUnverifiedEmail && effectivePendingEmail
       ? `Email confirmation is required for ${effectivePendingEmail}. Click the verification link sent to your inbox before accessing the workspace.`
       : '')
+
+  useEffect(() => {
+    if (!authLoading && isAuthenticated) {
+      navigate(redirectTarget, { replace: true })
+    }
+  }, [authLoading, isAuthenticated, navigate, redirectTarget])
 
   useEffect(() => {
     const id = window.setTimeout(() => {
@@ -110,15 +118,15 @@ export function LoginPage() {
         )
         return
       }
-      if (!outcome.authenticated) {
+      if (outcome.authenticated) {
+        navigate(redirectTarget, { replace: true })
         return
       }
     } else {
       setSubmitting(false)
+      setErrorMsg('Sign in did not return an active session. Please try again.')
       return
     }
-
-    navigate(redirectTarget, { replace: true })
   }
 
   const handleResendVerification = async () => {

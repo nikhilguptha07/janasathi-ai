@@ -66,6 +66,40 @@ export function isUserEmailVerified(
   return Boolean(user.email_confirmed_at || user.confirmed_at)
 }
 
+/**
+ * Authoritatively confirm whether a session's user has verified their email address.
+ * Honors `email_confirmed_at` / `confirmed_at` when present on `session.user`, and
+ * double-checks `supabase.auth.getUser(token)` once if missing so stale client payloads
+ * never reject a newly confirmed citizen.
+ */
+export async function verifySessionEmailConfirmed(session: Session | null): Promise<{
+  verified: boolean
+  session: Session | null
+}> {
+  if (!session?.user || !session.access_token) {
+    return { verified: false, session }
+  }
+  if (isUserEmailVerified(session.user)) {
+    return { verified: true, session }
+  }
+  if (!supabase) {
+    return { verified: false, session }
+  }
+  try {
+    const { data, error } = await supabase.auth.getUser(session.access_token)
+    if (!error && data?.user) {
+      const mergedSession: Session = { ...session, user: data.user }
+      return {
+        verified: isUserEmailVerified(data.user),
+        session: mergedSession,
+      }
+    }
+  } catch {
+    // Preserve fail-closed result on transient auth lookup errors
+  }
+  return { verified: false, session }
+}
+
 function isLocalHostname(hostname: string): boolean {
   return hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '0.0.0.0'
 }
@@ -119,7 +153,7 @@ export function inspectAuthUrl(): AuthUrlInspection {
   const hasAccessToken = hashParams.has('access_token') && hashParams.has('refresh_token')
   const hasCode = searchParams.has('code')
   const tokenHash = searchParams.get('token_hash')
-  const rawType = searchParams.get('type') || hashParams.get('type')
+  const rawType = (searchParams.get('type') || hashParams.get('type') || '').trim().toLowerCase()
   const otpType = rawType && VALID_OTP_TYPES.has(rawType) ? (rawType as EmailOtpType) : null
 
   const errorCode =
@@ -213,24 +247,43 @@ export async function resolveInitialAuthSession(): Promise<AuthCallbackOutcome> 
     }
   }
 
-  if (urlInfo.tokenHash && urlInfo.otpType) {
-    const { data, error } = await supabase.auth.verifyOtp({
-      token_hash: urlInfo.tokenHash,
-      type: urlInfo.otpType,
-    })
+  if (urlInfo.tokenHash) {
+    const candidateTypes: EmailOtpType[] = urlInfo.otpType
+      ? [urlInfo.otpType]
+      : ['signup', 'email']
+    let verifiedSession: Session | null = null
+    let lastError: { code?: string | null; message: string } | null = null
+
+    for (const candidateType of candidateTypes) {
+      const { data, error } = await supabase.auth.verifyOtp({
+        token_hash: urlInfo.tokenHash,
+        type: candidateType,
+      })
+      if (!error && (data.session || data.user)) {
+        verifiedSession = data.session ?? null
+        lastError = null
+        break
+      }
+      if (error) {
+        lastError = { code: error.code ?? null, message: error.message }
+      }
+    }
+
     clearAuthUrlArtifacts()
-    if (error) {
+    if (lastError && !verifiedSession) {
       return {
         wasCallback: true,
         session: null,
-        error: formatAuthCallbackError(error.code ?? null, error.message),
+        error: formatAuthCallbackError(lastError.code ?? null, lastError.message),
       }
     }
+
+    const confirmationCheck = await verifySessionEmailConfirmed(verifiedSession)
     return {
       wasCallback: true,
-      session: data.session,
-      error: data.session
-        ? isUserEmailVerified(data.session.user)
+      session: confirmationCheck.session,
+      error: confirmationCheck.session
+        ? confirmationCheck.verified
           ? null
           : 'Your account still requires email confirmation. Click the verification link sent to your inbox.'
         : 'Email confirmed! Sign in below with your email and password to open your dashboard.',
@@ -253,10 +306,13 @@ export async function resolveInitialAuthSession(): Promise<AuthCallbackOutcome> 
           error: formatAuthCallbackError(exchanged.error.code ?? null, exchanged.error.message),
         }
       }
+      const confirmationCheck = await verifySessionEmailConfirmed(exchanged.data.session)
       return {
         wasCallback: true,
-        session: exchanged.data.session,
-        error: null,
+        session: confirmationCheck.session,
+        error: confirmationCheck.verified
+          ? null
+          : 'Your account still requires email confirmation. Click the verification link sent to your inbox.',
       }
     }
   }
@@ -273,13 +329,14 @@ export async function resolveInitialAuthSession(): Promise<AuthCallbackOutcome> 
     }
   }
 
+  const confirmationCheck = await verifySessionEmailConfirmed(data.session)
   return {
     wasCallback: urlInfo.isCallback,
-    session: data.session,
+    session: confirmationCheck.session,
     error: urlInfo.isCallback
-      ? !data.session
+      ? !confirmationCheck.session
         ? 'Your email confirmation could not establish an automatic session. Sign in below to continue.'
-        : !isUserEmailVerified(data.session.user)
+        : !confirmationCheck.verified
           ? 'Your email address is not yet confirmed. Click the verification link in your inbox before signing in.'
           : null
       : null,

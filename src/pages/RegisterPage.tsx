@@ -10,7 +10,7 @@ import {
 import { MagneticButton } from '../components/ui/MagneticButton'
 import { PhaseNotice } from '../components/ui/PhaseNotice'
 import { useLanguage, useSession } from '../context/contextStore'
-import { isUserEmailVerified, resendConfirmationEmail, signUpCitizen, supabaseBoundary } from '../services/supabaseClient'
+import { resendConfirmationEmail, signUpCitizen, supabaseBoundary, verifySessionEmailConfirmed } from '../services/supabaseClient'
 import { updateCitizenProfile } from '../services/apiClient'
 
 function formatRegistrationError(raw: string): string {
@@ -30,7 +30,13 @@ function formatRegistrationError(raw: string): string {
 export function RegisterPage() {
   const navigate = useNavigate()
   const { language, t } = useLanguage()
-  const { startLocalGuestSession, syncAuthSession, clearAuthError } = useSession()
+  const {
+    isAuthenticated,
+    authLoading,
+    startLocalGuestSession,
+    syncAuthSession,
+    clearAuthError,
+  } = useSession()
   const [fullName, setFullName] = useState('')
   const [stateUt, setStateUt] = useState('')
   const [email, setEmail] = useState('')
@@ -44,6 +50,12 @@ export function RegisterPage() {
   const [possibleExisting, setPossibleExisting] = useState(false)
 
   const isIndic = language === 'te' || language === 'hi'
+
+  useEffect(() => {
+    if (!authLoading && isAuthenticated) {
+      navigate('/dashboard', { replace: true })
+    }
+  }, [authLoading, isAuthenticated, navigate])
 
   useEffect(() => {
     const id = window.setTimeout(() => {
@@ -80,20 +92,24 @@ export function RegisterPage() {
       return
     }
 
-    if (result.session?.access_token && isUserEmailVerified(result.session.user)) {
-      await syncAuthSession(result.session)
-      // Sync initial profile metadata cleanly after confirmed session without blocking navigation.
-      void updateCitizenProfile(result.session.access_token, {
-        full_name: fullName.trim() || 'Citizen',
-        preferred_language: language,
-        state_or_ut: stateUt.trim(),
-        district: '',
-        age_band: '',
-        occupation: '',
-      })
-      setSubmitting(false)
-      navigate('/dashboard', { replace: true })
-      return
+    if (result.session?.access_token) {
+      const check = await verifySessionEmailConfirmed(result.session)
+      const activeSession = check.session ?? result.session
+      if (check.verified) {
+        await syncAuthSession(activeSession)
+        // Sync initial profile metadata cleanly after confirmed session without blocking navigation.
+        void updateCitizenProfile(activeSession.access_token, {
+          full_name: fullName.trim() || 'Citizen',
+          preferred_language: language,
+          state_or_ut: stateUt.trim(),
+          district: '',
+          age_band: '',
+          occupation: '',
+        })
+        setSubmitting(false)
+        navigate('/dashboard', { replace: true })
+        return
+      }
     }
 
     if (result.session) {
@@ -109,9 +125,9 @@ export function RegisterPage() {
       return
     }
 
-    if (result.needsEmailConfirmation || (result.session && !isUserEmailVerified(result.session.user))) {
+    if (result.needsEmailConfirmation || result.session) {
       setConfirmationNotice(
-        `Account created! Check ${email.trim()} for the verification link — click the link in your inbox before accessing your dashboard.`,
+        `Account created! Check ${email.trim()} and click the verification link in your inbox — opening that link confirms your email and sends you directly to your dashboard.`,
       )
       return
     }
@@ -176,7 +192,7 @@ export function RegisterPage() {
                 <div className="flex flex-wrap items-center gap-2">
                   <Link
                     to="/login"
-                    state={{ skipIrisGenesis: true }}
+                    state={{ unverifiedEmail: email.trim(), skipIrisGenesis: true }}
                     onClick={clearAuthError}
                     className="inline-flex min-h-[38px] items-center gap-1.5 rounded-lg bg-[#047857] px-3.5 py-1.5 text-xs font-semibold text-[#F8FAFC] transition-colors hover:bg-[#065F46]"
                   >

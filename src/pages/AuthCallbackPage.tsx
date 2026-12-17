@@ -24,6 +24,7 @@ export function AuthCallbackPage() {
     signOut,
   } = useSession()
   const navigate = useNavigate()
+  const [resendEmail, setResendEmail] = useState('')
   const [resending, setResending] = useState(false)
   const [resendNotice, setResendNotice] = useState('')
 
@@ -40,15 +41,17 @@ export function AuthCallbackPage() {
 
   const stillResolving = authLoading || authCallbackStatus === 'processing'
 
+  const effectiveEmail = (unverifiedEmail || resendEmail).trim()
+
   const handleResend = async () => {
-    if (!unverifiedEmail) return
+    if (!effectiveEmail) return
     setResending(true)
     setResendNotice('')
-    const res = await resendConfirmationEmail(unverifiedEmail)
+    const res = await resendConfirmationEmail(effectiveEmail)
     setResending(false)
     setResendNotice(
       res.ok
-        ? `Confirmation link sent to ${unverifiedEmail}.`
+        ? `Confirmation link sent to ${effectiveEmail}.`
         : res.error ?? 'Could not resend confirmation email.',
     )
   }
@@ -104,7 +107,17 @@ export function AuthCallbackPage() {
             )}
 
             <div className="flex flex-col gap-2.5 pt-2">
-              {hasUnverifiedEmail && unverifiedEmail && (
+              {!unverifiedEmail && (
+                <input
+                  type="email"
+                  value={resendEmail}
+                  onChange={(e) => setResendEmail(e.target.value)}
+                  placeholder="Enter your registered email to resend link"
+                  aria-label="Registered email address"
+                  className="w-full rounded-xl border border-[#0B1528]/18 bg-[#F8FAFC] px-3.5 py-2.5 text-sm text-[#0B1528] placeholder:text-[#0B1528]/45 focus:border-[#047857] focus:outline-none"
+                />
+              )}
+              {effectiveEmail && (
                 <button
                   type="button"
                   disabled={resending}
